@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --foreground: #191f28;
+  --card: #ffffff;
+  --card-foreground: #191f28;
+  --popover: #ffffff;
+  --popover-foreground: #191f28;
+  --primary: #7583E6;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f4f6;
+  --secondary-foreground: #191f28;
+  --muted: #f2f4f6;
+  --muted-foreground: #8b95a1;
+  --accent: #e8ebff;
+  --accent-foreground: #7583E6;
+  --destructive: #f45452;
+  --destructive-foreground: #ffffff;
+  --border: #e5e8eb;
+  --input: #f2f4f6;
+  --ring: #7583E6;
+  --chart-1: #7583E6;
+  --chart-2: #36c5a0;
+  --chart-3: #ffc14d;
+  --chart-4: #ff8a65;
+  --chart-5: #ff6b9d;
+  --radius: 1rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #191f28;
+  --sidebar-primary: #7583E6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2f4f6;
+  --sidebar-accent-foreground: #191f28;
+  --sidebar-border: #e5e8eb;
+  --sidebar-ring: #7583E6;
+
+  /* Toss custom colors */
+  --toss-blue: #7583E6;
+  --toss-blue-light: #e8ebff;
+  --toss-gray-50: #f9fafb;
+  --toss-gray-100: #f2f4f6;
+  --toss-gray-200: #e5e8eb;
+  --toss-gray-300: #d1d6db;
+  --toss-gray-400: #b0b8c1;
+  --toss-gray-500: #8b95a1;
+  --toss-gray-600: #6b7684;
+  --toss-gray-700: #4e5968;
+  --toss-gray-800: #333d4b;
+  --toss-gray-900: #191f28;
+  --toss-green: #36c5a0;
+  --toss-green-light: #e6f9f4;
+  --toss-yellow: #ffc14d;
+  --toss-yellow-light: #fff8e6;
+  --toss-red: #f45452;
+  --toss-red-light: #ffebeb;
+  --toss-pink: #ff6b9d;
+  --toss-pink-light: #fff0f5;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* scrollbar-hide utility */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
