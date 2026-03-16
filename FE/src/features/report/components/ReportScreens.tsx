@@ -1,51 +1,27 @@
-﻿
+
 import { useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
-import { Home, BarChart2, TrendingUp, ArrowUp, ArrowDown, CreditCard } from 'lucide-react';
+import { ArrowUp, ArrowDown, CreditCard } from 'lucide-react';
+import { TabBar } from '@/shared/components/layout/TabBar';
 import type { Screen } from '@/shared/lib/store';
 
 interface ScreenProps {
   onNavigate: (screen: Screen) => void;
 }
 
-// Tab Bar (reused)
-function TabBar({ currentTab, onTabChange }: { currentTab: string; onTabChange: (tab: string) => void }) {
-  const tabs = [
-    { id: 'home', icon: Home, label: '홈' },
-    { id: 'report', icon: BarChart2, label: '리포트' },
-    { id: 'securities', icon: TrendingUp, label: '증권' },
-  ];
 
-  return (
-    <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[375px] bg-white border-t border-[var(--toss-gray-200)] px-6 py-3 pb-8">
-      <div className="flex justify-around">
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => onTabChange(tab.id)}
-            className={`flex flex-col items-center gap-1 ${
-              currentTab === tab.id ? 'text-[var(--toss-blue)]' : 'text-[var(--toss-gray-400)]'
-            }`}
-          >
-            <tab.icon className="w-6 h-6" />
-            <span className="text-xs font-medium">{tab.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+
+import { useReportSummary } from '../hooks/useReportSummary';
+import { ReportPeriodTabs } from './ReportPeriodTabs';
+import { ReportSummary } from './ReportSummary';
+import { useReportDetail } from '../hooks/useReportDetail';
+import { ReportDetailSummary } from './ReportDetailSummary';
+import { ReportDetailCategoryBars } from './ReportDetailCategoryBars';
+import { ReportDetailInsights } from './ReportDetailInsights';
 
 // 22. Report Screen
 export function ReportScreen({ onNavigate }: ScreenProps) {
-  const [activeTab, setActiveTab] = useState('weekly');
-
-  const categories = [
-    { name: '식비', amount: 150000, percentage: 36, color: 'bg-[var(--toss-blue)]' },
-    { name: '생활비', amount: 120000, percentage: 29, color: 'bg-[var(--toss-green)]' },
-    { name: '여가', amount: 80000, percentage: 19, color: 'bg-[var(--toss-yellow)]' },
-    { name: '기타', amount: 65000, percentage: 16, color: 'bg-[var(--toss-gray-400)]' },
-  ];
+  const { period, setPeriod, categories, totalAmount } = useReportSummary();
 
   const handleTabChange = (tab: string) => {
     if (tab === 'home') onNavigate('home');
@@ -57,75 +33,9 @@ export function ReportScreen({ onNavigate }: ScreenProps) {
       <div className="px-6 pt-16">
         <h1 className="text-xl font-bold text-[var(--toss-gray-900)] mb-6">소비 리포트</h1>
 
-        {/* Period Tabs */}
-        <div className="flex bg-[var(--toss-gray-100)] rounded-xl p-1 mb-6">
-          <button
-            onClick={() => setActiveTab('weekly')}
-            className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'weekly' 
-                ? 'bg-white text-[var(--toss-gray-900)] shadow-sm' 
-                : 'text-[var(--toss-gray-500)]'
-            }`}
-          >
-            주간
-          </button>
-          <button
-            onClick={() => setActiveTab('monthly')}
-            className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'monthly' 
-                ? 'bg-white text-[var(--toss-gray-900)] shadow-sm' 
-                : 'text-[var(--toss-gray-500)]'
-            }`}
-          >
-            월간
-          </button>
-        </div>
-
-        {/* Donut Chart */}
-        <div className="bg-white border border-[var(--toss-gray-200)] rounded-3xl p-6 mb-4">
-          <div className="flex justify-center mb-6">
-            <div className="relative w-40 h-40">
-              <svg className="w-full h-full transform -rotate-90">
-                <circle cx="80" cy="80" r="60" fill="none" stroke="var(--toss-gray-100)" strokeWidth="20" />
-                <circle 
-                  cx="80" cy="80" r="60" fill="none" 
-                  stroke="var(--toss-blue)" strokeWidth="20"
-                  strokeDasharray={`${36 * 3.77} ${100 * 3.77}`}
-                />
-                <circle 
-                  cx="80" cy="80" r="60" fill="none" 
-                  stroke="var(--toss-green)" strokeWidth="20"
-                  strokeDasharray={`${29 * 3.77} ${100 * 3.77}`}
-                  strokeDashoffset={`${-36 * 3.77}`}
-                />
-                <circle 
-                  cx="80" cy="80" r="60" fill="none" 
-                  stroke="var(--toss-yellow)" strokeWidth="20"
-                  strokeDasharray={`${19 * 3.77} ${100 * 3.77}`}
-                  strokeDashoffset={`${-65 * 3.77}`}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <p className="text-sm text-[var(--toss-gray-500)]">이번 주</p>
-                <p className="text-xl font-bold text-[var(--toss-gray-900)]">415,000원</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {categories.map((cat, i) => (
-              <div key={i} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className={`w-3 h-3 rounded-full ${cat.color}`} />
-                  <span className="text-sm text-[var(--toss-gray-700)]">{cat.name}</span>
-                </div>
-                <span className="font-semibold text-[var(--toss-gray-900)]">
-                  {cat.amount.toLocaleString()}원
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <ReportPeriodTabs period={period} onPeriodChange={setPeriod} />
+        
+        <ReportSummary period={period} categories={categories} totalAmount={totalAmount} />
 
         {/* Bar Chart Card */}
         <button
@@ -162,10 +72,7 @@ export function ReportScreen({ onNavigate }: ScreenProps) {
 
 // 23. Report Detail Screen
 export function ReportDetailScreen({ onNavigate }: ScreenProps) {
-  const insights = [
-    { title: '식비가 많이 나갔어요', desc: '외식비가 전주 대비 25% 증가했어요', type: 'warning' },
-    { title: '교통비 절약 중', desc: '지난달보다 15% 줄었어요', type: 'success' },
-  ];
+  const { totalPercentage, categories, insights } = useReportDetail();
 
   return (
     <div className="h-full flex flex-col pb-24 overflow-y-auto">
@@ -173,67 +80,11 @@ export function ReportDetailScreen({ onNavigate }: ScreenProps) {
         <h1 className="text-xl font-bold text-[var(--toss-gray-900)] mb-2">상세 분석</h1>
         <p className="text-[var(--toss-gray-500)] mb-6">이번 주 소비 패턴을 분석했어요</p>
 
-        {/* Donut Chart Summary */}
-        <div className="bg-white border border-[var(--toss-gray-200)] rounded-3xl p-6 mb-4">
-          <div className="flex justify-center mb-4">
-            <div className="relative w-32 h-32">
-              <svg className="w-full h-full transform -rotate-90">
-                <circle cx="64" cy="64" r="50" fill="none" stroke="var(--toss-gray-100)" strokeWidth="14" />
-                <circle 
-                  cx="64" cy="64" r="50" fill="none" 
-                  stroke="var(--toss-blue)" strokeWidth="14"
-                  strokeDasharray={`${70 * 3.14} ${100 * 3.14}`}
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <p className="text-2xl font-bold text-[var(--toss-gray-900)]">70%</p>
-              </div>
-            </div>
-          </div>
-          <p className="text-center text-[var(--toss-gray-600)]">
-            예산의 <span className="font-bold text-[var(--toss-blue)]">70%</span>를 사용했어요
-          </p>
-        </div>
-
-        {/* Bar Chart */}
-        <div className="bg-white border border-[var(--toss-gray-200)] rounded-3xl p-6 mb-4">
-          <p className="text-sm font-semibold text-[var(--toss-gray-800)] mb-4">카테고리별 소비</p>
-          <div className="space-y-3">
-            {['식비', '생활비', '여가', '교통'].map((cat, i) => (
-              <div key={i}>
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="text-[var(--toss-gray-600)]">{cat}</span>
-                  <span className="text-[var(--toss-gray-800)]">{[150, 120, 80, 45][i]}천원</span>
-                </div>
-                <div className="h-2 bg-[var(--toss-gray-100)] rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-[var(--toss-blue)] rounded-full"
-                    style={{ width: `${[100, 80, 53, 30][i]}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Insights */}
-        <div className="space-y-3 mb-4">
-          {insights.map((insight, i) => (
-            <div 
-              key={i}
-              className={`p-4 rounded-2xl ${
-                insight.type === 'warning' ? 'bg-[var(--toss-pink-light)]' : 'bg-[var(--toss-green-light)]'
-              }`}
-            >
-              <p className={`font-semibold ${
-                insight.type === 'warning' ? 'text-[var(--toss-pink)]' : 'text-[var(--toss-green)]'
-              }`}>
-                {insight.title}
-              </p>
-              <p className="text-sm text-[var(--toss-gray-600)] mt-1">{insight.desc}</p>
-            </div>
-          ))}
-        </div>
+        <ReportDetailSummary totalPercentage={totalPercentage} />
+        
+        <ReportDetailCategoryBars categories={categories} />
+        
+        <ReportDetailInsights insights={insights} />
 
         {/* Card Recommendation */}
         <button
