@@ -1,39 +1,13 @@
-﻿
+
 import { useState } from 'react';
 import { Home, BarChart2, TrendingUp, ChevronRight, ArrowUpRight, ArrowDownLeft, Filter } from 'lucide-react';
 import type { Screen } from '@/shared/lib/store';
+import { TabBar } from '@/shared/components/layout/TabBar';
 
 interface ScreenProps {
   onNavigate: (screen: Screen) => void;
 }
 
-// Bottom Tab Bar
-function TabBar({ currentTab, onTabChange }: { currentTab: string; onTabChange: (tab: string) => void }) {
-  const tabs = [
-    { id: 'home', icon: Home, label: '홈' },
-    { id: 'report', icon: BarChart2, label: '리포트' },
-    { id: 'securities', icon: TrendingUp, label: '증권' },
-  ];
-
-  return (
-    <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[375px] bg-white border-t border-[var(--toss-gray-200)] px-6 py-3 pb-8">
-      <div className="flex justify-around">
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => onTabChange(tab.id)}
-            className={`flex flex-col items-center gap-1 ${
-              currentTab === tab.id ? 'text-[var(--toss-blue)]' : 'text-[var(--toss-gray-400)]'
-            }`}
-          >
-            <tab.icon className="w-6 h-6" />
-            <span className="text-xs font-medium">{tab.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // 17 & 18. Main Home Screen with Budget Chips
 export function HomeScreen({ onNavigate }: ScreenProps) {
@@ -57,7 +31,7 @@ export function HomeScreen({ onNavigate }: ScreenProps) {
           <p className="text-sm opacity-80 mb-1">KB국민 주거래통장</p>
           <p className="text-3xl font-bold mb-4">1,250,000원</p>
           <div className="flex gap-3">
-            <button 
+            <button
               onClick={() => onNavigate('transaction-detail')}
               className="flex-1 py-2 bg-white/20 rounded-xl text-sm font-medium"
             >
@@ -83,7 +57,7 @@ export function HomeScreen({ onNavigate }: ScreenProps) {
                 {chip.amount.toLocaleString()}원
               </p>
               <div className="mt-2 h-1.5 bg-white/50 rounded-full overflow-hidden">
-                <div 
+                <div
                   className={`h-full ${chip.textColor.replace('text-', 'bg-')} rounded-full`}
                   style={{ width: `${(chip.amount / chip.total) * 100}%` }}
                 />
@@ -97,13 +71,13 @@ export function HomeScreen({ onNavigate }: ScreenProps) {
 
         {/* Quick Actions */}
         <div className="flex gap-3">
-          <button 
+          <button
             onClick={() => onNavigate('budget-alert-modal')}
             className="flex-1 p-4 bg-[var(--toss-gray-50)] rounded-2xl text-center"
           >
             <p className="text-sm text-[var(--toss-gray-600)]">예산 알림</p>
           </button>
-          <button 
+          <button
             onClick={() => onNavigate('card-recommendation-intro')}
             className="flex-1 p-4 bg-[var(--toss-gray-50)] rounded-2xl text-center"
           >
@@ -136,13 +110,13 @@ export function TransactionDetailScreen({ onNavigate }: ScreenProps) {
           <p className="text-sm text-[var(--toss-gray-500)] mb-1">KB국민 110-***-456789</p>
           <p className="text-2xl font-bold text-[var(--toss-gray-900)] mb-4">1,250,000원</p>
           <div className="flex gap-3">
-            <button 
+            <button
               onClick={() => onNavigate('transaction-tabs')}
               className="flex-1 py-2.5 bg-[var(--toss-gray-100)] rounded-xl text-sm font-medium text-[var(--toss-gray-700)]"
             >
               거래내역 보기
             </button>
-            <button 
+            <button
               onClick={() => onNavigate('transaction-category')}
               className="flex-1 py-2.5 bg-[var(--toss-blue)] rounded-xl text-sm font-medium text-white"
             >
@@ -165,9 +139,8 @@ export function TransactionDetailScreen({ onNavigate }: ScreenProps) {
           {transactions.map((tx, i) => (
             <div key={i} className="flex items-center justify-between p-4 bg-white border border-[var(--toss-gray-200)] rounded-2xl">
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  tx.type === 'in' ? 'bg-[var(--toss-blue-light)]' : 'bg-[var(--toss-gray-100)]'
-                }`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tx.type === 'in' ? 'bg-[var(--toss-blue-light)]' : 'bg-[var(--toss-gray-100)]'
+                  }`}>
                   {tx.type === 'in' ? (
                     <ArrowDownLeft className="w-5 h-5 text-[var(--toss-blue)]" />
                   ) : (
@@ -187,7 +160,7 @@ export function TransactionDetailScreen({ onNavigate }: ScreenProps) {
         </div>
       </div>
 
-      <button 
+      <button
         onClick={() => onNavigate('home')}
         className="fixed bottom-28 left-1/2 -translate-x-1/2 px-6 py-3 bg-[var(--toss-gray-800)] text-white rounded-full text-sm font-medium"
       >
@@ -222,21 +195,19 @@ export function TransactionTabsScreen({ onNavigate }: ScreenProps) {
         <div className="flex bg-[var(--toss-gray-100)] rounded-xl p-1 mb-6">
           <button
             onClick={() => setActiveTab('card')}
-            className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'card' 
-                ? 'bg-white text-[var(--toss-gray-900)] shadow-sm' 
-                : 'text-[var(--toss-gray-500)]'
-            }`}
+            className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'card'
+              ? 'bg-white text-[var(--toss-gray-900)] shadow-sm'
+              : 'text-[var(--toss-gray-500)]'
+              }`}
           >
             카드 거래 내역
           </button>
           <button
             onClick={() => setActiveTab('spend')}
-            className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'spend' 
-                ? 'bg-white text-[var(--toss-gray-900)] shadow-sm' 
-                : 'text-[var(--toss-gray-500)]'
-            }`}
+            className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'spend'
+              ? 'bg-white text-[var(--toss-gray-900)] shadow-sm'
+              : 'text-[var(--toss-gray-500)]'
+              }`}
           >
             소비 내역
           </button>
@@ -245,17 +216,15 @@ export function TransactionTabsScreen({ onNavigate }: ScreenProps) {
         {/* Transaction List */}
         <div className="space-y-3">
           {transactions.map((tx, i) => (
-            <div 
-              key={i} 
-              className={`flex items-center justify-between p-4 rounded-2xl ${
-                tx.highlight ? 'bg-[var(--toss-pink-light)]' : 'bg-white border border-[var(--toss-gray-200)]'
-              }`}
+            <div
+              key={i}
+              className={`flex items-center justify-between p-4 rounded-2xl ${tx.highlight ? 'bg-[var(--toss-pink-light)]' : 'bg-white border border-[var(--toss-gray-200)]'
+                }`}
             >
               <div>
                 <p className="font-medium text-[var(--toss-gray-800)]">{tx.name}</p>
-                <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full ${
-                  tx.highlight ? 'bg-[var(--toss-pink)]/20 text-[var(--toss-pink)]' : 'bg-[var(--toss-gray-100)] text-[var(--toss-gray-600)]'
-                }`}>
+                <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full ${tx.highlight ? 'bg-[var(--toss-pink)]/20 text-[var(--toss-pink)]' : 'bg-[var(--toss-gray-100)] text-[var(--toss-gray-600)]'
+                  }`}>
                   {tx.category}
                 </span>
               </div>
@@ -267,7 +236,7 @@ export function TransactionTabsScreen({ onNavigate }: ScreenProps) {
         </div>
       </div>
 
-      <button 
+      <button
         onClick={() => onNavigate('home')}
         className="fixed bottom-28 left-1/2 -translate-x-1/2 px-6 py-3 bg-[var(--toss-gray-800)] text-white rounded-full text-sm font-medium"
       >
@@ -300,11 +269,10 @@ export function TransactionCategoryScreen({ onNavigate }: ScreenProps) {
         {/* Transaction List with Categories */}
         <div className="space-y-3">
           {transactions.map((tx, i) => (
-            <div 
-              key={i} 
-              className={`flex items-center justify-between p-4 rounded-2xl ${
-                !tx.confirmed ? 'bg-[var(--toss-yellow-light)] border border-[var(--toss-yellow)]' : 'bg-white border border-[var(--toss-gray-200)]'
-              }`}
+            <div
+              key={i}
+              className={`flex items-center justify-between p-4 rounded-2xl ${!tx.confirmed ? 'bg-[var(--toss-yellow-light)] border border-[var(--toss-yellow)]' : 'bg-white border border-[var(--toss-gray-200)]'
+                }`}
             >
               <div className="flex-1">
                 <div className="flex items-center gap-2">
@@ -324,7 +292,7 @@ export function TransactionCategoryScreen({ onNavigate }: ScreenProps) {
         </div>
       </div>
 
-      <button 
+      <button
         onClick={() => onNavigate('home')}
         className="fixed bottom-28 left-1/2 -translate-x-1/2 px-6 py-3 bg-[var(--toss-blue)] text-white rounded-full text-sm font-medium"
       >
