@@ -1,4 +1,4 @@
-import { Home, BarChart2, TrendingUp } from 'lucide-react';
+import { Home, BarChart2, TrendingUp, User } from 'lucide-react';
 
 interface TabBarProps {
   currentTab: string;
@@ -10,6 +10,7 @@ export function TabBar({ currentTab, onTabChange }: TabBarProps) {
     { id: 'home', icon: Home, label: '홈' },
     { id: 'report', icon: BarChart2, label: '리포트' },
     { id: 'securities', icon: TrendingUp, label: '증권' },
+    { id: 'mypage', icon: User, label: '마이' },
   ];
 
   return (
