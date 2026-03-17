@@ -32,7 +32,6 @@ public class User {
     @Column(nullable = false, length = 30)
     private OnboardingStatus onboardingStatus;
 
-    // References to verification records
     @Column(name = "identity_verification_id", nullable = false)
     private Long identityVerificationId;
 
@@ -72,6 +71,6 @@ public class User {
     }
 
     public enum OnboardingStatus {
-        PENDING, COMPLETED
+        PENDING, CERTIFICATE_ISSUED, MYDATA_CONNECTED, COMPLETED
     }
 }
