@@ -15,7 +15,8 @@ public enum ErrorCode {
     // 인증/인가 에러 (E 대역)
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "E1001", "인증 정보가 없거나 유효하지 않습니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "E1002", "요청한 리소스에 대한 권한이 없습니다."),
-    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "E1003", "사용자를 찾을 수 없습니다.");
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "E1003", "사용자를 찾을 수 없습니다."),
+    NEW_BROWSER_AUTH_REQUIRED(HttpStatus.FORBIDDEN, "E1004", "신규 브라우저에서의 로그인을 위해 추가 본인 인증이 필요합니다.");
 
     private final HttpStatus status;
     private final String code;

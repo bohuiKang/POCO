@@ -2,6 +2,7 @@ package com.poco.core.global.security;
 
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.support.WebDataBinderFactory;
@@ -10,7 +11,10 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 @Component
+@RequiredArgsConstructor
 public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver {
+
+    private final JwtTokenProvider jwtTokenProvider;
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
@@ -31,11 +35,9 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
 
         String token = authHeader.substring(7);
         try {
-            // TODO: Replace with actual JwtTokenProvider logic
-            // For now, assume the token string is just the user ID for testing purposes
-            return Long.parseLong(token);
-        } catch (NumberFormatException e) {
-            throw new CustomException(ErrorCode.UNAUTHORIZED, "잘못된 형식의 인증 토큰입니다.");
+            return jwtTokenProvider.getUserIdFromToken(token);
+        } catch (Exception e) {
+            throw new CustomException(ErrorCode.UNAUTHORIZED, "유효하지 않거나 만료된 인증 토큰입니다.");
         }
     }
 }
