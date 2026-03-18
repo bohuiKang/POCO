@@ -34,11 +34,7 @@ public class TrustedBrowserService {
         if (browserToken == null || browserToken.isBlank()) {
             return false;
         }
-        return trustedBrowserRepository.findByUserIdAndBrowserToken(userId, browserToken)
-                .map(browser -> {
-                    // 실제 구현 시에는 기간 만료 체크 등을 추가할 수 있음
-                    return true;
-                }).orElse(false);
+        return trustedBrowserRepository.findByUserIdAndBrowserToken(userId, browserToken).isPresent();
     }
 
     @Transactional
