@@ -24,7 +24,7 @@ public class Certificate {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
-    @Column(name = "pin_hash", nullable = false, length = 255)
+    @Column(name = "pin_hash", nullable = false)
     private String pinHash;
 
     @Enumerated(EnumType.STRING)
