@@ -20,3 +20,5 @@ class SimulationResponse(BaseModel):
     comparison: List[ComparisonCardInfo] = Field(..., description="차선 후보 1~2개 카드와의 비교 정보 목록")
     cautions: List[str] = Field(..., description="해당 카드 사용 시 유의사항이나 제약조건 (실적, 한도, 편중 등)")
     next_actions: List[str] = Field(..., description="사용자가 확인해야 할 다음 권장 행동")
+
+
