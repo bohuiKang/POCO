@@ -6,6 +6,7 @@ import com.poco.core.auth.api.facade.AuthQueryFacade;
 import com.poco.core.auth.api.response.UpdateUserResponse;
 import com.poco.core.auth.api.response.UserBasicInfoResponse;
 import com.poco.core.auth.api.response.UserResponse;
+import com.poco.core.auth.api.common.OnboardingStatus;
 import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.UserRepository;
 import com.poco.core.global.exception.CustomException;
@@ -42,7 +43,7 @@ public class UserService {
         User user = User.builder()
                 .name(request.getName())
                 .phoneNumber(request.getPhoneNumber())
-                .onboardingStatus(User.OnboardingStatus.PENDING)
+                .onboardingStatus(OnboardingStatus.PENDING)
                 .identityVerificationId(request.getIdentityVerificationId())
                 .bankAccountVerificationId(request.getBankAccountVerificationId())
                 .bankUserId(request.getBankUserId())
@@ -91,7 +92,7 @@ public class UserService {
     }
 
     @Transactional
-    public void updateOnboardingStatus(Long userId, User.OnboardingStatus status) {
+    public void updateOnboardingStatus(Long userId, OnboardingStatus status) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         user.updateOnboardingStatus(status);

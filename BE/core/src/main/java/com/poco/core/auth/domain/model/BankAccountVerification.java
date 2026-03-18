@@ -47,18 +47,22 @@ public class BankAccountVerification {
     @Column(name = "verification_code", length = 10)
     private String verificationCode;
 
+    @Column(name = "fin_account_auth_id")
+    private Long finAccountAuthId;
+
     @CreatedDate
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
     @Builder
-    public BankAccountVerification(Long identityVerificationId, String bankCode, String accountNo, String accountHolderName, VerificationStatus verificationStatus, String verificationCode, LocalDateTime expiresAt) {
+    public BankAccountVerification(Long identityVerificationId, String bankCode, String accountNo, String accountHolderName, VerificationStatus verificationStatus, String verificationCode, Long finAccountAuthId, LocalDateTime expiresAt) {
         this.identityVerificationId = identityVerificationId;
         this.bankCode = bankCode;
         this.accountNo = accountNo;
         this.accountHolderName = accountHolderName;
         this.verificationStatus = verificationStatus;
         this.verificationCode = verificationCode;
+        this.finAccountAuthId = finAccountAuthId;
         this.expiresAt = expiresAt;
     }
 

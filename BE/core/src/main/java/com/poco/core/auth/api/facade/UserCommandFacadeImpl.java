@@ -1,7 +1,7 @@
 package com.poco.core.auth.api.facade;
 
 import com.poco.core.auth.application.service.UserService;
-import com.poco.core.auth.domain.model.User;
+import com.poco.core.auth.api.common.OnboardingStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -12,7 +12,7 @@ public class UserCommandFacadeImpl implements UserCommandFacade {
     private final UserService userService;
 
     @Override
-    public void updateOnboardingStatus(Long userId, User.OnboardingStatus status) {
+    public void updateOnboardingStatus(Long userId, OnboardingStatus status) {
         userService.updateOnboardingStatus(userId, status);
     }
 }

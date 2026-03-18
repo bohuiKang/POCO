@@ -6,6 +6,7 @@ import com.poco.core.auth.api.response.BankAccountVerificationResponse;
 import com.poco.core.auth.api.response.BankAccountVerificationSubmitResponse;
 import com.poco.core.auth.domain.model.BankAccountVerification;
 import com.poco.core.auth.domain.repository.BankAccountVerificationRepository;
+import com.poco.core.auth.infrastructure.client.FinAccountAuthClient;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class BankAccountVerificationServiceTest {
@@ -32,6 +35,9 @@ class BankAccountVerificationServiceTest {
 
     @Mock
     private BankAccountVerificationRepository bankAccountVerificationRepository;
+
+    @Mock
+    private FinAccountAuthClient finAccountAuthClient;
 
     @Test
     @DisplayName("1원 송금 인증 요청 생성 성공")
@@ -47,13 +53,21 @@ class BankAccountVerificationServiceTest {
                 eq(101L), eq(BankAccountVerification.VerificationStatus.COMPLETED)
         )).willReturn(false);
 
+        Map<String, Object> finResponse = Map.of(
+                "accountAuthId", 501L,
+                "authCode", "8241",
+                "expiresAt", "2026-03-17T12:00:00"
+        );
+        given(finAccountAuthClient.requestAccountAuth(eq(0L), eq("12345678901234"), eq("POCO_AUTH")))
+                .willReturn(finResponse);
+
         BankAccountVerification saved = BankAccountVerification.builder()
                 .identityVerificationId(101L)
                 .bankCode("088")
                 .accountNo("12345678901234")
                 .accountHolderName("홍길동")
                 .verificationStatus(BankAccountVerification.VerificationStatus.PENDING)
-                .expiresAt(LocalDateTime.now().plusMinutes(10))
+                .expiresAt(LocalDateTime.of(2026, 3, 17, 12, 0))
                 .build();
         given(bankAccountVerificationRepository.save(any(BankAccountVerification.class))).willReturn(saved);
 
@@ -62,6 +76,7 @@ class BankAccountVerificationServiceTest {
 
         // then
         assertThat(response.getVerificationStatus()).isEqualTo("PENDING");
+        verify(finAccountAuthClient).requestAccountAuth(any(), any(), any());
     }
 
     @Test
@@ -70,9 +85,6 @@ class BankAccountVerificationServiceTest {
         // given
         CreateBankAccountVerificationRequest request = new CreateBankAccountVerificationRequest();
         setField(request, "identityVerificationId", 101L);
-        setField(request, "bankCode", "088");
-        setField(request, "accountNo", "12345678901234");
-        setField(request, "accountHolderName", "홍길동");
 
         given(bankAccountVerificationRepository.existsByIdentityVerificationIdAndVerificationStatus(
                 eq(101L), eq(BankAccountVerification.VerificationStatus.COMPLETED)
@@ -85,16 +97,13 @@ class BankAccountVerificationServiceTest {
     }
 
     @Test
-    @DisplayName("인증값 제출 성공")
+    @DisplayName("인증값 제출 및 검증 성공")
     void submitVerificationCode_success() {
         // given
         BankAccountVerification verification = BankAccountVerification.builder()
                 .identityVerificationId(101L)
-                .bankCode("088")
-                .accountNo("12345678901234")
-                .accountHolderName("홍길동")
                 .verificationStatus(BankAccountVerification.VerificationStatus.PENDING)
-                .verificationCode("8241")
+                .finAccountAuthId(501L)
                 .expiresAt(LocalDateTime.now().plusMinutes(10))
                 .build();
         given(bankAccountVerificationRepository.findById(201L)).willReturn(Optional.of(verification));
@@ -108,25 +117,23 @@ class BankAccountVerificationServiceTest {
 
         // then
         assertThat(response.getVerificationStatus()).isEqualTo("COMPLETED");
+        verify(finAccountAuthClient).verifyAccountAuth(eq(501L), eq("POCO_AUTH"), eq("8241"));
     }
 
     @Test
-    @DisplayName("인증값 불일치 시 예외 발생")
-    void submitVerificationCode_invalidCode_throwsException() {
+    @DisplayName("만료된 인증 요청 제출 시 예외 발생")
+    void submitVerificationCode_expired_throwsException() {
         // given
         BankAccountVerification verification = BankAccountVerification.builder()
                 .identityVerificationId(101L)
-                .bankCode("088")
-                .accountNo("12345678901234")
-                .accountHolderName("홍길동")
                 .verificationStatus(BankAccountVerification.VerificationStatus.PENDING)
-                .verificationCode("8241")
-                .expiresAt(LocalDateTime.now().plusMinutes(10))
+                .finAccountAuthId(501L)
+                .expiresAt(LocalDateTime.now().minusMinutes(1))
                 .build();
         given(bankAccountVerificationRepository.findById(201L)).willReturn(Optional.of(verification));
 
         SubmitBankAccountVerificationRequest request = new SubmitBankAccountVerificationRequest();
-        setField(request, "verificationCode", "wrong");
+        setField(request, "verificationCode", "8241");
 
         // when & then
         assertThatThrownBy(() -> bankAccountVerificationService.submitVerificationCode(201L, request))

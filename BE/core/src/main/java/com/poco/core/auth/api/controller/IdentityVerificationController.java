@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.poco.core.auth.api.request.SubmitIdentityVerificationRequest;
+
 @RestController
 @RequestMapping("/api/v1/identity-verifications")
 @RequiredArgsConstructor
@@ -30,8 +32,9 @@ public class IdentityVerificationController {
 
     @PatchMapping("/{id}/verify")
     public BaseResponse<Void> verifyIdentityVerification(
-            @PathVariable Long id) {
-        identityVerificationService.verifyIdentityVerification(id);
+            @PathVariable Long id,
+            @Valid @RequestBody SubmitIdentityVerificationRequest request) {
+        identityVerificationService.verifyIdentityVerification(id, request.getVerificationCode());
         return BaseResponse.ok();
     }
 }

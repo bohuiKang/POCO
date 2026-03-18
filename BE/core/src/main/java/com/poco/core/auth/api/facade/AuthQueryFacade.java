@@ -1,8 +1,8 @@
 package com.poco.core.auth.api.facade;
  
+import com.poco.core.auth.api.response.UserSummaryResponse;
 import com.poco.core.auth.domain.model.BankAccountVerification;
 import com.poco.core.auth.domain.model.IdentityVerification;
-import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.BankAccountVerificationRepository;
 import com.poco.core.auth.domain.repository.IdentityVerificationRepository;
 import com.poco.core.auth.domain.repository.UserRepository;
@@ -23,8 +23,9 @@ public class AuthQueryFacade {
     private final BankAccountVerificationRepository bankAccountVerificationRepository;
     private final UserRepository userRepository;
 
-    public User getUserById(Long userId) {
+    public UserSummaryResponse getUserById(Long userId) {
         return userRepository.findById(userId)
+                .map(UserSummaryResponse::fromEntity)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
     }
 

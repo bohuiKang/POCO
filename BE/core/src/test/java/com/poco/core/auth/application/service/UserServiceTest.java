@@ -6,6 +6,7 @@ import com.poco.core.auth.api.request.UpdateUserRequest;
 import com.poco.core.auth.api.response.UpdateUserResponse;
 import com.poco.core.auth.api.response.UserBasicInfoResponse;
 import com.poco.core.auth.api.response.UserResponse;
+import com.poco.core.auth.api.common.OnboardingStatus;
 import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.UserRepository;
 import com.poco.core.global.exception.CustomException;
@@ -53,7 +54,7 @@ class UserServiceTest {
         User savedUser = User.builder()
                 .name("홍길동")
                 .phoneNumber("01012345678")
-                .onboardingStatus(User.OnboardingStatus.PENDING)
+                .onboardingStatus(OnboardingStatus.PENDING)
                 .identityVerificationId(101L)
                 .bankAccountVerificationId(201L)
                 .build();
@@ -127,7 +128,7 @@ class UserServiceTest {
         User user = User.builder()
                 .name("홍길동")
                 .phoneNumber("01012345678")
-                .onboardingStatus(User.OnboardingStatus.PENDING)
+                .onboardingStatus(OnboardingStatus.PENDING)
                 .identityVerificationId(101L)
                 .bankAccountVerificationId(201L)
                 .build();
@@ -160,7 +161,7 @@ class UserServiceTest {
         User user = User.builder()
                 .name("홍길동")
                 .phoneNumber("01012345678")
-                .onboardingStatus(User.OnboardingStatus.PENDING)
+                .onboardingStatus(OnboardingStatus.PENDING)
                 .identityVerificationId(101L)
                 .bankAccountVerificationId(201L)
                 .build();

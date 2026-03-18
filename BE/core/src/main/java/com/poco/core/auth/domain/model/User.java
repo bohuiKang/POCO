@@ -1,5 +1,7 @@
 package com.poco.core.auth.domain.model;
 
+import com.poco.core.auth.api.common.OnboardingStatus;
+
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -74,9 +76,5 @@ public class User {
         if (onboardingStatus != null) {
             this.onboardingStatus = onboardingStatus;
         }
-    }
-
-    public enum OnboardingStatus {
-        PENDING, CERTIFICATE_ISSUED, MYDATA_CONNECTED, COMPLETED
     }
 }

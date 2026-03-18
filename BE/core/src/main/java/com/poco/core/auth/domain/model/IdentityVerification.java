@@ -27,8 +27,14 @@ public class IdentityVerification {
     @Column(nullable = false, length = 20)
     private String phoneNumber;
 
-    @Column(name = "browser_token", length = 255)
+    @Column(name = "browser_token")
     private String browserToken;
+
+    @Column(name = "verification_code", length = 10)
+    private String verificationCode;
+
+    @Column(name = "expired_at")
+    private LocalDateTime expiredAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -39,11 +45,23 @@ public class IdentityVerification {
     private LocalDateTime createdAt;
 
     @Builder
-    public IdentityVerification(String name, String phoneNumber, String browserToken, VerificationStatus verificationStatus) {
+    public IdentityVerification(String name, String phoneNumber, String browserToken, 
+                                String verificationCode, LocalDateTime expiredAt, 
+                                VerificationStatus verificationStatus) {
         this.name = name;
         this.phoneNumber = phoneNumber;
         this.browserToken = browserToken;
+        this.verificationCode = verificationCode;
+        this.expiredAt = expiredAt;
         this.verificationStatus = verificationStatus;
+    }
+
+    public boolean isExpired() {
+        return LocalDateTime.now().isAfter(this.expiredAt);
+    }
+
+    public boolean isValidCode(String code) {
+        return this.verificationCode != null && this.verificationCode.equals(code);
     }
 
     public void verify() {
