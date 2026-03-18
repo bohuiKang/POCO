@@ -1,7 +1,8 @@
 package com.poco.core.onboarding.application.service;
 
 import com.poco.core.auth.api.facade.AuthQueryFacade;
-import com.poco.core.auth.domain.model.User;
+import com.poco.core.auth.api.response.UserSummaryResponse;
+import com.poco.core.auth.api.common.OnboardingStatus;
 import com.poco.core.onboarding.api.response.OnboardingStatusResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,17 +28,17 @@ class OnboardingServiceTest {
     void getOnboardingStatus_Pending() {
         // given
         Long userId = 1L;
-        User user = User.builder()
-                .onboardingStatus(User.OnboardingStatus.PENDING)
+        UserSummaryResponse user = UserSummaryResponse.builder()
+                .userId(userId)
+                .onboardingStatus(OnboardingStatus.PENDING)
                 .build();
-        // Set ID using reflection or mock if necessary, here we assume it's set or not needed for this test
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
         // when
         OnboardingStatusResponse result = onboardingService.getOnboardingStatus(userId);
 
         // then
-        assertThat(result.getOnboardingStatus()).isEqualTo(User.OnboardingStatus.PENDING);
+        assertThat(result.getOnboardingStatus()).isEqualTo(OnboardingStatus.PENDING);
         assertThat(result.isCertificateIssued()).isFalse();
         assertThat(result.isMydataConnected()).isFalse();
         assertThat(result.isInitialBudgetConfigured()).isFalse();
@@ -48,8 +49,9 @@ class OnboardingServiceTest {
     void getOnboardingStatus_CertificateIssued() {
         // given
         Long userId = 1L;
-        User user = User.builder()
-                .onboardingStatus(User.OnboardingStatus.CERTIFICATE_ISSUED)
+        UserSummaryResponse user = UserSummaryResponse.builder()
+                .userId(userId)
+                .onboardingStatus(OnboardingStatus.CERTIFICATE_ISSUED)
                 .build();
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
@@ -57,7 +59,7 @@ class OnboardingServiceTest {
         OnboardingStatusResponse result = onboardingService.getOnboardingStatus(userId);
 
         // then
-        assertThat(result.getOnboardingStatus()).isEqualTo(User.OnboardingStatus.CERTIFICATE_ISSUED);
+        assertThat(result.getOnboardingStatus()).isEqualTo(OnboardingStatus.CERTIFICATE_ISSUED);
         assertThat(result.isCertificateIssued()).isTrue();
         assertThat(result.isMydataConnected()).isFalse();
     }
