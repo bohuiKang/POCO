@@ -1,6 +1,7 @@
 package com.poco.core.onboarding.api.response;
 
-import com.poco.core.auth.domain.model.User;
+import com.poco.core.auth.api.response.UserSummaryResponse;
+import com.poco.core.auth.api.common.OnboardingStatus;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -8,14 +9,14 @@ import lombok.Getter;
 @Builder
 public class OnboardingStatusResponse {
     private Long userId;
-    private User.OnboardingStatus onboardingStatus;
+    private OnboardingStatus onboardingStatus;
     private boolean certificateIssued;
     private boolean mydataConnected;
     private boolean initialBudgetConfigured;
 
-    public static OnboardingStatusResponse of(User user, boolean certificateIssued, boolean mydataConnected, boolean initialBudgetConfigured) {
+    public static OnboardingStatusResponse of(UserSummaryResponse user, boolean certificateIssued, boolean mydataConnected, boolean initialBudgetConfigured) {
         return OnboardingStatusResponse.builder()
-                .userId(user.getId())
+                .userId(user.getUserId())
                 .onboardingStatus(user.getOnboardingStatus())
                 .certificateIssued(certificateIssued)
                 .mydataConnected(mydataConnected)
