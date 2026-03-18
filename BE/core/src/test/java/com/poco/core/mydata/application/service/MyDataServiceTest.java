@@ -2,7 +2,8 @@ package com.poco.core.mydata.application.service;
 
 import com.poco.core.auth.api.facade.AuthQueryFacade;
 import com.poco.core.auth.api.facade.UserCommandFacade;
-import com.poco.core.auth.domain.model.User;
+import com.poco.core.auth.api.response.UserSummaryResponse;
+import com.poco.core.auth.api.common.OnboardingStatus;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.mydata.api.request.ConnectMyDataRequest;
@@ -24,7 +25,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
 
@@ -39,6 +39,9 @@ class MyDataServiceTest {
 
     @Mock
     private UserCommandFacade userCommandFacade;
+
+    @Mock
+    private MyDataSyncService myDataSyncService;
 
     @InjectMocks
     private MyDataService myDataService;
@@ -58,7 +61,7 @@ class MyDataServiceTest {
         Long userId = 1L;
         Long bankUserId = 100L;
         ConnectMyDataRequest request = mock(ConnectMyDataRequest.class);
-        User user = mock(User.class);
+        UserSummaryResponse user = mock(UserSummaryResponse.class);
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
         given(myDataConnectionRepository.findByBankUserId(bankUserId)).willReturn(Optional.empty());
@@ -73,7 +76,7 @@ class MyDataServiceTest {
         // then
         assertThat(response.getMydataConnectionId()).isEqualTo(1L);
         assertThat(response.getConnectionStatus()).isEqualTo(MyDataConnectionStatus.CONNECTED.name());
-        verify(userCommandFacade).updateOnboardingStatus(userId, User.OnboardingStatus.MYDATA_CONNECTED);
+        verify(userCommandFacade).updateOnboardingStatus(userId, OnboardingStatus.MYDATA_CONNECTED);
     }
 
     @Test
@@ -82,7 +85,7 @@ class MyDataServiceTest {
         // given
         Long userId = 1L;
         ConnectMyDataRequest request = mock(ConnectMyDataRequest.class);
-        User user = mock(User.class);
+        UserSummaryResponse user = mock(UserSummaryResponse.class);
         given(user.getBankUserId()).willReturn(null);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
@@ -98,7 +101,7 @@ class MyDataServiceTest {
         // given
         Long userId = 1L;
         Long bankUserId = 100L;
-        User user = mock(User.class);
+        UserSummaryResponse user = mock(UserSummaryResponse.class);
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
@@ -120,7 +123,7 @@ class MyDataServiceTest {
         Long userId = 1L;
         Long bankUserId = 100L;
         Long connectionId = 1L;
-        User user = mock(User.class);
+        UserSummaryResponse user = mock(UserSummaryResponse.class);
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
@@ -142,7 +145,7 @@ class MyDataServiceTest {
         Long userId = 1L;
         Long bankUserId = 100L;
         Long connectionId = 1L;
-        User user = mock(User.class);
+        UserSummaryResponse user = mock(UserSummaryResponse.class);
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 

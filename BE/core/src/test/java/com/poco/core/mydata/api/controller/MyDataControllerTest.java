@@ -56,7 +56,7 @@ class MyDataControllerTest {
     @DisplayName("금융사 목록 조회 API 테스트")
     void getFinancialInstitutions() throws Exception {
         // given
-        List<FinancialInstitutionResponse> institutions = Arrays.asList(
+        List<FinancialInstitutionResponse> institutions = List.of(
                 FinancialInstitutionResponse.builder().institutionCode("001").institutionName("한국은행").build()
         );
         given(myDataService.getFinancialInstitutions()).willReturn(institutions);
