@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.routes import router
+from app.monthly_report_routes import router as monthly_report_router
 
 app = FastAPI(
     title="Card Benefit Simulation AI Agent API",
@@ -8,6 +9,7 @@ app = FastAPI(
 )
 
 app.include_router(router)
+app.include_router(monthly_report_router)
 
 @app.get("/health", tags=["Health"])
 async def health_check():
