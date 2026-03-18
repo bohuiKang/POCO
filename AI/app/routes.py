@@ -11,7 +11,7 @@ from app.utils.validators import validate_simulation_request
 router = APIRouter(prefix="/api/v1", tags=["Simulation"])
 
 @router.post("/simulate", response_model=SimulationResponse)
-async def simulate_card_benefits(payload: Dict[str, Any]):
+def simulate_card_benefits(payload: Dict[str, Any]):
     """
     사용자의 소비 패턴과 카드 후보 목록을 바탕으로, AI 기반 카드 추천 시뮬레이션 결과를 반환합니다.
     """

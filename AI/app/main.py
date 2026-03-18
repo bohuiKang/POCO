@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 from fastapi import FastAPI
 from app.routes import router
 from app.monthly_report_routes import router as monthly_report_router
