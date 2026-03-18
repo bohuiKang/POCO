@@ -17,6 +17,10 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class BankAccountVerification {
 
+    public VerificationStatus getVerificationStatus() {
+        return verificationStatus;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -45,6 +45,7 @@ public class UserService {
                 .onboardingStatus(User.OnboardingStatus.PENDING)
                 .identityVerificationId(request.getIdentityVerificationId())
                 .bankAccountVerificationId(request.getBankAccountVerificationId())
+                .bankUserId(request.getBankUserId())
                 .build();
                 
         User savedUser = userRepository.save(user);
@@ -87,5 +88,12 @@ public class UserService {
                 .salaryDay(user.getSalaryDay())
                 .updatedAt(user.getUpdatedAt())
                 .build();
+    }
+
+    @Transactional
+    public void updateOnboardingStatus(Long userId, User.OnboardingStatus status) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        user.updateOnboardingStatus(status);
     }
 }
