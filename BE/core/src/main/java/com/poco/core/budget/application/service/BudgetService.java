@@ -1,21 +1,34 @@
 package com.poco.core.budget.application.service;
 
+import com.poco.core.auth.domain.model.User;
+import com.poco.core.auth.domain.repository.UserRepository;
 import com.poco.core.budget.api.request.BudgetRequest;
-import com.poco.core.budget.api.response.BudgetStatusResponse;
+import com.poco.core.budget.api.response.*;
 import com.poco.core.budget.domain.model.Budget;
+import com.poco.core.budget.domain.model.BudgetAdjustment;
+import com.poco.core.budget.domain.model.BudgetRecommendation;
+import com.poco.core.budget.domain.repository.BudgetAdjustmentRepository;
+import com.poco.core.budget.domain.repository.BudgetRecommendationRepository;
 import com.poco.core.budget.domain.repository.BudgetRepository;
-import com.poco.core.global.exception.BaseException;
+import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
+import com.poco.core.global.response.PaginationResponse;
 import com.poco.core.transaction.domain.model.Transaction;
 import com.poco.core.transaction.domain.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -24,57 +37,415 @@ public class BudgetService {
 
     private final BudgetRepository budgetRepository;
     private final TransactionRepository transactionRepository;
+    private final UserRepository userRepository;
+    private final BudgetRecommendationRepository recommendationRepository;
+    private final BudgetAdjustmentRepository adjustmentRepository;
+    private final com.poco.core.budget.infrastructure.client.AiAnalysisClient aiAnalysisClient;
+    private final com.poco.core.category.domain.repository.MainCategoryRepository mainCategoryRepository;
 
+    /**
+     * AI 분석 서버를 호출하여 개인화된 예산 추천안을 생성하고 DB에 저장합니다.
+     */
     @Transactional
-    public void setBudget(Long userId, BudgetRequest request) {
-        Optional<Budget> existing = budgetRepository.findByUserIdAndBudgetYearMonthAndMainCategoryId(
-                userId, request.getBudgetYearMonth(), request.getMainCategoryId());
-        
-        if (existing.isPresent()) {
-            existing.get().updateTargetAmount(request.getTotalAmount());
-        } else {
-            Budget budget = Budget.builder()
-                    .userId(userId)
-                    .budgetYearMonth(request.getBudgetYearMonth())
-                    .mainCategoryId(request.getMainCategoryId())
-                    .targetAmount(request.getTotalAmount())
+    public BudgetRecommendation createAiRecommendation(Long userId, String yearMonth) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        // 1. AI 서버에 추천 요청 (동기 방식)
+        // AI 서버는 직접 DB를 조회하여 사용자의 소비 패턴을 분석한다고 가정합니다.
+        var aiResponse = aiAnalysisClient.recommendBudget(
+                userId, 
+                user.getSalaryAmount(), 
+                user.getSalaryDay()
+        );
+
+        // 2. 추천안 마스터 생성
+        BudgetRecommendation recommendation = BudgetRecommendation.builder()
+                .userId(userId)
+                .yearMonth(yearMonth)
+                .scope("initial")
+                .recommendedTotalBudgetAmount(aiResponse.getTotalRecommendedAmount())
+                .build();
+
+        // 3. 추천 항목(Items) 상세 생성 및 연동
+        aiResponse.getItems().forEach(item -> {
+            com.poco.core.budget.domain.model.BudgetRecommendationItem recItem = 
+                com.poco.core.budget.domain.model.BudgetRecommendationItem.builder()
+                    .mainCategoryId(item.getMainCategoryId())
+                    .recommendedAmount(item.getAmount())
                     .build();
-            budgetRepository.save(budget);
-        }
+            recommendation.addItem(recItem);
+        });
+
+        // 4. 온보딩 상태 변경 (예산안 제안 완료)
+        user.updateOnboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.BUDGET_PROPOSED);
+        
+        return recommendationRepository.save(recommendation);
     }
 
-    public List<BudgetStatusResponse> getBudgetStatuses(Long userId, String yearMonth) {
-        List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+    /**
+     * 사용자가 수동으로 조절한 예산 항목들을 추천안에 반영합니다. (전체 교체 방식)
+     */
+    @Transactional
+    public BudgetRecommendation updateRecommendationItems(Long userId, Long recommendationId, List<Map<String, Object>> items) {
+        BudgetRecommendation rec = recommendationRepository.findById(recommendationId)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+
+        if (!rec.getUserId().equals(userId)) {
+            throw new CustomException(ErrorCode.FORBIDDEN);
+        }
+
+        // 기존 항목 제거 (CascadeType.ALL, orphanRemoval=true 설정에 의해 자동 삭제됨)
+        rec.getItems().clear();
+
+        // 새로운 수동 조절 항목들 추가
+        items.forEach(item -> {
+            Long categoryId = Long.valueOf(item.get("mainCategoryId").toString());
+            BigDecimal amount = new BigDecimal(item.get("amount").toString());
+
+            com.poco.core.budget.domain.model.BudgetRecommendationItem newItem = 
+                com.poco.core.budget.domain.model.BudgetRecommendationItem.builder()
+                    .mainCategoryId(categoryId)
+                    .recommendedAmount(amount)
+                    .build();
+            rec.addItem(newItem);
+        });
+
+        return recommendationRepository.save(rec);
+    }
+
+    /**
+     * 수동 조절이 완료된 추천안을 실제 예산(Budget)으로 최종 확정합니다.
+     */
+    @Transactional
+    public void finalizeBudget(Long userId, Long recommendationId) {
+        BudgetRecommendation rec = recommendationRepository.findById(recommendationId)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+
+        if (!rec.getUserId().equals(userId)) {
+            throw new CustomException(ErrorCode.FORBIDDEN);
+        }
+
+        // 1. 기존 실제 예산 항목이 있다면 제거 (해당 월 기준 전체 교체)
+        List<Budget> existing = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, rec.getYearMonth());
+        budgetRepository.deleteAll(existing);
+
+        // 2. 추천안 상세 항목들을 실제 예산(Budget)으로 복사
+        List<Budget> finalizedBudgets = rec.getItems().stream()
+                .map(item -> Budget.builder()
+                        .userId(userId)
+                        .budgetYearMonth(rec.getYearMonth())
+                        .mainCategoryId(item.getMainCategoryId())
+                        .targetAmount(item.getRecommendedAmount())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
         
-        return budgets.stream()
-                .map(b -> calculateStatus(userId, b))
+        budgetRepository.saveAll(finalizedBudgets);
+
+        // 3. 온보딩 완료 처리
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        user.updateOnboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.COMPLETED);
+    }
+
+
+    public BudgetRecommendation getRecommendation(Long id) {
+        return recommendationRepository.findById(id)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+    }
+
+    public PaginationResponse<BudgetRecommendation> getRecommendations(Long userId, Pageable pageable) {
+        // Pageable support for recommendations list
+        List<BudgetRecommendation> all = recommendationRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+        
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), all.size());
+        
+        if (start > all.size()) {
+            return PaginationResponse.from(new PageImpl<>(java.util.Collections.emptyList(), pageable, all.size()));
+        }
+        
+        return PaginationResponse.from(new PageImpl<>(all.subList(start, end), pageable, all.size()));
+    }
+
+    @Transactional
+    public BudgetAdjustment createAdjustment(Long userId, String yearMonth, String reasonType) {
+        // TODO: AI 분석 서버로부터 재조정안 생성 로직 요청 필요
+        BudgetAdjustment adjustment = BudgetAdjustment.builder()
+                .userId(userId)
+                .yearMonth(yearMonth)
+                .reasonType(reasonType)
+                .status(BudgetAdjustment.AdjustmentStatus.PROPOSED)
+                .build();
+        return adjustmentRepository.save(adjustment);
+    }
+
+    public BudgetAdjustment getAdjustment(Long id) {
+        return adjustmentRepository.findById(id)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+    }
+
+    public List<BudgetAdjustmentResponse> getAdjustments(Long userId, String yearMonth) {
+        return adjustmentRepository.findAllByUserIdAndYearMonthOrderByCreatedAtDesc(userId, yearMonth).stream()
+                .map(a -> BudgetAdjustmentResponse.builder()
+                        .budgetAdjustmentId(a.getBudgetAdjustmentId())
+                        .reasonType(a.getReasonType())
+                        .status(a.getStatus().name())
+                        .build())
                 .collect(java.util.stream.Collectors.toList());
     }
 
-    private BudgetStatusResponse calculateStatus(Long userId, Budget budget) {
-        // 해당 카테고리의 거래 내역 합계 계산
-        BigDecimal currentSpent = transactionRepository.findAllByUserId(userId).stream()
-                .filter(tx -> tx.getTransactionAt().toString().replace("-", "").startsWith(budget.getBudgetYearMonth()))
-                .filter(tx -> tx.getMainCategoryId() != null && tx.getMainCategoryId().equals(budget.getMainCategoryId()))
+    @Transactional
+    public BudgetAdjustment updateAdjustmentStatus(Long userId, Long id, BudgetAdjustment.AdjustmentStatus status) {
+        BudgetAdjustment adjustment = adjustmentRepository.findById(id)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+        
+        if (!adjustment.getUserId().equals(userId)) {
+            throw new CustomException(ErrorCode.DATA_NOT_FOUND);
+        }
+
+        // status update logic (Simplified)
+        // adjustment.updateStatus(status); // Need to add this method or reflection
+        // For now, assume a field update is possible if @Setter is there or use Builder
+        BudgetAdjustment updated = BudgetAdjustment.builder()
+                .budgetAdjustmentId(adjustment.getBudgetAdjustmentId())
+                .userId(adjustment.getUserId())
+                .yearMonth(adjustment.getYearMonth())
+                .reasonType(adjustment.getReasonType())
+                .status(status)
+                .items(adjustment.getItems())
+                .build();
+        
+        return adjustmentRepository.save(updated);
+    }
+
+    @Transactional
+    public BudgetUpdateResponse setBudget(Long userId, String yearMonth, BudgetRequest request) {
+        // 1. 사용자 급여 정보 업데이트
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+        user.updateInfo(null, request.getSalaryAmount(), request.getSalaryDay());
+        userRepository.save(user);
+
+        // 2. 기존 해당 월 예산 항목 삭제 (전체 교체)
+        List<Budget> existing = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+        budgetRepository.deleteAll(existing);
+
+        // 3. 신규 예산 항목 저장
+        List<Budget> newBudgets = request.getBudgetItems().stream()
+                .map(item -> Budget.builder()
+                        .userId(userId)
+                        .budgetYearMonth(yearMonth)
+                        .mainCategoryId(item.getMainCategoryId())
+                        .targetAmount(item.getAllocatedAmount())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+        budgetRepository.saveAll(newBudgets);
+
+        return BudgetUpdateResponse.builder()
+                .userId(userId)
+                .yearMonth(yearMonth)
+                .totalBudgetAmount(request.getTotalBudgetAmount())
+                .updatedAt(java.time.LocalDateTime.now())
+                .build();
+    }
+
+    public BudgetResponse getBudgetSummary(Long userId, String yearMonth) {
+        List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+        BigDecimal totalAmount = budgets.stream()
+                .map(Budget::getTargetAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        List<BudgetResponse.BudgetItemResponse> items = budgets.stream()
+                .map(b -> BudgetResponse.BudgetItemResponse.builder()
+                        .budgetItemId(b.getBudgetId())
+                        .mainCategoryId(b.getMainCategoryId())
+                        .allocatedAmount(b.getTargetAmount())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+
+        return BudgetResponse.builder()
+                .userId(userId)
+                .yearMonth(yearMonth)
+                .totalBudgetAmount(totalAmount)
+                .budgetItems(items)
+                .build();
+    }
+
+    public PaginationResponse<BudgetItemResponse> getBudgetItems(Long userId, String yearMonth, Pageable pageable) {
+        List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+        
+        List<BudgetItemResponse> items = budgets.stream()
+                .map(b -> {
+                    BigDecimal spent = calculateSpentAmount(userId, b.getBudgetYearMonth(), b.getMainCategoryId());
+                    return BudgetItemResponse.builder()
+                            .budgetItemId(b.getBudgetId())
+                            .mainCategoryId(b.getMainCategoryId())
+                            .allocatedAmount(b.getTargetAmount())
+                            .spentAmount(spent)
+                            .build();
+                })
+                .collect(java.util.stream.Collectors.toList());
+
+        // In-memory pagination
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), items.size());
+        
+        if (start > items.size()) {
+            return PaginationResponse.from(new PageImpl<>(java.util.Collections.emptyList(), pageable, items.size()));
+        }
+        
+        Page<BudgetItemResponse> page = new PageImpl<>(items.subList(start, end), pageable, items.size());
+        return PaginationResponse.from(page);
+    }
+
+    public BudgetStatusSummaryResponse getBudgetStatusSummary(Long userId, String yearMonth) {
+        List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+        BigDecimal totalBudget = budgets.stream().map(Budget::getTargetAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal spent = budgets.stream()
+                .map(b -> calculateSpentAmount(userId, yearMonth, b.getMainCategoryId()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        
+        BigDecimal remaining = totalBudget.subtract(spent);
+        String riskLevel = spent.compareTo(totalBudget.multiply(new BigDecimal("0.9"))) > 0 ? "HIGH" : "NORMAL";
+
+        // Top categories (sorted by spent amount)
+        List<BudgetStatusSummaryResponse.TopCategoryBenefit> topCategories = budgets.stream()
+                .map(b -> BudgetStatusSummaryResponse.TopCategoryBenefit.builder()
+                        .mainCategoryId(b.getMainCategoryId())
+                        .spentAmount(calculateSpentAmount(userId, yearMonth, b.getMainCategoryId()))
+                        .build())
+                .sorted((c1, c2) -> c2.getSpentAmount().compareTo(c1.getSpentAmount()))
+                .limit(3)
+                .collect(java.util.stream.Collectors.toList());
+
+        return BudgetStatusSummaryResponse.builder()
+                .yearMonth(yearMonth)
+                .overspendingRiskLevel(riskLevel)
+                .remainingAmount(remaining)
+                .topCategories(topCategories)
+                .build();
+    }
+
+    /**
+     * 특정 카테고리에 대한 과거 N개월간의 지출 추이를 조회합니다.
+     */
+    public CategoryTrendResponse getCategoryTrend(Long userId, Long categoryId, int monthsCount) {
+        String categoryName = mainCategoryRepository.findById(categoryId)
+                .map(com.poco.core.category.domain.model.MainCategory::getCategoryName)
+                .orElse("기타");
+
+        List<CategoryTrendResponse.MonthTrend> trends = new java.util.ArrayList<>();
+        java.time.LocalDate now = java.time.LocalDate.now();
+
+        for (int i = 0; i < monthsCount; i++) {
+            java.time.LocalDate targetDate = now.minusMonths(i);
+            String targetYearMonth = targetDate.format(DateTimeFormatter.ofPattern("yyyyMM"));
+            
+            BigDecimal spent = calculateSpentAmount(userId, targetYearMonth, categoryId);
+            
+            trends.add(CategoryTrendResponse.MonthTrend.builder()
+                    .yearMonth(targetYearMonth)
+                    .spentAmount(spent)
+                    .build());
+        }
+
+        // 최신순이 아닌 과거순으로 반환하려면 정렬 (프론트엔드 차트용)
+        java.util.Collections.reverse(trends);
+
+        return CategoryTrendResponse.builder()
+                .mainCategoryId(categoryId)
+                .categoryName(categoryName)
+                .trends(trends)
+                .build();
+    }
+
+    public BudgetComparisonResponse getBudgetComparison(Long userId, String yearMonth) {
+        // Calculate current month
+        List<Budget> currentBudgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+        BigDecimal currentBudget = currentBudgets.stream().map(Budget::getTargetAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal currentSpent = currentBudgets.stream()
+                .map(b -> calculateSpentAmount(userId, yearMonth, b.getMainCategoryId()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Calculate previous month (YYYYMM)
+        int year = Integer.parseInt(yearMonth.substring(0, 4));
+        int month = Integer.parseInt(yearMonth.substring(4, 6));
+        month--;
+        if (month == 0) {
+            month = 12;
+            year--;
+        }
+        String prevYearMonth = String.format("%04d%02d", year, month);
+
+        List<Budget> prevBudgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, prevYearMonth);
+        BigDecimal prevBudget = prevBudgets.stream().map(Budget::getTargetAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal prevSpent = prevBudgets.stream()
+                .map(b -> calculateSpentAmount(userId, prevYearMonth, b.getMainCategoryId()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return BudgetComparisonResponse.builder()
+                .currentYearMonth(yearMonth)
+                .currentSpentAmount(currentSpent)
+                .currentTotalBudget(currentBudget)
+                .previousYearMonth(prevYearMonth)
+                .previousSpentAmount(prevSpent)
+                .previousTotalBudget(prevBudget)
+                .spendDifference(currentSpent.subtract(prevSpent))
+                .build();
+    }
+
+    @Transactional
+    public BudgetItemResponse updateBudgetItem(Long userId, Long budgetItemId, BigDecimal newAmount) {
+        Budget budget = budgetRepository.findById(budgetItemId)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+
+        if (!budget.getUserId().equals(userId)) {
+            throw new CustomException(ErrorCode.DATA_NOT_FOUND);
+        }
+
+        budget.updateTargetAmount(newAmount);
+        budgetRepository.save(budget);
+
+        BigDecimal spent = calculateSpentAmount(userId, budget.getBudgetYearMonth(), budget.getMainCategoryId());
+        return BudgetItemResponse.builder()
+                .budgetItemId(budget.getBudgetId())
+                .mainCategoryId(budget.getMainCategoryId())
+                .allocatedAmount(budget.getTargetAmount())
+                .spentAmount(spent)
+                .build();
+    }
+
+    private BigDecimal calculateSpentAmount(Long userId, String yearMonth, Long mainCategoryId) {
+        java.time.LocalDate startDate = java.time.LocalDate.parse(yearMonth + "01", DateTimeFormatter.ofPattern("yyyyMMdd"));
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+        LocalDateTime endDateTime = startDate.withDayOfMonth(startDate.lengthOfMonth()).atTime(LocalTime.MAX);
+
+        return transactionRepository.findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, startDateTime, endDateTime).stream()
+                .filter(tx -> tx.getMainCategoryId() != null && tx.getMainCategoryId().equals(mainCategoryId))
+                .filter(tx -> !tx.getTransactionKind().contains("DEPOSIT"))
                 .filter(Transaction::isReflectedInSpending)
                 .map(Transaction::getTransactionAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .abs();
+    }
 
-        BigDecimal remaining = budget.getTargetAmount().subtract(currentSpent);
-        Double percentage = budget.getTargetAmount().compareTo(BigDecimal.ZERO) > 0 ?
-                currentSpent.divide(budget.getTargetAmount(), 4, java.math.RoundingMode.HALF_UP).doubleValue() * 100 : 0.0;
-
-        String statusMessage = percentage > 90 ? "위험" : (percentage > 70 ? "주의" : "적절");
-
-        return BudgetStatusResponse.builder()
-                .budgetYearMonth(budget.getBudgetYearMonth())
-                .mainCategoryId(budget.getMainCategoryId())
-                .totalBudgetAmount(budget.getTargetAmount())
-                .currentSpentAmount(currentSpent)
-                .remainingAmount(remaining)
-                .spentPercentage(percentage)
-                .statusMessage(statusMessage)
-                .build();
+    public List<BudgetStatusResponse> getBudgetStatuses(Long userId, String yearMonth) {
+        List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+        return budgets.stream()
+                .map(b -> {
+                    BigDecimal spent = calculateSpentAmount(userId, yearMonth, b.getMainCategoryId());
+                    String statusMessage = spent.compareTo(b.getTargetAmount()) > 0 ? "위험" :
+                                         spent.compareTo(b.getTargetAmount().multiply(new BigDecimal("0.8"))) > 0 ? "주의" : "정상";
+                    
+                    return BudgetStatusResponse.builder()
+                            .mainCategoryId(b.getMainCategoryId())
+                            .totalBudgetAmount(b.getTargetAmount())
+                            .currentSpentAmount(spent)
+                            .remainingAmount(b.getTargetAmount().subtract(spent))
+                            .statusMessage(statusMessage)
+                            .build();
+                })
+                .collect(java.util.stream.Collectors.toList());
     }
 }

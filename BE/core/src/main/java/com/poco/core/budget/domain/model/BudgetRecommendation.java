@@ -27,6 +27,9 @@ public class BudgetRecommendation {
     @Column(length = 6)
     private String yearMonth;
 
+    @Column(precision = 15, scale = 2)
+    private java.math.BigDecimal recommendedTotalBudgetAmount;
+
     @Builder.Default
     @OneToMany(mappedBy = "budgetRecommendation", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BudgetRecommendationItem> items = new ArrayList<>();

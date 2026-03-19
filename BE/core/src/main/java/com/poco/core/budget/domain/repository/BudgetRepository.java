@@ -10,4 +10,6 @@ public interface BudgetRepository {
     Optional<Budget> findByUserIdAndBudgetYearMonthAndMainCategoryId(Long userId, String yearMonth, Long mainCategoryId);
     List<Budget> findAllByUserIdAndBudgetYearMonth(Long userId, String yearMonth);
     List<Budget> findAllByUserId(Long userId);
+    <S extends Budget> List<S> saveAll(Iterable<S> budgets);
+    void deleteAll(Iterable<? extends Budget> budgets);
 }

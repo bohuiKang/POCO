@@ -1,9 +1,11 @@
 package com.poco.core.budget.domain.repository;
 
 import com.poco.core.budget.domain.model.BudgetRecommendation;
-import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
+import java.util.Optional;
 
-public interface BudgetRecommendationRepository extends JpaRepository<BudgetRecommendation, Long> {
+public interface BudgetRecommendationRepository {
+    BudgetRecommendation save(BudgetRecommendation recommendation);
+    Optional<BudgetRecommendation> findById(Long id);
     List<BudgetRecommendation> findAllByUserIdOrderByCreatedAtDesc(Long userId);
 }
