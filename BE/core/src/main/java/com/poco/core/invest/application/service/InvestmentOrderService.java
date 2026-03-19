@@ -21,8 +21,12 @@ public class InvestmentOrderService {
 
     private final InvestInternalClient investInternalClient;
     private final com.poco.core.auth.domain.repository.UserRepository userRepository;
+    private final com.poco.core.certificate.application.service.VerificationTokenService verificationTokenService;
 
     public void createConnection(Long userId, com.poco.core.invest.api.request.InvestmentAccountConnectionRequest request) {
+        // 0. 단기 인증 토큰 검증 및 즉시 소진 (Action-Bound 1회용 티켓)
+        verificationTokenService.verifyAndConsumeToken(userId, request.getVerificationToken(), "INVEST_CONNECTION");
+
         var user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -92,12 +96,8 @@ public class InvestmentOrderService {
     }
 
     public InvestmentAccountResponse getAccountDetail(Long userId, Long accountId) {
+        validateAccountOwnership(userId, accountId);
         var a = investInternalClient.getInvestmentAccount(accountId);
-        if (a == null) {
-            throw new CustomException(ErrorCode.DATA_NOT_FOUND);
-        }
-        // TODO: Ownership validation if invest-server returns userId/investmentUserId
-        
         return InvestmentAccountResponse.builder()
                 .investmentAccountId(a.investmentAccountId())
                 .accountNo(a.accountNo())
@@ -106,7 +106,8 @@ public class InvestmentOrderService {
                 .build();
     }
 
-    public InvestmentOrderResponse placeOrder(InvestmentOrderRequest request) {
+    public InvestmentOrderResponse placeOrder(Long userId, InvestmentOrderRequest request) {
+        validateAccountOwnership(userId, request.getInvestmentAccountId());
         InvestInternalClient.OrderResponse response = investInternalClient.placeOrder(
                 request.getInvestmentAccountId(),
                 request.getEtfProductId(),
@@ -134,7 +135,8 @@ public class InvestmentOrderService {
                 .build();
     }
 
-    public PaginationResponse<InvestmentOrderResponse> getOrdersByAccount(Long accountId, Pageable pageable) {
+    public PaginationResponse<InvestmentOrderResponse> getOrdersByAccount(Long userId, Long accountId, Pageable pageable) {
+        validateAccountOwnership(userId, accountId);
         List<InvestmentOrderResponse> orders = investInternalClient.getOrderHistory(accountId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
@@ -150,7 +152,8 @@ public class InvestmentOrderService {
         return mapToResponse(order);
     }
 
-    public List<InvestmentHoldingResponse> getHoldings(Long investmentAccountId) {
+    public List<InvestmentHoldingResponse> getHoldings(Long userId, Long investmentAccountId) {
+        validateAccountOwnership(userId, investmentAccountId);
         return investInternalClient.getHoldings(investmentAccountId).stream()
                 .map(h -> InvestmentHoldingResponse.builder()
                         .holdingId(h.holdingId())
@@ -173,10 +176,33 @@ public class InvestmentOrderService {
                         .currentPrice(p.currentPrice())
                         .priceChangeRate(p.priceChangeRate())
                         .rsi14(p.rsi14())
+                        .ma5(p.ma5())
+                        .ma20(p.ma20())
+                        .ma60(p.ma60())
+                        .ma120(p.ma120())
                         .build())
                 .collect(Collectors.toList());
 
         return PaginationResponse.from(new PageImpl<>(products, pageable, products.size()));
+    }
+
+    public List<EtfProductResponse> getRecommendedEtfProducts(int limit) {
+        return investInternalClient.getRecommendedProducts(limit).stream()
+                .map(p -> EtfProductResponse.builder()
+                        .etfProductId(p.etfProductId())
+                        .ticker(p.ticker())
+                        .productName(p.productName())
+                        .market(p.market())
+                        .assetClass(p.assetClass())
+                        .currentPrice(p.currentPrice())
+                        .priceChangeRate(p.priceChangeRate())
+                        .rsi14(p.rsi14())
+                        .ma5(p.ma5())
+                        .ma20(p.ma20())
+                        .ma60(p.ma60())
+                        .ma120(p.ma120())
+                        .build())
+                .collect(Collectors.toList());
     }
 
     public EtfProductResponse getEtfProduct(Long etfProductId) {
@@ -193,7 +219,22 @@ public class InvestmentOrderService {
                 .currentPrice(p.currentPrice())
                 .priceChangeRate(p.priceChangeRate())
                 .rsi14(p.rsi14())
+                .ma5(p.ma5())
+                .ma20(p.ma20())
+                .ma60(p.ma60())
+                .ma120(p.ma120())
                 .build();
+    }
+
+    private void validateAccountOwnership(Long userId, Long accountId) {
+        var investUser = investInternalClient.getInvestmentUser(userId);
+        if (investUser == null) {
+            throw new CustomException(ErrorCode.FORBIDDEN);
+        }
+        var account = investInternalClient.getInvestmentAccount(accountId);
+        if (account == null || !account.investmentUserId().equals(investUser.investmentUserId())) {
+            throw new CustomException(ErrorCode.FORBIDDEN);
+        }
     }
 
     private InvestmentOrderResponse mapToResponse(InvestInternalClient.OrderResponse order) {

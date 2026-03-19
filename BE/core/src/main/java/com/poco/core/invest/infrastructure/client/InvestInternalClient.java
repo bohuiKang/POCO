@@ -109,6 +109,12 @@ public class InvestInternalClient {
         return response != null ? Arrays.asList(response) : List.of();
     }
 
+    public List<ProductResponse> getRecommendedProducts(int limit) {
+        String url = baseUrl + "/internal/api/v1/etf-products/recommend?limit=" + limit;
+        ProductResponse[] response = restTemplate.getForObject(url, ProductResponse[].class);
+        return response != null ? Arrays.asList(response) : List.of();
+    }
+
     // Inner classes for DTOs (simplified for client use)
     public record InvestmentUserRequest(Long pocoUserId, String name, String phoneNumber) {}
     public record InvestmentUserResponse(Long investmentUserId, Long pocoUserId, String name, String phoneNumber, String status) {}
@@ -116,9 +122,9 @@ public class InvestInternalClient {
     public record AccountConnectionResponse(Long investmentAccountConnectionId, Long investmentUserId, String brokerCode, String connectionStatus, String connectedAt) {}
     public record OrderRequest(Long investmentAccountId, Long etfProductId, String orderType, Long quantity) {}
     public record OrderResponse(Long orderId, Long investmentAccountId, Long etfProductId, String ticker, String orderType, java.math.BigDecimal price, Long quantity, java.math.BigDecimal totalAmount, String status, String orderedAt) {}
-    public record ProductResponse(Long etfProductId, String ticker, String productName, String market, String assetClass, java.math.BigDecimal currentPrice, java.math.BigDecimal priceChangeRate, java.math.BigDecimal rsi14) {}
+    public record ProductResponse(Long etfProductId, String ticker, String productName, String market, String assetClass, java.math.BigDecimal currentPrice, java.math.BigDecimal priceChangeRate, java.math.BigDecimal rsi14, java.math.BigDecimal ma5, java.math.BigDecimal ma20, java.math.BigDecimal ma60, java.math.BigDecimal ma120) {}
     public record ProductPriceHistoryResponse(String ticker, List<PricePoint> history) {}
     public record PricePoint(String recordedAt, java.math.BigDecimal price, java.math.BigDecimal changeAmount, java.math.BigDecimal changeRate) {}
     public record HoldingResponse(Long holdingId, Long etfProductId, String ticker, Long quantity, java.math.BigDecimal averagePrice) {}
-    public record InvestmentAccountResponse(Long investmentAccountId, String accountNo, String status, java.math.BigDecimal cashBalance) {}
+    public record InvestmentAccountResponse(Long investmentAccountId, Long investmentUserId, String accountNo, String status, java.math.BigDecimal cashBalance) {}
 }
