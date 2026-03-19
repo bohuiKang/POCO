@@ -26,6 +26,9 @@ public class CardProduct {
     @Column(length = 255)
     private String cardImageUrl;
 
+    @Column
+    private Integer baselinePerformance;
+
     @Builder.Default
     @OneToMany(mappedBy = "cardProduct", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CardProductBenefit> benefits = new ArrayList<>();

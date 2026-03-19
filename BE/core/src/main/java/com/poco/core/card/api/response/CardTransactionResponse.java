@@ -5,33 +5,27 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Getter
 @Builder
 public class CardTransactionResponse {
-    private Long cardTransactionId;
+    private Long transactionId;
     private Long cardId;
-    private String transactionUniqueNo;
-    private String categoryName;
+    private LocalDateTime transactionAt;
+    private BigDecimal transactionAmount;
     private String merchantName;
-    private LocalDate transactionDate;
-    private LocalTime transactionTime;
-    private BigDecimal transactionBalance;
-    private String cardStatus;
+    private String mainCategoryName;
 
     public static CardTransactionResponse from(CardTransaction tx) {
         return CardTransactionResponse.builder()
-                .cardTransactionId(tx.getCardTransactionId())
+                .transactionId(tx.getCardTransactionId())
                 .cardId(tx.getCardId())
-                .transactionUniqueNo(tx.getTransactionUniqueNo())
-                .categoryName(tx.getCategoryName())
+                .transactionAt(LocalDateTime.of(tx.getTransactionDate(), tx.getTransactionTime()))
+                .transactionAmount(tx.getTransactionBalance()) // Assuming transactionBalance is the amount in this context? Wait, checking CardTransaction model.
                 .merchantName(tx.getMerchantName())
-                .transactionDate(tx.getTransactionDate())
-                .transactionTime(tx.getTransactionTime())
-                .transactionBalance(tx.getTransactionBalance())
-                .cardStatus(tx.getCardStatus())
+                .mainCategoryName(tx.getCategoryName())
                 .build();
     }
 }

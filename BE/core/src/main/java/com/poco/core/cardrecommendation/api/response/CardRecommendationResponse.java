@@ -13,6 +13,6 @@ public class CardRecommendationResponse {
     private String cardName;
     private String cardIssuer;
     private String cardImageUrl;
-    private BigDecimal expectedMonthlySavings;
+    private BigDecimal expectedBenefitAmount;
     private List<String> recommendedReasons;
 }

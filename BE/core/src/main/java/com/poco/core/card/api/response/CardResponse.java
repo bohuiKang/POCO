@@ -9,7 +9,8 @@ import java.time.LocalDate;
 @Getter
 @Builder
 public class CardResponse {
-    private Long cardId;
+    private Long id;
+    private String name;
     private Long linkedAccountId;
     private String cardNo;
     private LocalDate cardExpiryDate;
@@ -17,7 +18,8 @@ public class CardResponse {
 
     public static CardResponse from(Card card) {
         return CardResponse.builder()
-                .cardId(card.getCardId())
+                .id(card.getCardId())
+                .name("보유 카드") // Placeholder or derived
                 .linkedAccountId(card.getLinkedAccountId())
                 .cardNo(card.getCardNo())
                 .cardExpiryDate(card.getCardExpiryDate())
