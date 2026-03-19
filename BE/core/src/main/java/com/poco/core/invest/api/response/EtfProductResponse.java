@@ -12,5 +12,7 @@ public class EtfProductResponse {
     private String productName;
     private String market;
     private String assetClass;
-    private BigDecimal latestClosePrice;
+    private BigDecimal currentPrice;
+    private BigDecimal priceChangeRate;
+    private BigDecimal rsi14;
 }
