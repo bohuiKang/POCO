@@ -23,6 +23,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "마이데이터", description = "마이데이터 연동 및 금융사 정보 API")
 @RestController
@@ -46,7 +47,7 @@ public class MyDataController {
                 .build();
     }
 
-    @Operation(summary = "마이데이터 연동", description = "선택한 금융사들을 마이데이터로 연동합니다.", 
+    @Operation(summary = "✨ 마이데이터 연동", description = "선택한 금융사들을 마이데이터로 연동합니다.", 
                security = @SecurityRequirement(name = "bearerAuth"))
     @PostMapping("/mydata-connections")
     public ResponseEntity<BaseResponse<MyDataConnectionResponse>> connectMyData(
@@ -65,6 +66,7 @@ public class MyDataController {
 
     @Operation(summary = "사용자 마이데이터 연동 정보 조회", description = "현재 사용자의 마이데이터 연동 상태를 조회합니다.", 
                security = @SecurityRequirement(name = "bearerAuth"))
+    @PreAuthorize("#userId == authentication.principal")
     @GetMapping("/users/{userId}/mydata-connections")
     public PaginationResponse<MyDataConnectionResponse> getUsersMyDataConnections(
             @PathVariable Long userId,

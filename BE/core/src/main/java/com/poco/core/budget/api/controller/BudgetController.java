@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Budget", description = "예산 관리 API")
 @RestController
@@ -22,6 +23,7 @@ public class BudgetController {
 
     private final BudgetService budgetService;
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "월 예산 조회", description = "사용자의 특정 연월 예산 총액 및 항목 목록을 조회합니다.")
     @GetMapping
     public BaseResponse<BudgetResponse> getBudgetSummary(
@@ -30,6 +32,7 @@ public class BudgetController {
         return BaseResponse.ok(budgetService.getBudgetSummary(userId, yearMonth));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "월별 예산 설정", description = "특정 연월의 전체 예산을 설정하거나 수정합니다. 기존 내역이 있으면 교체됩니다.")
     @PutMapping("/{yearMonth}")
     public BaseResponse<BudgetUpdateResponse> setBudget(
@@ -39,6 +42,7 @@ public class BudgetController {
         return BaseResponse.ok(budgetService.setBudget(userId, yearMonth, request));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "월 예산 항목 조회", description = "특정 연월의 상세 예산 항목 및 지출 현황 목록을 조회합니다.")
     @GetMapping("/{yearMonth}/budget-items")
     public BaseResponse<PaginationResponse<BudgetItemResponse>> getBudgetItems(
@@ -48,7 +52,8 @@ public class BudgetController {
         return BaseResponse.ok(budgetService.getBudgetItems(userId, yearMonth, pageable));
     }
 
-    @Operation(summary = "예산 상태 요약 조회", description = "특정 연월의 예산 소진율, 위험도 등 요약 정보를 조회합니다.")
+    @PreAuthorize("#userId == authentication.principal")
+    @Operation(summary = "✨ 예산 상태 요약 조회", description = "특정 연월의 예산 소진율, 위험도 등 요약 정보를 조회합니다.")
     @GetMapping("/status-summaries")
     public BaseResponse<BudgetStatusSummaryResponse> getBudgetStatusSummary(
             @PathVariable Long userId,
@@ -56,6 +61,7 @@ public class BudgetController {
         return BaseResponse.ok(budgetService.getBudgetStatusSummary(userId, yearMonth));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "예산 비교 조회", description = "특정 연월의 예산 및 실지출을 전월과 비교합니다.")
     @GetMapping("/comparisons")
     public BaseResponse<BudgetComparisonResponse> getBudgetComparison(
@@ -64,7 +70,8 @@ public class BudgetController {
         return BaseResponse.ok(budgetService.getBudgetComparison(userId, yearMonth));
     }
 
-    @Operation(summary = "카테고리별 소비 추이 조회", description = "특정 카테고리에 대한 과거 N개월간의 소비 추이를 조회합니다. 리포트의 막대 그래프용 데이터를 제공합니다.")
+    @PreAuthorize("#userId == authentication.principal")
+    @Operation(summary = "✨ 카테고리별 소비 추이 조회", description = "특정 카테고리에 대한 과거 N개월간의 소비 추이를 조회합니다. 리포트의 막대 그래프용 데이터를 제공합니다.")
     @GetMapping("/categories/{categoryId}/trends")
     public BaseResponse<CategoryTrendResponse> getCategoryTrend(
             @PathVariable Long userId,
@@ -73,6 +80,7 @@ public class BudgetController {
         return BaseResponse.ok(budgetService.getCategoryTrend(userId, categoryId, months));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "예산 항목 수정", description = "특정 예산 항목의 할당 금액을 수정합니다.")
     @PatchMapping("/budget-items/{budgetItemId}")
     public BaseResponse<BudgetItemResponse> updateBudgetItem(

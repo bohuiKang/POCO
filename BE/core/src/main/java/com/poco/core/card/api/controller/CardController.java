@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Card", description = "금융 카드 조회 API")
 @RestController
@@ -23,6 +24,7 @@ public class CardController {
 
     private final CardService cardService;
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "내 카드 목록 조회", description = "마이데이터로 연동된 본인의 전체 카드 목록을 조회합니다.")
     @GetMapping("/users/{userId}/cards")
     public BaseResponse<PaginationResponse<CardResponse>> getCards(

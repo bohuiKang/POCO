@@ -13,7 +13,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 import com.poco.core.auth.api.request.SubmitIdentityVerificationRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
+@Tag(name = "Identity Verification", description = "본인 인증 API")
 @RestController
 @RequestMapping("/api/v1/identity-verifications")
 @RequiredArgsConstructor
@@ -21,6 +24,7 @@ public class IdentityVerificationController {
 
     private final IdentityVerificationService identityVerificationService;
 
+    @Operation(summary = "✨ 본인 인증 요청")
     @PostMapping
     public ResponseEntity<BaseResponse<IdentityVerificationResponse>> createIdentityVerification(
             @Valid @RequestBody CreateIdentityVerificationRequest request) {
@@ -41,6 +45,7 @@ public class IdentityVerificationController {
         return BaseResponse.ok(identityVerificationService.getIdentityVerification(identityVerificationId));
     }
 
+    @Operation(summary = "✨ 인증번호 확인")
     @PatchMapping("/{id}/verify")
     public BaseResponse<Void> verifyIdentityVerification(
             @PathVariable Long id,

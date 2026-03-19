@@ -15,6 +15,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Budget Adjustment", description = "예산 재조정 API")
 @RestController
@@ -46,6 +47,7 @@ public class BudgetAdjustmentController {
         return BaseResponse.ok(budgetService.getAdjustment(id));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "예산 재조정안 목록 조회", description = "사용자에게 제안된 예산 재조정 내역을 조회합니다.")
     @GetMapping("/api/v1/users/{userId}/budget-adjustments")
     public BaseResponse<List<BudgetAdjustmentResponse>> getAdjustments(

@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -34,6 +35,7 @@ public class ConsentController {
                 .build();
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @GetMapping("/users/{userId}/consents")
     public PaginationResponse<UserConsentResponse> getUserConsents(
             @PathVariable Long userId,
@@ -54,6 +56,7 @@ public class ConsentController {
                 .build();
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @PutMapping("/users/{userId}/consents/{consentType}")
     public BaseResponse<UserConsentResponse> updateUserConsent(
             @PathVariable Long userId,

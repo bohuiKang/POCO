@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.stream.Collectors;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Notification", description = "알림 API")
 @RestController
@@ -22,6 +23,7 @@ public class NotificationController {
 
     private final NotificationService notificationService;
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "알림 목록 조회", description = "사용자의 전체 알림 목록을 최신순으로 조회합니다.")
     @GetMapping("/users/{userId}/notifications")
     public BaseResponse<PaginationResponse<NotificationResponse>> getNotifications(

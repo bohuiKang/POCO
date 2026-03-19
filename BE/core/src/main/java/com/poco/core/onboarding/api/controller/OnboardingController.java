@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -19,6 +20,7 @@ public class OnboardingController {
 
     private final OnboardingService onboardingService;
 
+    @PreAuthorize("#userId == authentication.principal")
     @GetMapping("/{userId}/onboarding-status")
     public BaseResponse<OnboardingStatusResponse> getOnboardingStatus(
             @PathVariable Long userId,

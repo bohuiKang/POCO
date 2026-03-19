@@ -11,7 +11,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
+@Tag(name = "Bank Account Verification", description = "1원 송금 계좌 인증 API")
 @RestController
 @RequestMapping("/api/v1/bank-account-verifications")
 @RequiredArgsConstructor
@@ -19,6 +22,7 @@ public class BankAccountVerificationController {
 
     private final BankAccountVerificationService bankAccountVerificationService;
 
+    @Operation(summary = "✨ 1원 송금 요청")
     @PostMapping
     public ResponseEntity<BankAccountVerificationResponse> createBankAccountVerification(
             @LoginUser Long userId,
@@ -28,6 +32,7 @@ public class BankAccountVerificationController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "✨ 송금 코드 확인")
     @PatchMapping("/{bankAccountVerificationId}")
     public BaseResponse<BankAccountVerificationSubmitResponse> submitVerificationCode(
             @PathVariable Long bankAccountVerificationId,

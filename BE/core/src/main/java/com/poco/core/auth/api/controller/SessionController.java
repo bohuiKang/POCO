@@ -16,7 +16,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.time.Duration;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
+@Tag(name = "Session", description = "세션 관리 API")
 @RestController
 @RequestMapping("/api/v1/sessions")
 @RequiredArgsConstructor
@@ -24,6 +27,7 @@ public class SessionController {
 
     private final SessionService sessionService;
 
+    @Operation(summary = "✨ 로그인 (세션 생성)")
     @PostMapping
     public ResponseEntity<BaseResponse<SessionResponse>> createSession(@Valid @RequestBody CreateSessionRequest request) {
         SessionResponse response = sessionService.createSession(request);

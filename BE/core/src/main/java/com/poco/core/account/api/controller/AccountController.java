@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Account", description = "금융 계좌 조회 API")
 @RestController
@@ -24,6 +25,7 @@ public class AccountController {
 
     private final AccountService accountService;
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "내 계좌 목록 조회", description = "마이데이터로 연동된 본인의 전체 계좌 목록을 조회합니다.")
     @GetMapping("/users/{userId}/accounts")
     public BaseResponse<PaginationResponse<AccountResponse>> getAccounts(
@@ -48,7 +50,8 @@ public class AccountController {
         return BaseResponse.ok(accountService.getTransactions(accountId, pageable));
     }
 
-    @Operation(summary = "주거래 계좌 설정", description = "선택한 계좌를 사용자의 주거래 계좌로 설정합니다.")
+    @PreAuthorize("#userId == authentication.principal")
+    @Operation(summary = "✨ 주거래 계좌 설정", description = "선택한 계좌를 사용자의 주거래 계좌로 설정합니다.")
     @PatchMapping("/users/{userId}/accounts/{accountId}/main")
     public BaseResponse<AccountResponse> setMainAccount(
             @PathVariable Long userId,
