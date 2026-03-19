@@ -1,14 +1,7 @@
-<<<<<<< HEAD
 from fastapi import FastAPI, Depends
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.connection import get_db
-=======
-from dotenv import load_dotenv
-load_dotenv()
-
-from fastapi import FastAPI
->>>>>>> cffcf6dc576de0528dbf05926d521c1a315dabfd
 from app.routes import router
 from app.monthly_report_routes import router as monthly_report_router
 from app.budget_recommend_routes import router as budget_recommend_router
