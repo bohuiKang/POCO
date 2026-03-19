@@ -65,7 +65,7 @@ class CertificateServiceTest {
                 .build();
         given(certificateRepository.save(any(Certificate.class))).willReturn(saved);
         given(userRepository.findById(1L)).willReturn(java.util.Optional.empty()); // OnboardingStatus update is just a findAndProcess
-        given(jwtTokenProvider.createAccessToken(1L, true)).willReturn("real-access-token");
+        given(jwtTokenProvider.createLevel2AccessToken(1L)).willReturn("real-access-token");
         given(jwtTokenProvider.createRefreshToken(1L)).willReturn("real-refresh-token");
 
         // when

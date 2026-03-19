@@ -70,7 +70,7 @@ class SessionServiceTest {
         given(userRepository.findByPhoneNumber("01012345678")).willReturn(Optional.of(user));
         given(certificateQueryFacade.verifyPin(1L, "123456")).willReturn(true);
         given(trustedBrowserQueryFacade.isTrustedBrowser(1L, "valid-browser-token")).willReturn(true);
-        given(jwtTokenProvider.createAccessToken(1L, true)).willReturn("real-access-token");
+        given(jwtTokenProvider.createLevel2AccessToken(1L)).willReturn("real-access-token");
         given(jwtTokenProvider.createRefreshToken(1L)).willReturn("real-refresh-token");
         given(sessionRepository.save(any(Session.class))).willAnswer(inv -> inv.getArgument(0));
 
@@ -106,7 +106,7 @@ class SessionServiceTest {
         given(authQueryFacade.isIdentityVerified(1L)).willReturn(true);
         given(trustedBrowserQueryFacade.isTrustedBrowser(1L, null)).willReturn(false);
         given(trustedBrowserCommandFacade.registerTrustedBrowser(eq(1L), any())).willReturn("new-browser-token");
-        given(jwtTokenProvider.createAccessToken(1L, true)).willReturn("real-access-token");
+        given(jwtTokenProvider.createLevel2AccessToken(1L)).willReturn("real-access-token");
         given(jwtTokenProvider.createRefreshToken(1L)).willReturn("real-refresh-token");
         given(sessionRepository.save(any(Session.class))).willAnswer(inv -> inv.getArgument(0));
 

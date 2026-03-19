@@ -24,8 +24,8 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
     }
 
     @Override
-    public Object resolveArgument(@org.springframework.lang.NonNull MethodParameter parameter, @org.springframework.lang.NonNull ModelAndViewContainer mavContainer,
-                                  @org.springframework.lang.NonNull NativeWebRequest webRequest, @org.springframework.lang.NonNull WebDataBinderFactory binderFactory) {
+    public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
+                                  NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
