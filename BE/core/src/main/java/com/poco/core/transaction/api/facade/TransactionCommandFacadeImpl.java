@@ -1,0 +1,58 @@
+package com.poco.core.transaction.api.facade;
+
+import com.poco.core.transaction.domain.model.Transaction;
+import com.poco.core.transaction.domain.repository.TransactionRepository;
+import com.poco.core.transaction.application.service.TransactionClassificationService;
+import com.poco.core.auth.domain.model.User;
+import com.poco.core.auth.domain.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@RequiredArgsConstructor
+public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
+
+    private final TransactionRepository transactionRepository;
+    private final TransactionClassificationService classificationService;
+    private final UserRepository userRepository;
+
+    @Override
+    @Transactional
+    public void saveTransaction(TransactionSyncDto dto) {
+        java.time.LocalDateTime transactionAt = java.time.LocalDateTime.of(dto.getTransactionDate(),
+                dto.getTransactionTime());
+
+        // bankUserId 기반 실사용자 ID 조회
+        User user = userRepository.findByBankUserId(dto.getBankUserId())
+                .orElseThrow(
+                        () -> new IllegalArgumentException("User not found for bankUserId: " + dto.getBankUserId()));
+
+        // 하드매핑 분류 서비스 호출 (실제 등록 계좌 대조 포함)
+        TransactionClassificationService.ClassificationResult classification = classificationService
+                .classify(dto.getTransactionTypeName(), dto.getBankUserId(), dto.getTransactionAccountNo());
+
+        Transaction tx = Transaction.builder()
+                .accountId(dto.getAccountId())
+                .finTransactionId(dto.getFinTransactionId())
+                .transactionUniqueNo(dto.getTransactionUniqueNo())
+                .transactionAt(transactionAt)
+                .transactionAmount(dto.getTransactionBalance().abs())
+                .transactionKind(dto.getTransactionType())
+                .transactionSummary(dto.getTransactionSummary())
+                .transactionMemo(dto.getTransactionMemo())
+                .transactionAfterBalance(dto.getTransactionAfterBalance())
+                .userId(user.getId())
+                .mainCategoryId(classification.getMainCategoryId())
+                .subCategoryId(classification.getSubCategoryId())
+                .isReflectedInSpending(classification.isReflectedInSpending())
+                .build();
+        transactionRepository.save(tx);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByFinTransactionId(Long finTransactionId) {
+        return transactionRepository.existsByFinTransactionId(finTransactionId);
+    }
+}

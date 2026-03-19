@@ -1,4 +1,8 @@
 import json
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from langgraph.graph import StateGraph, END
@@ -27,8 +31,14 @@ def analyze_node(state: AgentState) -> dict:
 
 def advise_node(state: AgentState) -> dict:
     """LLM을 호출하여 JSON 형태의 제안서를 생성합니다."""
+    import os
     # LLM 초기화 (temperature=0 으로 두어 응답의 일관성 보장)
-    llm = ChatOpenAI(model="gpt-4o", temperature=0)
+    llm = ChatOpenAI(
+        model="gpt-4o",
+        temperature=0,
+        base_url="https://gms.ssafy.io/gmsapi/api.openai.com/v1",
+        api_key=os.environ.get("GMS_KEY", "")
+    )
     
     # 프롬프트 구성 (시스템 프롬프트 + 문맥 정보)
     context_msg = f"""

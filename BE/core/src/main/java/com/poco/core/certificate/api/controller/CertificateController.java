@@ -6,11 +6,16 @@ import com.poco.core.certificate.application.service.CertificateService;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.global.response.BaseResponse;
+import com.poco.core.global.response.PaginationResponse;
 import com.poco.core.global.security.LoginUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 import java.util.List;
 
@@ -22,8 +27,7 @@ public class CertificateController {
     private final CertificateService certificateService;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public BaseResponse<CertificateResponse> issueCertificate(
+    public ResponseEntity<BaseResponse<CertificateResponse>> issueCertificate(
             @PathVariable Long userId,
             @LoginUser Long loginUserId,
             @Valid @RequestBody IssueCertificateRequest request) {
@@ -31,17 +35,33 @@ public class CertificateController {
         if (!userId.equals(loginUserId)) {
             throw new CustomException(ErrorCode.FORBIDDEN);
         }
-        return BaseResponse.ok(certificateService.issueCertificate(userId, request));
+        
+        CertificateResponse response = certificateService.issueCertificate(userId, request);
+        
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(response.getCertificateId())
+                .toUri();
+        
+        return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(response));
     }
 
     @GetMapping
-    public BaseResponse<List<CertificateResponse>> getCertificates(
+    public PaginationResponse<CertificateResponse> getCertificates(
             @PathVariable Long userId,
             @LoginUser Long loginUserId) {
 
         if (!userId.equals(loginUserId)) {
             throw new CustomException(ErrorCode.FORBIDDEN);
         }
-        return BaseResponse.ok(certificateService.getCertificates(userId));
+        
+        List<CertificateResponse> items = certificateService.getCertificates(userId);
+        return PaginationResponse.<CertificateResponse>builder()
+                .items(items)
+                .page(0)
+                .size(items.size())
+                .totalElements(items.size())
+                .totalPages(1)
+                .build();
     }
 }

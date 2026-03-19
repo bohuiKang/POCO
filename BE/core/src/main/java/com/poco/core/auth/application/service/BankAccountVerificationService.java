@@ -6,31 +6,42 @@ import com.poco.core.auth.api.response.BankAccountVerificationResponse;
 import com.poco.core.auth.api.response.BankAccountVerificationSubmitResponse;
 import com.poco.core.auth.domain.model.BankAccountVerification;
 import com.poco.core.auth.domain.repository.BankAccountVerificationRepository;
+import com.poco.core.auth.infrastructure.client.FinAccountAuthClient;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class BankAccountVerificationService {
 
     private final BankAccountVerificationRepository bankAccountVerificationRepository;
+    private final FinAccountAuthClient finAccountAuthClient;
+    private final StringRedisTemplate redisTemplate;
+
+    private static final String BANK_VERIFICATION_KEY_PREFIX = "auth:bank:";
 
     @Transactional
-    public BankAccountVerificationResponse createBankAccountVerification(CreateBankAccountVerificationRequest request) {
+    public BankAccountVerificationResponse createBankAccountVerification(Long userId, CreateBankAccountVerificationRequest request) {
         // 1. 중복 확인: 이미 완료된 인증 요청이 있는지 체크
         if (bankAccountVerificationRepository.existsByIdentityVerificationIdAndVerificationStatus(
                 request.getIdentityVerificationId(), BankAccountVerification.VerificationStatus.COMPLETED)) {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "이미 완료된 1원 송금 인증이 존재합니다.");
         }
 
-        // 2. 1원 송금 실행 (난수 코드 생성 및 저장)
-        String verificationCode = String.format("%04d", new java.util.Random().nextInt(10000));
-        LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(10);
+        // 2. 1원 송금 실행 (금융망 API 호출)
+        Map<String, Object> finResponse = finAccountAuthClient.requestAccountAuth(userId, request.getAccountNo(), "POCO_AUTH");
+        
+        Long finAccountAuthId = ((Number) finResponse.get("accountAuthId")).longValue();
+        String verificationCode = (String) finResponse.get("authCode"); // 금융망에서 생성된 코드
+        LocalDateTime expiresAt = LocalDateTime.parse(((String) finResponse.get("expiresAt")).replace("Z", "")); // OffsetDateTime parsing
 
         BankAccountVerification verification = BankAccountVerification.builder()
                 .identityVerificationId(request.getIdentityVerificationId())
@@ -39,10 +50,18 @@ public class BankAccountVerificationService {
                 .accountHolderName(request.getAccountHolderName())
                 .verificationStatus(BankAccountVerification.VerificationStatus.PENDING)
                 .verificationCode(verificationCode)
+                .finAccountAuthId(finAccountAuthId) // 필드 추가 필요
                 .expiresAt(expiresAt)
                 .build();
 
         BankAccountVerification saved = bankAccountVerificationRepository.save(verification);
+
+        // Redis에 상태 저장 (상태와 만료 시간 동기화)
+        long ttlSeconds = Duration.between(LocalDateTime.now(), expiresAt).getSeconds();
+        if (ttlSeconds > 0) {
+            String redisKey = BANK_VERIFICATION_KEY_PREFIX + saved.getId();
+            redisTemplate.opsForValue().set(redisKey, "PENDING", Duration.ofSeconds(ttlSeconds));
+        }
 
         return BankAccountVerificationResponse.builder()
                 .bankAccountVerificationId(saved.getId())
@@ -57,17 +76,27 @@ public class BankAccountVerificationService {
         BankAccountVerification verification = bankAccountVerificationRepository.findById(bankAccountVerificationId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND, "1원 송금 인증 요청을 찾을 수 없습니다."));
 
-        // 입금자명 뒷부분의 4자리 난수 코드와 입력값 비교
-        boolean isValid = request.getVerificationCode() != null && request.getVerificationCode().equals(verification.getVerificationCode());
+        String redisKey = BANK_VERIFICATION_KEY_PREFIX + bankAccountVerificationId;
+        String status = redisTemplate.opsForValue().get(redisKey);
+
+        if (status == null) {
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "인증 가능 시간이 만료되었거나 존재하지 않는 인증 요청입니다.");
+        }
+
+        if ("COMPLETED".equals(status)) {
+            return BankAccountVerificationSubmitResponse.builder()
+                    .bankAccountVerificationId(verification.getId())
+                    .verificationStatus(verification.getVerificationStatus().name())
+                    .verifiedAt(LocalDateTime.now()) // 실제 저장된 시간은 알 수 없으나 이미 완료됨
+                    .build();
+        }
+
+        // 금융망 API를 통해 검증 수행
+        finAccountAuthClient.verifyAccountAuth(verification.getFinAccountAuthId(), "POCO_AUTH", request.getVerificationCode());
         
-        if (!isValid) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "인증코드가 일치하지 않습니다.");
-        }
-
-        if (verification.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "인증 유효 시간이 만료되었습니다.");
-        }
-
+        // 4. 상태 변경: PENDING → COMPLETED (Redis & RDS)
+        redisTemplate.opsForValue().set(redisKey, "COMPLETED", Duration.ofHours(1)); // 완료 상태는 잠시 유지
+        
         verification.complete();
         LocalDateTime verifiedAt = LocalDateTime.now();
 

@@ -1,13 +1,12 @@
 package com.poco.core.auth.application.service;
 
-import java.util.Optional;
 
 import com.poco.core.auth.api.request.CreateIdentityVerificationRequest;
 import com.poco.core.auth.api.response.IdentityVerificationResponse;
 import com.poco.core.auth.domain.model.IdentityVerification;
-import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.IdentityVerificationRepository;
 import com.poco.core.auth.domain.repository.UserRepository;
+import com.poco.core.auth.infrastructure.client.FinIdentityVerificationClient;
 import com.poco.core.trustedbrowser.api.facade.TrustedBrowserQueryFacade;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
@@ -36,6 +35,8 @@ class IdentityVerificationServiceTest {
     private UserRepository userRepository;
     @Mock
     private TrustedBrowserQueryFacade trustedBrowserQueryFacade;
+    @Mock
+    private FinIdentityVerificationClient finIdentityVerificationClient;
 
     @Test
     @DisplayName("본인 확인 요청 생성 성공")

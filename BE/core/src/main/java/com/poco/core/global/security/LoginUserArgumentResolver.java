@@ -5,6 +5,8 @@ import com.poco.core.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.MethodParameter;
 import org.springframework.stereotype.Component;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
@@ -13,8 +15,6 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 @Component
 @RequiredArgsConstructor
 public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver {
-
-    private final JwtTokenProvider jwtTokenProvider;
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
@@ -27,17 +27,12 @@ public class LoginUserArgumentResolver implements HandlerMethodArgumentResolver 
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
                                   NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
 
-        String authHeader = webRequest.getHeader("Authorization");
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            throw new CustomException(ErrorCode.UNAUTHORIZED, "요청에 인증 토큰이 포함되지 않았습니다.");
+        if (authentication == null || !(authentication.getPrincipal() instanceof Long)) {
+            throw new CustomException(ErrorCode.UNAUTHORIZED, "인증 정보가 유실되었거나 유효하지 않습니다.");
         }
 
-        String token = authHeader.substring(7);
-        try {
-            return jwtTokenProvider.getUserIdFromToken(token);
-        } catch (Exception e) {
-            throw new CustomException(ErrorCode.UNAUTHORIZED, "유효하지 않거나 만료된 인증 토큰입니다.");
-        }
+        return authentication.getPrincipal();
     }
 }

@@ -1,0 +1,16 @@
+export const PATHS = {
+  ROOT: "/",
+  HOME: "/home",
+  ONBOARDING: "/onboarding",
+  REPORT: "/report",
+  INVEST: "/invest",
+  MY: "/my",
+  MY_ACCOUNTS: "/my/accounts",
+  MY_SALARY: "/my/salary",
+  MY_BUDGET_RATIO: "/my/budget-ratio",
+  MY_PRIMARY_ACCOUNT: "/my/primary-account",
+  MY_CATEGORIES: "/my/categories",
+  TRANSACTION: "/transaction/:accountId?", 
+  TRANSFER: "/transaction/:accountId?/transfer",
+  CARD_RECOMMENDATION: "/card-recommendation",
+} as const;

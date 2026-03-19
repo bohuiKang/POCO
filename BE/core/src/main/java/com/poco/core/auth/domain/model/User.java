@@ -1,5 +1,7 @@
 package com.poco.core.auth.domain.model;
 
+import com.poco.core.auth.api.common.OnboardingStatus;
+
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -32,11 +34,13 @@ public class User {
     @Column(nullable = false, length = 30)
     private OnboardingStatus onboardingStatus;
 
-    // References to verification records
+    @Column(name = "bank_user_id", unique = true)
+    private Long bankUserId;
+
     @Column(name = "identity_verification_id", nullable = false)
     private Long identityVerificationId;
 
-    @Column(name = "bank_account_verification_id", nullable = false)
+    @Column(name = "bank_account_verification_id")
     private Long bankAccountVerificationId;
 
     @Column(name = "salary_amount")
@@ -53,12 +57,13 @@ public class User {
     private LocalDateTime updatedAt;
 
     @Builder
-    public User(String name, String phoneNumber, OnboardingStatus onboardingStatus, Long identityVerificationId, Long bankAccountVerificationId) {
+    public User(String name, String phoneNumber, OnboardingStatus onboardingStatus, Long identityVerificationId, Long bankAccountVerificationId, Long bankUserId) {
         this.name = name;
         this.phoneNumber = phoneNumber;
         this.onboardingStatus = onboardingStatus;
         this.identityVerificationId = identityVerificationId;
         this.bankAccountVerificationId = bankAccountVerificationId;
+        this.bankUserId = bankUserId;
     }
 
     public void updateInfo(String name, Long salaryAmount, Integer salaryDay) {
@@ -67,11 +72,9 @@ public class User {
         if (salaryDay != null) this.salaryDay = salaryDay;
     }
 
-    public void completeOnboarding() {
-        this.onboardingStatus = OnboardingStatus.COMPLETED;
-    }
-
-    public enum OnboardingStatus {
-        PENDING, COMPLETED
+    public void updateOnboardingStatus(OnboardingStatus onboardingStatus) {
+        if (onboardingStatus != null) {
+            this.onboardingStatus = onboardingStatus;
+        }
     }
 }

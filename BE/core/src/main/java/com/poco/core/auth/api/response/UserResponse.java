@@ -10,4 +10,6 @@ public class UserResponse {
     private String name;
     private String phoneNumber;
     private String onboardingStatus;
+    private String accessToken;
+    private String refreshToken;
 }

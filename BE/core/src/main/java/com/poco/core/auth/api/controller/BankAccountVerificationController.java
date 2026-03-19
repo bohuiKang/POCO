@@ -6,9 +6,10 @@ import com.poco.core.auth.api.response.BankAccountVerificationResponse;
 import com.poco.core.auth.api.response.BankAccountVerificationSubmitResponse;
 import com.poco.core.auth.application.service.BankAccountVerificationService;
 import com.poco.core.global.response.BaseResponse;
+import com.poco.core.global.security.LoginUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,17 +20,20 @@ public class BankAccountVerificationController {
     private final BankAccountVerificationService bankAccountVerificationService;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public BaseResponse<BankAccountVerificationResponse> createBankAccountVerification(
-            @Valid @RequestBody CreateBankAccountVerificationRequest request) {
-        return BaseResponse.ok(bankAccountVerificationService.createBankAccountVerification(request));
+    public ResponseEntity<BankAccountVerificationResponse> createBankAccountVerification(
+            @LoginUser Long userId,
+            @RequestBody @Valid CreateBankAccountVerificationRequest request) {
+        BankAccountVerificationResponse response = bankAccountVerificationService.createBankAccountVerification(userId,
+                request);
+        return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/{bankAccountVerificationId}")
     public BaseResponse<BankAccountVerificationSubmitResponse> submitVerificationCode(
             @PathVariable Long bankAccountVerificationId,
             @Valid @RequestBody SubmitBankAccountVerificationRequest request) {
-        return BaseResponse.ok(bankAccountVerificationService.submitVerificationCode(bankAccountVerificationId, request));
+        return BaseResponse
+                .ok(bankAccountVerificationService.submitVerificationCode(bankAccountVerificationId, request));
     }
 
     @GetMapping("/{bankAccountVerificationId}")
