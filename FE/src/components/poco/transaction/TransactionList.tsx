@@ -1,13 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 
-export interface TransactionType {
-  name: string;
-  amount: number;
-  date: string;
-  category: string;
-  type: "in" | "out";
-  confirmed: boolean;
-}
+import type { TransactionType } from "@/services/transactionService";
 
 interface TransactionListProps {
   transactions: TransactionType[];

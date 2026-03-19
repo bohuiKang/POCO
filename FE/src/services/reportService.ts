@@ -42,14 +42,14 @@ export interface AdjustedBudget {
 }
 
 // 1. 리포트 요약 정보 (주간/월간)
-export const fetchReportSummary = async (period: 'weekly' | 'monthly'): Promise<{ categories: CategoryExpense[]; totalAmount: number }> => {
+export const fetchReportSummary = async (period: 'current' | 'monthly'): Promise<{ categories: CategoryExpense[]; totalAmount: number }> => {
   return new Promise((resolve) => {
     setTimeout(() => {
       const categories: CategoryExpense[] = [
-        { name: '식비', amount: period === 'weekly' ? 150000 : 600000, percentage: 36, colorClass: 'bg-[var(--toss-blue)]' },
-        { name: '생활비', amount: period === 'weekly' ? 120000 : 500000, percentage: 29, colorClass: 'bg-[var(--toss-green)]' },
-        { name: '여가', amount: period === 'weekly' ? 80000 : 400000, percentage: 19, colorClass: 'bg-[var(--toss-yellow)]' },
-        { name: '기타', amount: period === 'weekly' ? 65000 : 300000, percentage: 16, colorClass: 'bg-[var(--toss-gray-400)]' },
+        { name: '식비', amount: period === 'current' ? 150000 : 600000, percentage: 36, colorClass: 'bg-[var(--toss-blue)]' },
+        { name: '생활비', amount: period === 'current' ? 120000 : 500000, percentage: 29, colorClass: 'bg-cyan-500' },
+        { name: '여가', amount: period === 'current' ? 80000 : 400000, percentage: 19, colorClass: 'bg-[var(--toss-yellow)]' },
+        { name: '기타', amount: period === 'current' ? 65000 : 300000, percentage: 16, colorClass: 'bg-[var(--toss-gray-400)]' },
       ];
       const totalAmount = categories.reduce((sum, cat) => sum + cat.amount, 0);
       resolve({ categories, totalAmount });
@@ -134,7 +134,7 @@ export const fetchAdjustedBudget = async (): Promise<AdjustedBudget[]> => {
     setTimeout(() => {
       resolve([
         { name: '식비 통장', amount: 550000, percentage: 26, color: 'bg-[var(--toss-blue)]', changed: true },
-        { name: '생활비 통장', amount: 500000, percentage: 24, color: 'bg-[var(--toss-green)]', changed: false },
+        { name: '생활비 통장', amount: 500000, percentage: 24, color: 'bg-cyan-500', changed: false },
         { name: '여가 통장', amount: 350000, percentage: 17, color: 'bg-[var(--toss-yellow)]', changed: true },
         { name: '비상금 통장', amount: 350000, percentage: 17, color: 'bg-[var(--toss-gray-400)]', changed: true },
         { name: '저축 통장', amount: 350000, percentage: 16, color: 'bg-[var(--toss-pink)]', changed: true },

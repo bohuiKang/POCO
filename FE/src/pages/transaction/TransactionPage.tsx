@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
-import { Filter } from "lucide-react";
+import { Filter, AlertCircle } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
-import { fetchTransactions } from "@/services/transactionService";
+import { useAccountStore } from "@/store/useAccountStore";
+import { useTransactionStore } from "@/store/useTransactionStore";
 
 import TransactionInfoCard from "@/components/poco/transaction/TransactionInfoCard";
 import TransactionList from "@/components/poco/transaction/TransactionList";
-import type { TransactionType } from "@/components/poco/transaction/TransactionList";
 import TransactionTabNav from "@/components/poco/transaction/TransactionTabNav";
 import TransactionCategorySelector from "@/components/poco/transaction/TransactionCategorySelector";
 
@@ -15,23 +15,29 @@ type TransactionView = "detail" | "tabs" | "category";
 
 export default function TransactionPage() {
   const navigate = useNavigate();
-  const { id } = useParams();
+  const { accounts, fetchAccounts } = useAccountStore();
+  const { transactions, fetchData: fetchTransactions, isLoading: isTxLoading } = useTransactionStore();
   
   const [view, setView] = useState<TransactionView>("detail");
   const [activeTab, setActiveTab] = useState<"card" | "spend">("card");
-  const [transactions, setTransactions] = useState<TransactionType[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetchTransactions(id).then((data) => {
-      setTransactions(data);
-      setIsLoading(false);
-    });
-  }, [id]);
+    fetchAccounts();
+  }, [fetchAccounts]);
 
-  if (isLoading) {
-    return <div className="flex min-h-screen items-center justify-center text-primary">거래 내역을 불러오는 중...</div>;
+  const primaryAccount = accounts.find(a => a.isPrimary) || accounts[0];
+
+  useEffect(() => {
+    if (primaryAccount) {
+      fetchTransactions(primaryAccount.id);
+    }
+  }, [primaryAccount, fetchTransactions]);
+
+  if (isTxLoading || !primaryAccount) {
+    return <div className="flex min-h-[50vh] items-center justify-center text-primary">거래 내역을 불러오는 중...</div>;
   }
+
+  const unconfirmedTxs = transactions.filter(t => !t.confirmed);
 
   const renderView = () => {
     switch (view) {
@@ -39,8 +45,8 @@ export default function TransactionPage() {
         return (
           <div className="flex flex-col h-full pt-10">
             <TransactionInfoCard 
-              accountName={`KB국민 110-***-${id?.split('-')[1] || '1234'}`} 
-              balance={1250000} 
+              accountName={`${primaryAccount.bankName} ${primaryAccount.accountName}`} 
+              balance={primaryAccount.balance} 
               onViewTabs={() => setView("tabs")} 
               onModifyCategory={() => setView("category")} 
             />
@@ -51,6 +57,26 @@ export default function TransactionPage() {
                 <Filter className="w-4 h-4" /> 3월
               </button>
             </div>
+
+            {unconfirmedTxs.length > 0 && (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-4 mb-4 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center">
+                    <AlertCircle className="w-5 h-5 text-yellow-600" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-foreground text-sm leading-tight">분류가 필요한 내역이 있어요</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">{unconfirmedTxs.length}건의 지출 내역을 확인해주세요</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setView("category")} 
+                  className="bg-yellow-500 hover:bg-yellow-600 transition-colors text-white text-xs font-bold px-3.5 py-2 rounded-[12px] shrink-0 shadow-sm"
+                >
+                  분류하기
+                </button>
+              </div>
+            )}
 
             <div className="mb-auto">
               <TransactionList transactions={transactions} />
@@ -68,14 +94,14 @@ export default function TransactionPage() {
             <TransactionTabNav activeTab={activeTab} onTabChange={setActiveTab} />
             
             {/* 탭 뷰 전용 Transaction 변형 리스트 (간소화) */}
-            <div className="space-y-3 mb-auto">
-              {transactions.filter(t => t.type === "out").map((tx, i) => (
-                <div key={i} className={`flex items-center justify-between p-4 rounded-2xl ${tx.confirmed ? 'bg-card border border-border' : 'bg-destructive/10'}`}>
+            <div className="space-y-3 mb-auto mt-4">
+              {transactions.filter(t => t.type === "out").map((tx) => (
+                <div key={tx.id} className={`flex items-center justify-between p-4 rounded-2xl ${tx.confirmed ? 'bg-card border border-border' : 'bg-red-50 border border-red-100'}`}>
                   <div>
                     <p className="font-medium text-foreground">{tx.name}</p>
                     <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-secondary text-muted-foreground">{tx.category}</span>
                   </div>
-                  <p className="font-semibold text-foreground">{tx.amount.toLocaleString()}원</p>
+                  <p className="font-semibold text-foreground">{Math.abs(tx.amount).toLocaleString()}원</p>
                 </div>
               ))}
             </div>
@@ -97,7 +123,7 @@ export default function TransactionPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background px-6 pb-6 max-w-screen-sm mx-auto">
+    <div className="flex flex-col h-full w-full">
       {renderView()}
     </div>
   );

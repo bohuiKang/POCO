@@ -1,12 +1,15 @@
 export const PATHS = {
-  HOME: "/",
-  LOGIN: "/login",
+  ROOT: "/",
+  HOME: "/home",
   ONBOARDING: "/onboarding",
   REPORT: "/report",
   INVEST: "/invest",
   MY: "/my",
-  ASSET: "/asset",
-  BUDGET_SETUP: "/budget/setup",
-  TRANSACTION: "/transaction", // /transaction/:id 형태로 접근
+  MY_ACCOUNTS: "/my/accounts",
+  MY_SALARY: "/my/salary",
+  MY_BUDGET_RATIO: "/my/budget-ratio",
+  MY_PRIMARY_ACCOUNT: "/my/primary-account",
+  MY_CATEGORIES: "/my/categories",
+  TRANSACTION: "/transaction", 
   CARD_RECOMMENDATION: "/card-recommendation",
 } as const;
