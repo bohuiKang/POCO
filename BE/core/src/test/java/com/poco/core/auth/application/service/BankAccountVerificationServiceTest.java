@@ -58,7 +58,7 @@ class BankAccountVerificationServiceTest {
                 "authCode", "8241",
                 "expiresAt", "2026-03-17T12:00:00"
         );
-        given(finAccountAuthClient.requestAccountAuth(eq(0L), eq("12345678901234"), eq("POCO_AUTH")))
+        given(finAccountAuthClient.requestAccountAuth(eq(1L), eq("12345678901234"), eq("POCO_AUTH")))
                 .willReturn(finResponse);
 
         BankAccountVerification saved = BankAccountVerification.builder()
@@ -72,7 +72,7 @@ class BankAccountVerificationServiceTest {
         given(bankAccountVerificationRepository.save(any(BankAccountVerification.class))).willReturn(saved);
 
         // when
-        BankAccountVerificationResponse response = bankAccountVerificationService.createBankAccountVerification(request);
+        BankAccountVerificationResponse response = bankAccountVerificationService.createBankAccountVerification(1L, request);
 
         // then
         assertThat(response.getVerificationStatus()).isEqualTo("PENDING");
@@ -91,7 +91,7 @@ class BankAccountVerificationServiceTest {
         )).willReturn(true);
 
         // when & then
-        assertThatThrownBy(() -> bankAccountVerificationService.createBankAccountVerification(request))
+        assertThatThrownBy(() -> bankAccountVerificationService.createBankAccountVerification(1L, request))
                 .isInstanceOf(CustomException.class)
                 .satisfies(ex -> assertThat(((CustomException) ex).getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT_VALUE));
     }

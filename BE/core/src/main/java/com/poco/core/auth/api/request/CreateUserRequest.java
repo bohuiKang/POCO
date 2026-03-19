@@ -20,10 +20,4 @@ public class CreateUserRequest {
 
     @NotNull(message = "완료된 본인 확인 식별자는 필수입니다.")
     private Long identityVerificationId;
-
-    @NotNull(message = "완료된 1원 송금 인증 식별자는 필수입니다.")
-    private Long bankAccountVerificationId;
-
-    @NotNull(message = "은행 사용자 식별자는 필수입니다.")
-    private Long bankUserId;
 }

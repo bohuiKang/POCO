@@ -13,7 +13,11 @@ import com.poco.core.global.security.LoginUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -23,9 +27,15 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public BaseResponse<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
-        return BaseResponse.ok(userService.createUser(request));
+    public ResponseEntity<BaseResponse<UserResponse>> createUser(@Valid @RequestBody CreateUserRequest request) {
+        UserResponse response = userService.createUser(request);
+        
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(response.getUserId())
+                .toUri();
+        
+        return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(response));
     }
 
     @GetMapping("/{userId}")

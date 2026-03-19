@@ -14,6 +14,27 @@ public class UserSummaryResponse {
     private OnboardingStatus onboardingStatus;
     private Long bankUserId;
 
+    // Manual getters added as per instruction
+    public Long getUserId() {
+        return userId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public OnboardingStatus getOnboardingStatus() {
+        return onboardingStatus;
+    }
+
+    public Long getBankUserId() {
+        return bankUserId;
+    }
+
     public static UserSummaryResponse fromEntity(User user) {
         return UserSummaryResponse.builder()
                 .userId(user.getId())

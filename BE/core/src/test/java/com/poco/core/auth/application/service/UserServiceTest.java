@@ -11,6 +11,7 @@ import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.UserRepository;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
+import com.poco.core.global.security.JwtTokenProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +24,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,6 +39,9 @@ class UserServiceTest {
     @Mock
     private AuthQueryFacade authQueryFacade;
 
+    @Mock
+    private JwtTokenProvider jwtTokenProvider;
+
     @Test
     @DisplayName("사용자 생성 성공")
     void createUser_success() {
@@ -45,20 +50,19 @@ class UserServiceTest {
         setField(request, "name", "홍길동");
         setField(request, "phoneNumber", "01012345678");
         setField(request, "identityVerificationId", 101L);
-        setField(request, "bankAccountVerificationId", 201L);
 
         given(userRepository.existsByPhoneNumber("01012345678")).willReturn(false);
         given(authQueryFacade.isIdentityVerified(101L)).willReturn(true);
-        given(authQueryFacade.isBankAccountVerified(201L)).willReturn(true);
 
         User savedUser = User.builder()
                 .name("홍길동")
                 .phoneNumber("01012345678")
                 .onboardingStatus(OnboardingStatus.PENDING)
                 .identityVerificationId(101L)
-                .bankAccountVerificationId(201L)
                 .build();
         given(userRepository.save(any(User.class))).willReturn(savedUser);
+        given(jwtTokenProvider.createAccessToken(any(), eq(false))).willReturn("access-token");
+        given(jwtTokenProvider.createRefreshToken(any())).willReturn("refresh-token");
 
         // when
         UserResponse response = userService.createUser(request);
@@ -67,6 +71,7 @@ class UserServiceTest {
         assertThat(response.getName()).isEqualTo("홍길동");
         assertThat(response.getPhoneNumber()).isEqualTo("01012345678");
         assertThat(response.getOnboardingStatus()).isEqualTo("PENDING");
+        assertThat(response.getAccessToken()).isEqualTo("access-token");
     }
 
     @Test
@@ -102,24 +107,6 @@ class UserServiceTest {
                 .hasMessageContaining("본인 확인이 완료되지 않았습니다.");
     }
 
-    @Test
-    @DisplayName("계좌 인증 미완료 시 사용자 생성 실패")
-    void createUser_bankAccountNotVerified_throwsException() {
-        // given
-        CreateUserRequest request = new CreateUserRequest();
-        setField(request, "phoneNumber", "01012345678");
-        setField(request, "identityVerificationId", 101L);
-        setField(request, "bankAccountVerificationId", 201L);
-
-        given(userRepository.existsByPhoneNumber("01012345678")).willReturn(false);
-        given(authQueryFacade.isIdentityVerified(101L)).willReturn(true);
-        given(authQueryFacade.isBankAccountVerified(201L)).willReturn(false);
-
-        // when & then
-        assertThatThrownBy(() -> userService.createUser(request))
-                .isInstanceOf(CustomException.class)
-                .hasMessageContaining("계좌 인증이 완료되지 않았습니다.");
-    }
 
     @Test
     @DisplayName("사용자 기본 정보 조회 성공")

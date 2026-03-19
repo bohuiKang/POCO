@@ -6,7 +6,7 @@ import com.poco.core.auth.api.response.IdentityVerificationResponse;
 import com.poco.core.auth.domain.model.IdentityVerification;
 import com.poco.core.auth.domain.repository.IdentityVerificationRepository;
 import com.poco.core.auth.domain.repository.UserRepository;
-import com.poco.core.auth.infrastructure.client.SmsClient;
+import com.poco.core.auth.infrastructure.client.FinIdentityVerificationClient;
 import com.poco.core.trustedbrowser.api.facade.TrustedBrowserQueryFacade;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
@@ -36,7 +36,7 @@ class IdentityVerificationServiceTest {
     @Mock
     private TrustedBrowserQueryFacade trustedBrowserQueryFacade;
     @Mock
-    private SmsClient smsClient;
+    private FinIdentityVerificationClient finIdentityVerificationClient;
 
     @Test
     @DisplayName("본인 확인 요청 생성 성공")

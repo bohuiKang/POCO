@@ -40,7 +40,7 @@ public class User {
     @Column(name = "identity_verification_id", nullable = false)
     private Long identityVerificationId;
 
-    @Column(name = "bank_account_verification_id", nullable = false)
+    @Column(name = "bank_account_verification_id")
     private Long bankAccountVerificationId;
 
     @Column(name = "salary_amount")
