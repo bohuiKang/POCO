@@ -1,58 +1,31 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import MonthlySummaryHeader from "./components/MonthlySummaryHeader";
 import SavingTipCard from "./components/SavingTipCard";
 import LastMonthCategoryDonut from "./components/LastMonthCategoryDonut";
 import TopCategoryList from "./components/TopCategoryList";
 import CategoryTrendHistogram from "./components/CategoryTrendHistogram";
-import type { TrendData } from "./components/CategoryTrendHistogram";
+import { useReportStore } from "@/store/useReportStore";
+
+import { useNavigate } from "react-router-dom";
+import { PATHS } from "@/router/paths";
+import { CreditCard, Sparkles } from "lucide-react";
 
 export default function ReportPage() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-
-  // Mocked state for MVP presentation since old multi-layered fetches were stripped
-  const [month, setMonth] = useState(3);
-  const [totalSpent, setTotalSpent] = useState(0);
-  const [insightText, setInsightText] = useState("");
-  const [categories, setCategories] = useState<any[]>([]);
-  const [trendData, setTrendData] = useState<TrendData[]>([]);
-
-  useEffect(() => {
-    // Simulating API fetch for the single monthly view
-    setTimeout(() => {
-      setMonth(3);
-      setTotalSpent(2450000);
-      setInsightText("점심 외식 비중이 늘고 있어요. 일주일에 두 번은 도시락을 권장합니다!");
-      
-      const mockCategories = [
-        { id: "food", name: "식비", amount: 950000, percentage: 38, color: "bg-primary" },
-        { id: "living", name: "생활비", amount: 650000, percentage: 26, color: "bg-cyan-500" },
-        { id: "fun", name: "여가", amount: 450000, percentage: 18, color: "bg-yellow-500" },
-        { id: "etc", name: "기타", amount: 400000, percentage: 18, color: "bg-muted-foreground" },
-      ];
-      setCategories(mockCategories);
-      
-      // Auto-select the top category for the histogram
-      setSelectedCategoryId(mockCategories[0].id);
-      setIsLoading(false);
-    }, 600);
-  }, []);
+  const navigate = useNavigate();
+  const { 
+    currentReport, 
+    selectedCategoryTrend, 
+    selectedCategoryId, 
+    isLoading, 
+    fetchReport, 
+    selectCategory 
+  } = useReportStore();
 
   useEffect(() => {
-    if (selectedCategoryId) {
-      // Simulate fetching trend data for the selected category
-      const targetCat = categories.find(c => c.id === selectedCategoryId);
-      if (targetCat) {
-        setTrendData([
-          { monthLabel: "1월", amount: targetCat.amount * 0.7 },
-          { monthLabel: "2월", amount: targetCat.amount * 0.8 },
-          { monthLabel: "3월", amount: targetCat.amount }
-        ]);
-      }
-    }
-  }, [selectedCategoryId, categories]);
+    fetchReport(3); // Fetch for March
+  }, [fetchReport]);
 
-  if (isLoading) {
+  if (isLoading || !currentReport) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <p className="font-semibold animate-pulse text-lg text-primary">데이터를 분석 중입니다...</p>
@@ -60,28 +33,61 @@ export default function ReportPage() {
     );
   }
 
-  const selectedCategoryName = categories.find(c => c.id === selectedCategoryId)?.name || "";
+  const selectedCategoryName = currentReport.categorySpending.find(
+    c => c.categoryId === selectedCategoryId
+  )?.categoryName || "";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background max-w-screen-sm mx-auto overflow-y-auto pb-20">
-      <MonthlySummaryHeader month={month} totalSpent={totalSpent} />
+    <div className="flex flex-col bg-background max-w-screen-sm mx-auto">
+      <MonthlySummaryHeader 
+        month={currentReport.month} 
+        totalSpent={currentReport.totalSpent} 
+      />
       
-      <SavingTipCard insightText={insightText} />
+      <SavingTipCard insightText={currentReport.insightText} />
       
-      <LastMonthCategoryDonut categories={categories} />
+      <LastMonthCategoryDonut categories={currentReport.categorySpending} />
       
       <TopCategoryList 
-        categories={categories} 
+        categories={currentReport.categorySpending} 
         selectedCategoryId={selectedCategoryId}
-        onSelectCategory={setSelectedCategoryId}
+        onSelectCategory={selectCategory}
       />
       
       {selectedCategoryId && (
         <CategoryTrendHistogram 
           categoryName={selectedCategoryName} 
-          trendData={trendData} 
+          trendData={selectedCategoryTrend} 
         />
       )}
+
+      {/* 카드 추천 섹션 추가 */}
+      <div className="mx-6 mb-12">
+        <button
+          onClick={() => navigate(PATHS.CARD_RECOMMENDATION)}
+          className="w-full relative overflow-hidden bg-primary p-6 rounded-3xl flex items-center justify-between group active:scale-[0.98] transition-transform shadow-xl shadow-primary/20"
+        >
+          <div className="flex flex-col items-start gap-1 z-10">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Sparkles className="w-3.5 h-3.5 text-white/80 fill-white/80" />
+              <span className="text-[10px] font-black text-white/80 uppercase tracking-widest">Smart Suggestion</span>
+            </div>
+            <h3 className="text-lg font-black text-white text-left leading-tight">
+              내 소비 성향에 딱 맞는<br />카드를 찾아 드릴까요?
+            </h3>
+          </div>
+          
+          <div className="relative flex items-center justify-center w-12 h-12 bg-white/20 rounded-2xl z-10">
+            <CreditCard className="w-6 h-6 text-white" />
+            <div className="absolute -top-1 -right-1 flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+            </div>
+          </div>
+
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 -mr-10 -mt-10 rounded-full blur-2xl group-hover:scale-110 transition-transform" />
+        </button>
+      </div>
     </div>
   );
 }

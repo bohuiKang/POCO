@@ -1,8 +1,8 @@
 import { ChevronRight } from "lucide-react";
-import type { CategoryData } from "./LastMonthCategoryDonut";
+import type { CategorySpending } from "@/services/reportService";
 
 interface TopCategoryListProps {
-  categories: CategoryData[];
+  categories: CategorySpending[];
   selectedCategoryId: string | null;
   onSelectCategory: (id: string) => void;
 }
@@ -19,10 +19,10 @@ export default function TopCategoryList({ categories, selectedCategoryId, onSele
       <div className="flex flex-col gap-3">
         {top3.map((cat, index) => (
           <button
-            key={cat.id}
-            onClick={() => onSelectCategory(cat.id)}
+            key={cat.categoryId}
+            onClick={() => onSelectCategory(cat.categoryId)}
             className={`flex items-center p-4 rounded-2xl border transition-all active:scale-[0.98] ${
-              selectedCategoryId === cat.id 
+              selectedCategoryId === cat.categoryId 
                 ? 'bg-primary/5 border-primary shadow-sm' 
                 : 'bg-background hover:bg-secondary/50 border-transparent hover:border-border/50'
             }`}
@@ -33,7 +33,7 @@ export default function TopCategoryList({ categories, selectedCategoryId, onSele
             
             <div className="flex-1 flex flex-col items-start gap-1">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-foreground">{cat.name}</span>
+                <span className="font-bold text-foreground">{cat.categoryName}</span>
                 <span className="text-xs font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
                   {cat.percentage}%
                 </span>
@@ -43,7 +43,7 @@ export default function TopCategoryList({ categories, selectedCategoryId, onSele
             
             <div className="flex items-center gap-2">
               <span className="font-bold text-base">{cat.amount.toLocaleString()}원</span>
-              <ChevronRight className={`w-5 h-5 transition-transform ${selectedCategoryId === cat.id ? 'rotate-90 text-primary' : 'text-muted-foreground'}`} />
+              <ChevronRight className={`w-5 h-5 transition-transform ${selectedCategoryId === cat.categoryId ? 'rotate-90 text-primary' : 'text-muted-foreground'}`} />
             </div>
           </button>
         ))}
