@@ -16,6 +16,7 @@ import OnboardingPage from "@/pages/onboarding/OnboardingPage";
 import TransactionPage from "@/pages/transaction/TransactionPage";
 import TransferPage from "@/pages/transaction/TransferPage";
 import ReportPage from "@/pages/report/ReportPage";
+import CardRecommendationPage from "@/pages/card/CardRecommendationPage";
 import NotFoundPage from "@/pages/misc/NotFoundPage";
 
 export const routes: RouteObject[] = [
@@ -38,6 +39,10 @@ export const routes: RouteObject[] = [
       {
         path: PATHS.REPORT,
         element: <ReportPage />,
+      },
+      {
+        path: PATHS.CARD_RECOMMENDATION,
+        element: <CardRecommendationPage />,
       },
       {
         path: PATHS.INVEST,
