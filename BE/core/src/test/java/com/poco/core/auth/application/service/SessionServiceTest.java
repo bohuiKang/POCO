@@ -47,19 +47,30 @@ class SessionServiceTest {
 
     @Mock
     private AuthQueryFacade authQueryFacade;
+    @Mock
+    private com.poco.core.auth.domain.repository.UserRepository userRepository;
 
     @Test
     @DisplayName("세션 생성 성공 - 신뢰 브라우저")
     void createSession_trusted_success() {
         // given
         CreateSessionRequest request = new CreateSessionRequest();
-        setField(request, "userId", 1L);
-        setField(request, "certificatePin", "123456");
+        setField(request, "phoneNumber", "01012345678");
+        setField(request, "pin", "123456");
         setField(request, "browserToken", "valid-browser-token");
 
+        com.poco.core.auth.domain.model.User user = com.poco.core.auth.domain.model.User.builder()
+                .phoneNumber("01012345678")
+                .identityVerificationId(1L)
+                .bankAccountVerificationId(1L)
+                .onboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.CERTIFICATE_ISSUED)
+                .build();
+        setField(user, "id", 1L);
+
+        given(userRepository.findByPhoneNumber("01012345678")).willReturn(Optional.of(user));
         given(certificateQueryFacade.verifyPin(1L, "123456")).willReturn(true);
         given(trustedBrowserQueryFacade.isTrustedBrowser(1L, "valid-browser-token")).willReturn(true);
-        given(jwtTokenProvider.createAccessToken(1L)).willReturn("real-access-token");
+        given(jwtTokenProvider.createLevel2AccessToken(1L)).willReturn("real-access-token");
         given(jwtTokenProvider.createRefreshToken(1L)).willReturn("real-refresh-token");
         given(sessionRepository.save(any(Session.class))).willAnswer(inv -> inv.getArgument(0));
 
@@ -77,15 +88,25 @@ class SessionServiceTest {
     void createSession_newBrowser_success() {
         // given
         CreateSessionRequest request = new CreateSessionRequest();
-        setField(request, "userId", 1L);
-        setField(request, "certificatePin", "123456");
-        setField(request, "identityVerificationId", 101L);
+        setField(request, "phoneNumber", "01012345678");
+        setField(request, "pin", "123456");
+        setField(request, "browserToken", null);
+        setField(request, "identityVerificationId", 1L);
 
+        com.poco.core.auth.domain.model.User user = com.poco.core.auth.domain.model.User.builder()
+                .phoneNumber("01012345678")
+                .identityVerificationId(1L)
+                .bankAccountVerificationId(1L)
+                .onboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.CERTIFICATE_ISSUED)
+                .build();
+        setField(user, "id", 1L);
+
+        given(userRepository.findByPhoneNumber("01012345678")).willReturn(Optional.of(user));
         given(certificateQueryFacade.verifyPin(1L, "123456")).willReturn(true);
+        given(authQueryFacade.isIdentityVerified(1L)).willReturn(true);
         given(trustedBrowserQueryFacade.isTrustedBrowser(1L, null)).willReturn(false);
-        given(authQueryFacade.isIdentityVerified(101L)).willReturn(true);
         given(trustedBrowserCommandFacade.registerTrustedBrowser(eq(1L), any())).willReturn("new-browser-token");
-        given(jwtTokenProvider.createAccessToken(1L)).willReturn("real-access-token");
+        given(jwtTokenProvider.createLevel2AccessToken(1L)).willReturn("real-access-token");
         given(jwtTokenProvider.createRefreshToken(1L)).willReturn("real-refresh-token");
         given(sessionRepository.save(any(Session.class))).willAnswer(inv -> inv.getArgument(0));
 
@@ -103,9 +124,18 @@ class SessionServiceTest {
     void createSession_newBrowser_noAuth_throwsException() {
         // given
         CreateSessionRequest request = new CreateSessionRequest();
-        setField(request, "userId", 1L);
-        setField(request, "certificatePin", "123456");
+        setField(request, "phoneNumber", "01012345678");
+        setField(request, "pin", "123456");
 
+        com.poco.core.auth.domain.model.User user = com.poco.core.auth.domain.model.User.builder()
+                .phoneNumber("01012345678")
+                .identityVerificationId(1L)
+                .bankAccountVerificationId(1L)
+                .onboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.CERTIFICATE_ISSUED)
+                .build();
+        setField(user, "id", 1L);
+
+        given(userRepository.findByPhoneNumber("01012345678")).willReturn(Optional.of(user));
         given(certificateQueryFacade.verifyPin(1L, "123456")).willReturn(true);
         given(trustedBrowserQueryFacade.isTrustedBrowser(1L, null)).willReturn(false);
 
@@ -134,7 +164,7 @@ class SessionServiceTest {
 
         // then
         assertThat(response.getSessionId()).isEqualTo("sess_abc123");
-        assertThat(response.getStatus()).isEqualTo("ACTIVE");
+        assertThat(response.getSessionStatus()).isEqualTo("ACTIVE");
         assertThat(response.getUserId()).isEqualTo(1L);
     }
 

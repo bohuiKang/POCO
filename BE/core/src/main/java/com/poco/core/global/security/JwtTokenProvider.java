@@ -1,5 +1,6 @@
 package com.poco.core.global.security;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,20 +26,25 @@ public class JwtTokenProvider {
         this.refreshTokenValidityInMilliseconds = refreshTokenValidityInMilliseconds;
     }
 
-    public String createAccessToken(Long userId) {
-        return createToken(userId, accessTokenValidityInMilliseconds);
+    public String createLevel1AccessToken(Long userId) {
+        return createToken(userId, accessTokenValidityInMilliseconds, false);
+    }
+
+    public String createLevel2AccessToken(Long userId) {
+        return createToken(userId, accessTokenValidityInMilliseconds, true);
     }
 
     public String createRefreshToken(Long userId) {
-        return createToken(userId, refreshTokenValidityInMilliseconds);
+        return createToken(userId, refreshTokenValidityInMilliseconds, false);
     }
 
-    private String createToken(Long userId, long validityInMilliseconds) {
+    private String createToken(Long userId, long validityInMilliseconds, boolean pinVerified) {
         Date now = new Date();
         Date validity = new Date(now.getTime() + validityInMilliseconds);
 
         return Jwts.builder()
                 .subject(userId.toString())
+                .claim("pinVerified", pinVerified)
                 .issuedAt(now)
                 .expiration(validity)
                 .signWith(key)
@@ -59,6 +65,22 @@ public class JwtTokenProvider {
         try {
             Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
             return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public Claims getClaimsFromToken(String token) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public boolean isPinVerified(String token) {
+        try {
+            return getClaimsFromToken(token).get("pinVerified", Boolean.class);
         } catch (Exception e) {
             return false;
         }
