@@ -1,7 +1,6 @@
 package com.poco.core.certificate.api.controller;
 
 import com.poco.core.certificate.api.request.IssueCertificateRequest;
-import com.poco.core.certificate.api.request.VerifyPinRequest;
 import com.poco.core.certificate.api.response.CertificateResponse;
 import com.poco.core.certificate.application.service.CertificateService;
 import com.poco.core.global.exception.CustomException;
@@ -64,19 +63,5 @@ public class CertificateController {
                 .totalElements(items.size())
                 .totalPages(1)
                 .build();
-    }
-
-    @PostMapping("/verifications")
-    public ResponseEntity<BaseResponse<CertificateResponse>> verifyPin(
-            @PathVariable Long userId,
-            @LoginUser Long loginUserId,
-            @Valid @RequestBody VerifyPinRequest request) {
-
-        if (!userId.equals(loginUserId)) {
-            throw new CustomException(ErrorCode.FORBIDDEN);
-        }
-        
-        CertificateResponse response = certificateService.verifyPin(userId, request.getPin());
-        return ResponseEntity.ok(BaseResponse.ok(response));
     }
 }
