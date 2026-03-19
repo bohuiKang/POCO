@@ -36,30 +36,8 @@ class BudgetRecommendRequest(BaseModel):
     year_month: str = Field(description="추천 대상 월 (YYYYMM 형식, 예: 202604)")
 
 
-# --- Response Sub Models ---
-
 class RecommendedCategory(BaseModel):
     """AI가 추천한 카테고리별 예산"""
     main_category_id: int = Field(description="대분류 ID")
     category_name: str = Field(description="대분류명")
     recommended_amount: int = Field(description="추천 예산액, 원")
-    reason: str = Field(description="이 카테고리에 해당 예산을 추천하는 근거 한 문장")
-
-
-# --- Response Model ---
-
-class BudgetRecommendResponse(BaseModel):
-    """AI 예산 추천 결과"""
-    recommended_budgets: List[RecommendedCategory] = Field(
-        description="카테고리별 추천 예산 목록"
-    )
-    total_recommended: int = Field(
-        description="추천 예산 총합, 원 (total_budget 이하여야 함)"
-    )
-    unallocated_amount: int = Field(
-        description="total_budget - total_recommended, 미배분 여유 예산, 원"
-    )
-    summary: str = Field(description="이번달 예산 분배 전략 전체 요약 (1~2문장)")
-    key_changes: List[str] = Field(
-        description="이번 달 예산 분배에 있어서 주목할 만한 배분 포인트 2~4개"
-    )

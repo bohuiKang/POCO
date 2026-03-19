@@ -2,15 +2,16 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from typing import List
 from app.db.connection import get_db
 from app.services.budget_repository import fetch_budget_recommend_features
-from app.models.budget_recommend import BudgetRecommendRequest, BudgetRecommendResponse
+from app.models.budget_recommend import BudgetRecommendRequest, RecommendedCategory
 from app.agent.budget_recommend_agent import budget_recommend_agent
 
 router = APIRouter(prefix="/api/v1", tags=["Budget Recommendation"])
 
 
-@router.post("/budget-recommend", response_model=BudgetRecommendResponse)
+@router.post("/budget-recommend", response_model=List[RecommendedCategory])
 async def recommend_budget(payload: BudgetRecommendRequest, db: AsyncSession = Depends(get_db)):
     """
     Spring 백엔드는 user_id, year_month 만 전송합니다.
@@ -53,9 +54,10 @@ async def recommend_budget(payload: BudgetRecommendRequest, db: AsyncSession = D
         )
 
     try:
-        return BudgetRecommendResponse(**response_json)
-    except ValidationError as e:
+        # FastAPI가 response_model에 맞춰 List[RecommendedCategory]로 알아서 파싱/직렬화함
+        return response_json.get("recommended_budgets", [])
+    except Exception as e:
         raise HTTPException(
             status_code=500,
-            detail=f"생성된 응답 스키마 오류: {e.errors()}",
+            detail=f"응답 배열 생성 오류: {e}",
         )

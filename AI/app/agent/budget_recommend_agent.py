@@ -68,16 +68,17 @@ def validate_json_node(state: BudgetRecommendState) -> dict:
         parsed = json.loads(state["raw_response"])
 
         # 필수 필드 존재 여부 확인
-        required_keys = {"recommended_budgets", "total_recommended", "unallocated_amount", "summary", "key_changes"}
+        required_keys = {"recommended_budgets"}
         missing = required_keys - set(parsed.keys())
         if missing:
             raise ValueError(f"필수 필드 누락: {missing}")
 
         # 총 예산 초과 여부 확인
         total_budget = state["feature_json"].get("total_budget", 0)
-        if parsed["total_recommended"] > total_budget:
+        total_recommended = sum(item.get("recommended_amount", 0) for item in parsed.get("recommended_budgets", []))
+        if total_recommended > total_budget:
             raise ValueError(
-                f"total_recommended({parsed['total_recommended']:,})이 "
+                f"추천 총합({total_recommended:,})이 "
                 f"total_budget({total_budget:,})을 초과합니다."
             )
 

@@ -26,15 +26,8 @@ BUDGET_RECOMMEND_SYSTEM_PROMPT = """너는 사용자의 저번달 카드 소비 
     {{
       "main_category_id": <int>,
       "category_name": "<str>",
-      "recommended_amount": <int, 원 단위>,
-      "reason": "<한 문장으로 이 카테고리 예산을 이만큼 배분한 근거>"
+      "recommended_amount": <int, 원 단위>
     }}
-  ],
-  "total_recommended": <int, 모든 recommended_amount의 합>,
-  "unallocated_amount": <int, total_budget - total_recommended>,
-  "summary": "<이번달 예산 분배 전략을 1~2문장으로 요약>",
-  "key_changes": [
-    "<현재 예산 대비 주목할 만한 변경 포인트, 2~4개>"
   ]
 }}
 
