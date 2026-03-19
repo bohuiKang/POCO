@@ -1,0 +1,71 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
+from typing import Dict, Any
+
+
+async def fetch_budget_recommend_features(session: AsyncSession, user_id: int, year_month: str) -> Dict[str, Any]:
+    """
+    사용자의 총 예산(total_budget), 분배할 전체 카테고리 리스트(available_categories),
+    그리고 저번달 실제 소비내역(last_month_spending)을 DB에서 조회합니다.
+    """
+    # 1. 이전 달(YYYYMM) 계산
+    year = int(year_month[:4])
+    month = int(year_month[4:6])
+    if month == 1:
+        prev_year = year - 1
+        prev_month = 12
+    else:
+        prev_year = year
+        prev_month = month - 1
+    prev_year_month = f"{prev_year:04d}{prev_month:02d}"
+
+    # 2. total_budget (사용자 salary_amount)
+    user_query = text("""
+        SELECT salary_amount
+        FROM poco_core.users
+        WHERE user_id = :user_id
+    """)
+    user_result = await session.execute(user_query, {"user_id": user_id})
+    user_row = user_result.fetchone()
+    if not user_row:
+        raise ValueError(f"해당 유저(user_id={user_id})를 찾을 수 없습니다.")
+    total_budget = int(user_row[0] or 0)
+
+    # 3. available_categories: 쪼갤 대상이 되는 카테고리 목록
+    category_query = text("""
+        SELECT main_category_id, category_name
+        FROM poco_core.main_categories
+    """)
+    category_result = await session.execute(category_query)
+    available_categories = []
+    for row in category_result:
+        available_categories.append({
+            "main_category_id": row[0],
+            "category_name": row[1]
+        })
+
+    # 4. last_month_spending: 저번달 실 소비
+    spending_query = text("""
+        SELECT s.main_category_id, mc.category_name, s.spent_amount, s.transaction_count
+        FROM analytics.user_monthly_category_spending s
+        JOIN poco_core.main_categories mc ON s.main_category_id = mc.main_category_id
+        WHERE s.user_id = :user_id AND s.year_month = :prev_year_month
+    """)
+    spending_result = await session.execute(spending_query, {"user_id": user_id, "prev_year_month": prev_year_month})
+    last_month_spending = []
+    for row in spending_result:
+        last_month_spending.append({
+            "main_category_id": row[0],
+            "category_name": row[1],
+            "spent_amount": int(row[2] or 0),
+            "transaction_count": int(row[3] or 0)
+        })
+
+    return {
+        "user_id": str(user_id),
+        "year_month": year_month,
+        "total_budget": total_budget,
+        "available_categories": available_categories,
+        "last_month_spending": last_month_spending,
+        "category_accounts": []  # DB 스키마 구조상 통장 잔액은 추후 별도 API로 연동
+    }
