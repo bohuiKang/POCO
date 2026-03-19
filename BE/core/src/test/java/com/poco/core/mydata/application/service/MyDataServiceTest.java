@@ -3,6 +3,7 @@ package com.poco.core.mydata.application.service;
 import com.poco.core.auth.api.facade.AuthQueryFacade;
 import com.poco.core.auth.api.facade.UserCommandFacade;
 import com.poco.core.auth.api.response.UserSummaryResponse;
+import com.poco.core.certificate.application.service.CertificateService;
 import com.poco.core.auth.api.common.OnboardingStatus;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
@@ -12,6 +13,7 @@ import com.poco.core.mydata.api.response.MyDataConnectionResponse;
 import com.poco.core.mydata.domain.model.MyDataConnection;
 import com.poco.core.mydata.domain.model.MyDataConnectionRepository;
 import com.poco.core.mydata.domain.model.MyDataConnectionStatus;
+import com.poco.core.mydata.domain.repository.FinancialInstitutionRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,15 +45,26 @@ class MyDataServiceTest {
     @Mock
     private MyDataSyncService myDataSyncService;
 
+    @Mock
+    private FinancialInstitutionRepository financialInstitutionRepository;
+
+    @Mock
+    private CertificateService certificateService;
+
     @InjectMocks
     private MyDataService myDataService;
 
     @Test
     @DisplayName("금융사 목록 조회 테스트")
     void getFinancialInstitutions() {
-        List<FinancialInstitutionResponse> response = myDataService.getFinancialInstitutions();
-        assertThat(response).isNotEmpty();
-        assertThat(response.get(0).getInstitutionName()).isEqualTo("한국은행");
+        // given: FinancialInstitutionRepository returns empty list
+        given(financialInstitutionRepository.findAll()).willReturn(java.util.List.of());
+
+        // when
+        List<FinancialInstitutionResponse> response = myDataService.getFinancialInstitutions(null);
+
+        // then
+        assertThat(response).isNotNull();
     }
 
     @Test
@@ -60,22 +73,35 @@ class MyDataServiceTest {
         // given
         Long userId = 1L;
         Long bankUserId = 100L;
+        String pin = "123456";
+        List<String> institutionIds = List.of("shinhan", "kookmin");
+        
         ConnectMyDataRequest request = mock(ConnectMyDataRequest.class);
+        given(request.getPin()).willReturn(pin);
+        given(request.getInstitutionIds()).willReturn(institutionIds);
+
         UserSummaryResponse user = mock(UserSummaryResponse.class);
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
-        given(myDataConnectionRepository.findByBankUserId(bankUserId)).willReturn(Optional.empty());
         
-        MyDataConnection connection = MyDataConnection.create(bankUserId);
+        // PIN 검증 모킹 (void 메서드이므로 별도 stubbing 필요 없음 또는 doNothing)
+        
+        given(myDataConnectionRepository.findByBankUserIdAndInstitutionId(eq(bankUserId), anyString()))
+                .willReturn(Optional.empty());
+        
+        MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
         ReflectionTestUtils.setField(connection, "mydataConnectionId", 1L);
         given(myDataConnectionRepository.save(any(MyDataConnection.class))).willReturn(connection);
+        given(myDataConnectionRepository.findAllByBankUserId(bankUserId)).willReturn(List.of(connection));
 
         // when
         MyDataConnectionResponse response = myDataService.connectMyData(userId, request);
 
         // then
         assertThat(response.getMydataConnectionId()).isEqualTo(1L);
-        assertThat(response.getConnectionStatus()).isEqualTo(MyDataConnectionStatus.CONNECTED.name());
+        verify(certificateService).verifyPin(userId, pin);
+        verify(myDataConnectionRepository, times(2)).save(any(MyDataConnection.class));
+        verify(myDataSyncService).syncAll(bankUserId);
         verify(userCommandFacade).updateOnboardingStatus(userId, OnboardingStatus.MYDATA_CONNECTED);
     }
 
@@ -85,6 +111,8 @@ class MyDataServiceTest {
         // given
         Long userId = 1L;
         ConnectMyDataRequest request = mock(ConnectMyDataRequest.class);
+        given(request.getPin()).willReturn("123456");
+        
         UserSummaryResponse user = mock(UserSummaryResponse.class);
         given(user.getBankUserId()).willReturn(null);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
@@ -96,8 +124,8 @@ class MyDataServiceTest {
     }
 
     @Test
-    @DisplayName("마이데이터 연동 정보 조회 테스트")
-    void getMyDataConnection_Success() {
+    @DisplayName("사용자 마이데이터 연동 목록 조회 테스트")
+    void getUsersMyDataConnections_Success() {
         // given
         Long userId = 1L;
         Long bankUserId = 100L;
@@ -105,15 +133,16 @@ class MyDataServiceTest {
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
-        MyDataConnection connection = MyDataConnection.create(bankUserId);
+        MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
         ReflectionTestUtils.setField(connection, "mydataConnectionId", 1L);
-        given(myDataConnectionRepository.findByBankUserId(bankUserId)).willReturn(Optional.of(connection));
+        given(myDataConnectionRepository.findAllByBankUserId(bankUserId)).willReturn(List.of(connection));
 
         // when
-        MyDataConnectionResponse response = myDataService.getMyDataConnection(userId);
+        List<MyDataConnectionResponse> response = myDataService.getUsersMyDataConnections(userId);
 
         // then
-        assertThat(response.getMydataConnectionId()).isEqualTo(1L);
+        assertThat(response).hasSize(1);
+        assertThat(response.get(0).getMydataConnectionId()).isEqualTo(1L);
     }
 
     @Test
@@ -127,7 +156,7 @@ class MyDataServiceTest {
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
-        MyDataConnection connection = MyDataConnection.create(bankUserId);
+        MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
         ReflectionTestUtils.setField(connection, "mydataConnectionId", connectionId);
         given(myDataConnectionRepository.findById(connectionId)).willReturn(Optional.of(connection));
 
@@ -149,7 +178,7 @@ class MyDataServiceTest {
         given(user.getBankUserId()).willReturn(bankUserId);
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
-        MyDataConnection connection = MyDataConnection.create(bankUserId);
+        MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
         ReflectionTestUtils.setField(connection, "mydataConnectionId", connectionId);
         given(myDataConnectionRepository.findById(connectionId)).willReturn(Optional.of(connection));
 

@@ -10,4 +10,5 @@ public interface AccountRepository {
     Optional<Account> findById(Long accountId);
     Optional<Account> findByFinAccountId(Long finAccountId);
     List<Account> findAllByBankUserId(Long bankUserId);
+    boolean existsByBankUserIdAndAccountNo(Long bankUserId, String accountNo);
 }

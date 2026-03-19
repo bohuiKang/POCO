@@ -21,8 +21,8 @@ public class OnboardingService {
         boolean certificateIssued = user.getOnboardingStatus() != OnboardingStatus.PENDING;
         boolean mydataConnected = user.getOnboardingStatus() == OnboardingStatus.MYDATA_CONNECTED 
                 || user.getOnboardingStatus() == OnboardingStatus.COMPLETED;
-        boolean initialBudgetConfigured = user.getOnboardingStatus() == OnboardingStatus.COMPLETED;
+        boolean budgetInitialized = user.getOnboardingStatus() == OnboardingStatus.COMPLETED;
 
-        return OnboardingStatusResponse.of(user, certificateIssued, mydataConnected, initialBudgetConfigured);
+        return OnboardingStatusResponse.of(user, certificateIssued, mydataConnected, budgetInitialized);
     }
 }

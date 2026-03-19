@@ -42,7 +42,7 @@ class ConsentControllerTest {
         var result = consentController.getConsentTypes();
 
         // then
-        assertThat(result.getData()).hasSize(1);
+        assertThat(result.getItems()).hasSize(1);
     }
 
     @Test
@@ -56,7 +56,7 @@ class ConsentControllerTest {
         var result = consentController.getUserConsents(userId, userId);
 
         // then
-        assertThat(result.getData()).isEmpty();
+        assertThat(result.getItems()).isEmpty();
         verify(consentService).getUserConsents(userId);
     }
 

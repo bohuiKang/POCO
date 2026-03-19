@@ -41,7 +41,7 @@ class OnboardingServiceTest {
         assertThat(result.getOnboardingStatus()).isEqualTo(OnboardingStatus.PENDING);
         assertThat(result.isCertificateIssued()).isFalse();
         assertThat(result.isMydataConnected()).isFalse();
-        assertThat(result.isInitialBudgetConfigured()).isFalse();
+        assertThat(result.isBudgetInitialized()).isFalse();
     }
 
     @Test

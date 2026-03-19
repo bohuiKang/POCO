@@ -58,6 +58,10 @@ public class Account {
     @Column(length = 30)
     private String status;
 
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean isMain = false;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -68,5 +72,9 @@ public class Account {
 
     public void updateBalance(BigDecimal balance) {
         this.accountBalance = balance;
+    }
+
+    public void updateMain(boolean isMain) {
+        this.isMain = isMain;
     }
 }

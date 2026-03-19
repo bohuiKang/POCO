@@ -8,34 +8,36 @@ import java.util.List;
 @Getter
 @Builder
 public class DashboardResponse {
-    private PrimaryAccountInfo primaryAccount;
-    private List<BudgetChipInfo> budgetChips;
-    private String currentRiskLevel;
-    private List<NotificationInfo> latestNotifications;
+    private Long currentMonthSpentAmount;
+    private Long currentMonthBudgetAmount;
+    private Long remainingAmount;
+    private String overspendingRiskLevel;
+    private String onboardingStatus; // 추가: 프론트엔드 라우팅 대응용
+    private MainAccountInfo mainAccount; // 추가: 상단 큰 카드용
+    private List<BudgetChipInfo> budgetChips; // 추가: 중간 4개 칩용
+    private List<RecentTransactionInfo> recentTransactions;
 
     @Getter
     @Builder
-    public static class PrimaryAccountInfo {
-        private Long accountId;
-        private String accountName;
+    public static class MainAccountInfo {
+        private String bankName;
         private Long balance;
     }
 
     @Getter
     @Builder
     public static class BudgetChipInfo {
-        private Long mainCategoryId;
         private String categoryName;
-        private Long targetAmount;
         private Long spentAmount;
-        private Long remainingAmount;
+        private Long budgetAmount;
+        private String color; // 예: "#FF5733"
     }
 
     @Getter
     @Builder
-    public static class NotificationInfo {
-        private Long notificationId;
-        private String title;
-        private boolean isRead;
+    public static class RecentTransactionInfo {
+        private Long transactionId;
+        private String merchantName;
+        private Long transactionAmount;
     }
 }

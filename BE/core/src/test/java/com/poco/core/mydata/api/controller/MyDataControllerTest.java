@@ -18,7 +18,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -33,72 +32,72 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false) // Security Filter 무시
 class MyDataControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    @MockitoBean
-    private MyDataService myDataService;
+        @MockitoBean
+        private MyDataService myDataService;
 
-    @MockitoBean
-    private LoginUserArgumentResolver loginUserArgumentResolver;
+        @MockitoBean
+        private LoginUserArgumentResolver loginUserArgumentResolver;
 
-    @MockitoBean
-    private JwtTokenProvider jwtTokenProvider;
+        @MockitoBean
+        private JwtTokenProvider jwtTokenProvider;
 
-    @BeforeEach
-    void setUp() throws Exception {
-        // LoginUserArgumentResolver가 항상 userId 1L을 반환하도록 설정
-        given(loginUserArgumentResolver.supportsParameter(any())).willReturn(true);
-        given(loginUserArgumentResolver.resolveArgument(any(), any(), any(), any())).willReturn(1L);
-    }
+        @BeforeEach
+        void setUp() throws Exception {
+                // LoginUserArgumentResolver가 항상 userId 1L을 반환하도록 설정
+                given(loginUserArgumentResolver.supportsParameter(any())).willReturn(true);
+                given(loginUserArgumentResolver.resolveArgument(any(), any(), any(), any())).willReturn(1L);
+        }
 
-    @Test
-    @DisplayName("금융사 목록 조회 API 테스트")
-    void getFinancialInstitutions() throws Exception {
-        // given
-        List<FinancialInstitutionResponse> institutions = List.of(
-                FinancialInstitutionResponse.builder().institutionCode("001").institutionName("한국은행").build()
-        );
-        given(myDataService.getFinancialInstitutions()).willReturn(institutions);
+        @Test
+        @DisplayName("금융사 목록 조회 API 테스트")
+        void getFinancialInstitutions() throws Exception {
+                // given
+                List<FinancialInstitutionResponse> institutions = List.of(
+                                FinancialInstitutionResponse.builder().institutionId("001").institutionName("한국은행")
+                                                .build());
+                given(myDataService.getFinancialInstitutions(null)).willReturn(institutions);
 
-        // when & then
-        mockMvc.perform(get("/api/v1/financial-institutions"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].institutionName").value("한국은행"));
-    }
+                // when & then
+                mockMvc.perform(get("/api/v1/financial-institutions"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.data[0].institutionName").value("한국은행"));
+        }
 
-    @Test
-    @DisplayName("마이데이터 연동 API 테스트")
-    void connectMyData() throws Exception {
-        // given
-        MyDataConnectionResponse response = MyDataConnectionResponse.builder()
-                .mydataConnectionId(1L)
-                .connectionStatus(MyDataConnectionStatus.CONNECTED.name())
-                .connectedAt(LocalDateTime.now())
-                .build();
-        given(myDataService.connectMyData(anyLong(), any(ConnectMyDataRequest.class))).willReturn(response);
+        @Test
+        @DisplayName("마이데이터 연동 API 테스트")
+        void connectMyData() throws Exception {
+                // given
+                MyDataConnectionResponse response = MyDataConnectionResponse.builder()
+                                .mydataConnectionId(1L)
+                                .connectionStatus(MyDataConnectionStatus.CONNECTED.name())
+                                .connectedAt(LocalDateTime.now())
+                                .build();
+                given(myDataService.connectMyData(anyLong(), any(ConnectMyDataRequest.class))).willReturn(response);
 
-        // when & then
-        mockMvc.perform(post("/api/v1/mydata-connections")
-                        .content("{\"institutionCodes\": [\"001\"]}")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.mydataConnectionId").value(1));
-    }
+                // when & then
+                mockMvc.perform(post("/api/v1/mydata-connections")
+                                .content("{\"institutionCodes\": [\"001\"]}")
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.data.mydataConnectionId").value(1));
+        }
 
-    @Test
-    @DisplayName("마이데이터 연동 식별자로 조회 API 테스트")
-    void getMyDataConnectionById() throws Exception {
-        // given
-        MyDataConnectionResponse response = MyDataConnectionResponse.builder()
-                .mydataConnectionId(1L)
-                .connectionStatus(MyDataConnectionStatus.CONNECTED.name())
-                .build();
-        given(myDataService.getMyDataConnectionById(anyLong(), anyLong())).willReturn(response);
+        @Test
+        @DisplayName("마이데이터 연동 식별자로 조회 API 테스트")
+        void getMyDataConnectionById() throws Exception {
+                // given
+                MyDataConnectionResponse response = MyDataConnectionResponse.builder()
+                                .mydataConnectionId(1L)
+                                .connectionStatus(MyDataConnectionStatus.CONNECTED.name())
+                                .build();
+                given(myDataService.getMyDataConnectionById(anyLong(), anyLong())).willReturn(response);
 
-        // when & then
-        mockMvc.perform(get("/api/v1/mydata-connections/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.mydataConnectionId").value(1));
-    }
+                // when & then
+                mockMvc.perform(get("/api/v1/mydata-connections/1"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.data.mydataConnectionId").value(1));
+        }
 }

@@ -12,15 +12,15 @@ public class OnboardingStatusResponse {
     private OnboardingStatus onboardingStatus;
     private boolean certificateIssued;
     private boolean mydataConnected;
-    private boolean initialBudgetConfigured;
+    private boolean budgetInitialized;
 
-    public static OnboardingStatusResponse of(UserSummaryResponse user, boolean certificateIssued, boolean mydataConnected, boolean initialBudgetConfigured) {
+    public static OnboardingStatusResponse of(UserSummaryResponse user, boolean certificateIssued, boolean mydataConnected, boolean budgetInitialized) {
         return OnboardingStatusResponse.builder()
                 .userId(user.getUserId())
                 .onboardingStatus(user.getOnboardingStatus())
                 .certificateIssued(certificateIssued)
                 .mydataConnected(mydataConnected)
-                .initialBudgetConfigured(initialBudgetConfigured)
+                .budgetInitialized(budgetInitialized)
                 .build();
     }
 }

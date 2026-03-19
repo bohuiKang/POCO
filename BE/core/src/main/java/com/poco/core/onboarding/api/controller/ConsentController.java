@@ -1,6 +1,7 @@
 package com.poco.core.onboarding.api.controller;
 
 import com.poco.core.global.response.BaseResponse;
+import com.poco.core.global.response.PaginationResponse;
 import com.poco.core.global.security.LoginUser;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
@@ -22,12 +23,19 @@ public class ConsentController {
     private final ConsentService consentService;
 
     @GetMapping("/consent-types")
-    public BaseResponse<List<ConsentTypeResponse>> getConsentTypes() {
-        return BaseResponse.ok(consentService.getConsentTypes());
+    public PaginationResponse<ConsentTypeResponse> getConsentTypes() {
+        List<ConsentTypeResponse> items = consentService.getConsentTypes();
+        return PaginationResponse.<ConsentTypeResponse>builder()
+                .items(items)
+                .page(0)
+                .size(items.size())
+                .totalElements(items.size())
+                .totalPages(1)
+                .build();
     }
 
     @GetMapping("/users/{userId}/consents")
-    public BaseResponse<List<UserConsentResponse>> getUserConsents(
+    public PaginationResponse<UserConsentResponse> getUserConsents(
             @PathVariable Long userId,
             @LoginUser Long loginUserId) {
         
@@ -35,7 +43,15 @@ public class ConsentController {
         if (!userId.equals(loginUserId)) {
             throw new CustomException(ErrorCode.FORBIDDEN);
         }
-        return BaseResponse.ok(consentService.getUserConsents(userId));
+        
+        List<UserConsentResponse> items = consentService.getUserConsents(userId);
+        return PaginationResponse.<UserConsentResponse>builder()
+                .items(items)
+                .page(0)
+                .size(items.size())
+                .totalElements(items.size())
+                .totalPages(1)
+                .build();
     }
 
     @PutMapping("/users/{userId}/consents/{consentType}")

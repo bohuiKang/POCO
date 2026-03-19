@@ -28,6 +28,12 @@ class CertificateServiceTest {
     private CertificateService certificateService;
 
     @Mock
+    private com.poco.core.auth.domain.repository.BankAccountVerificationRepository bankAccountVerificationRepository;
+    @Mock
+    private com.poco.core.auth.domain.repository.UserRepository userRepository;
+    @Mock
+    private com.poco.core.global.security.JwtTokenProvider jwtTokenProvider;
+    @Mock
     private CertificateRepository certificateRepository;
 
     @Mock
@@ -38,8 +44,13 @@ class CertificateServiceTest {
     void issueCertificate_success() {
         // given
         IssueCertificateRequest request = new IssueCertificateRequest();
-        setField(request, "certificatePin", "123456");
-        setField(request, "certificatePinConfirmation", "123456");
+        setField(request, "pin", "123456");
+        setField(request, "pinConfirm", "123456");
+        setField(request, "bankAccountVerificationId", 1L);
+
+        given(bankAccountVerificationRepository.existsByIdAndVerificationStatus(
+                eq(1L), eq(com.poco.core.auth.domain.model.BankAccountVerification.VerificationStatus.COMPLETED)
+        )).willReturn(true);
 
         given(certificateRepository.existsByUserIdAndCertificateStatus(
                 eq(1L), eq(Certificate.CertificateStatus.ISSUED)
@@ -53,6 +64,9 @@ class CertificateServiceTest {
                 .certificateStatus(Certificate.CertificateStatus.ISSUED)
                 .build();
         given(certificateRepository.save(any(Certificate.class))).willReturn(saved);
+        given(userRepository.findById(1L)).willReturn(java.util.Optional.empty()); // OnboardingStatus update is just a findAndProcess
+        given(jwtTokenProvider.createAccessToken(1L, true)).willReturn("real-access-token");
+        given(jwtTokenProvider.createRefreshToken(1L)).willReturn("real-refresh-token");
 
         // when
         CertificateResponse response = certificateService.issueCertificate(1L, request);
@@ -66,8 +80,8 @@ class CertificateServiceTest {
     void issueCertificate_pinMismatch_throwsException() {
         // given
         IssueCertificateRequest request = new IssueCertificateRequest();
-        setField(request, "certificatePin", "123456");
-        setField(request, "certificatePinConfirmation", "654321");
+        setField(request, "pin", "123456");
+        setField(request, "pinConfirm", "654321");
 
         // when & then
         assertThatThrownBy(() -> certificateService.issueCertificate(1L, request))
@@ -80,8 +94,13 @@ class CertificateServiceTest {
     void issueCertificate_alreadyExists_throwsException() {
         // given
         IssueCertificateRequest request = new IssueCertificateRequest();
-        setField(request, "certificatePin", "123456");
-        setField(request, "certificatePinConfirmation", "123456");
+        setField(request, "pin", "123456");
+        setField(request, "pinConfirm", "123456");
+        setField(request, "bankAccountVerificationId", 1L);
+
+        given(bankAccountVerificationRepository.existsByIdAndVerificationStatus(
+                eq(1L), eq(com.poco.core.auth.domain.model.BankAccountVerification.VerificationStatus.COMPLETED)
+        )).willReturn(true);
 
         given(certificateRepository.existsByUserIdAndCertificateStatus(
                 eq(1L), eq(Certificate.CertificateStatus.ISSUED)

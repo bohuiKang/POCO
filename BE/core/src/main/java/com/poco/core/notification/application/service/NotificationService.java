@@ -1,10 +1,12 @@
 package com.poco.core.notification.application.service;
 
-import com.poco.core.global.exception.BaseException;
+import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.notification.domain.model.Notification;
 import com.poco.core.notification.domain.repository.NotificationRepository;
+import com.poco.core.global.response.PaginationResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,8 +19,11 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
 
-    public List<Notification> getNotifications(Long userId) {
-        return notificationRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+    public PaginationResponse<Notification> getNotifications(Long userId, Boolean read, Pageable pageable) {
+        if (read != null) {
+            return PaginationResponse.from(notificationRepository.findAllByUserIdAndIsReadOrderByCreatedAtDesc(userId, read, pageable));
+        }
+        return PaginationResponse.from(notificationRepository.findAllByUserIdOrderByCreatedAtDesc(userId, pageable));
     }
 
     public List<Notification> getRecentNotifications(Long userId) {
@@ -28,7 +33,7 @@ public class NotificationService {
     @Transactional
     public void markAsRead(Long notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
-                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND));
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
         notification.markAsRead();
     }
 }
