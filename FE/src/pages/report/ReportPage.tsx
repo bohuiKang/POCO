@@ -1,167 +1,87 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { PATHS } from "@/router/paths";
-
-// Components
-import ReportSummaryStep from "./components/ReportSummaryStep";
-import ReportDetailStep from "./components/ReportDetailStep";
-import NextBudgetSuggestionStep from "./components/NextBudgetSuggestionStep";
-import BudgetAdjustmentReasonStep from "./components/BudgetAdjustmentReasonStep";
-import AdjustedBudgetStep from "./components/AdjustedBudgetStep";
-
-// Services & Types
-import { 
-  fetchReportSummary, 
-  fetchReportDetail, 
-  fetchNextBudgetSuggestions, 
-  fetchBudgetAdjustmentReasons, 
-  fetchAdjustedBudget,
-  type CategoryExpense,
-  type ReportCategoryExpenseDetail,
-  type ReportInsight,
-  type BudgetSuggestion,
-  type BudgetAdjustmentReason,
-  type AdjustedBudget
-} from "@/services/reportService";
-
-export type ReportStep =
-  | "summary"
-  | "detail"
-  | "next-budget-suggestion"
-  | "budget-adjustment-reason"
-  | "adjusted-budget";
+import MonthlySummaryHeader from "./components/MonthlySummaryHeader";
+import SavingTipCard from "./components/SavingTipCard";
+import LastMonthCategoryDonut from "./components/LastMonthCategoryDonut";
+import TopCategoryList from "./components/TopCategoryList";
+import CategoryTrendHistogram from "./components/CategoryTrendHistogram";
+import type { TrendData } from "./components/CategoryTrendHistogram";
 
 export default function ReportPage() {
-  const navigate = useNavigate();
-
-  // 흐름 제어 State
-  const [step, setStep] = useState<ReportStep>("summary");
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
-  // --- Step 1 Data ---
-  const [period, setPeriod] = useState<"weekly" | "monthly">("weekly");
-  const [summaryCategories, setSummaryCategories] = useState<CategoryExpense[]>([]);
-  const [summaryTotal, setSummaryTotal] = useState(0);
+  // Mocked state for MVP presentation since old multi-layered fetches were stripped
+  const [month, setMonth] = useState(3);
+  const [totalSpent, setTotalSpent] = useState(0);
+  const [insightText, setInsightText] = useState("");
+  const [categories, setCategories] = useState<any[]>([]);
+  const [trendData, setTrendData] = useState<TrendData[]>([]);
 
-  // --- Step 2 Data ---
-  const [detailTotalPercentage, setDetailTotalPercentage] = useState(0);
-  const [detailCategories, setDetailCategories] = useState<ReportCategoryExpenseDetail[]>([]);
-  const [insights, setInsights] = useState<ReportInsight[]>([]);
-
-  // --- Step 3 Data ---
-  const [suggestions, setSuggestions] = useState<BudgetSuggestion[]>([]);
-
-  // --- Step 4 Data ---
-  const [reasons, setReasons] = useState<BudgetAdjustmentReason[]>([]);
-
-  // --- Step 5 Data ---
-  const [adjustedBudgets, setAdjustedBudgets] = useState<AdjustedBudget[]>([]);
-
-  // --- Data Fetching Effect (Step 구분에 따라 필요한 Data만 Fetch) ---
   useEffect(() => {
-    setIsLoading(true);
-
-    if (step === "summary") {
-      fetchReportSummary(period).then(({ categories, totalAmount }) => {
-        setSummaryCategories(categories);
-        setSummaryTotal(totalAmount);
-        setIsLoading(false);
-      });
-    } else if (step === "detail" && detailCategories.length === 0) {
-      // 이미 fetch 했었다면 스킵해도 되나, 예시로 step 진입 시 fetch
-      fetchReportDetail().then(({ totalPercentage, categories, insights }) => {
-        setDetailTotalPercentage(totalPercentage);
-        setDetailCategories(categories);
-        setInsights(insights);
-        setIsLoading(false);
-      });
-    } else if (step === "next-budget-suggestion" && suggestions.length === 0) {
-      fetchNextBudgetSuggestions().then(data => {
-        setSuggestions(data);
-        setIsLoading(false);
-      });
-    } else if (step === "budget-adjustment-reason" && reasons.length === 0) {
-      fetchBudgetAdjustmentReasons().then(data => {
-        setReasons(data);
-        setIsLoading(false);
-      });
-    } else if (step === "adjusted-budget" && adjustedBudgets.length === 0) {
-      fetchAdjustedBudget().then(data => {
-        setAdjustedBudgets(data);
-        setIsLoading(false);
-      });
-    } else {
+    // Simulating API fetch for the single monthly view
+    setTimeout(() => {
+      setMonth(3);
+      setTotalSpent(2450000);
+      setInsightText("점심 외식 비중이 늘고 있어요. 일주일에 두 번은 도시락을 권장합니다!");
+      
+      const mockCategories = [
+        { id: "food", name: "식비", amount: 950000, percentage: 38, color: "bg-primary" },
+        { id: "living", name: "생활비", amount: 650000, percentage: 26, color: "bg-cyan-500" },
+        { id: "fun", name: "여가", amount: 450000, percentage: 18, color: "bg-yellow-500" },
+        { id: "etc", name: "기타", amount: 400000, percentage: 18, color: "bg-muted-foreground" },
+      ];
+      setCategories(mockCategories);
+      
+      // Auto-select the top category for the histogram
+      setSelectedCategoryId(mockCategories[0].id);
       setIsLoading(false);
-    }
-  }, [step, period, detailCategories.length, suggestions.length, reasons.length, adjustedBudgets.length]);
+    }, 600);
+  }, []);
 
-  const handleNext = (nextStep: ReportStep | "FINISH") => {
-    if (nextStep === "FINISH") {
-      navigate(PATHS.HOME);
-    } else {
-      setStep(nextStep);
+  useEffect(() => {
+    if (selectedCategoryId) {
+      // Simulate fetching trend data for the selected category
+      const targetCat = categories.find(c => c.id === selectedCategoryId);
+      if (targetCat) {
+        setTrendData([
+          { monthLabel: "1월", amount: targetCat.amount * 0.7 },
+          { monthLabel: "2월", amount: targetCat.amount * 0.8 },
+          { monthLabel: "3월", amount: targetCat.amount }
+        ]);
+      }
     }
-  };
+  }, [selectedCategoryId, categories]);
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-primary bg-background">
-        <p className="font-semibold animate-pulse text-lg">데이터를 분석 중입니다...</p>
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <p className="font-semibold animate-pulse text-lg text-primary">데이터를 분석 중입니다...</p>
       </div>
     );
   }
 
-  const renderStep = () => {
-    switch (step) {
-      case "summary":
-        return (
-          <ReportSummaryStep 
-            period={period}
-            onPeriodChange={setPeriod}
-            categories={summaryCategories}
-            totalAmount={summaryTotal}
-            onNavigateDetail={() => handleNext("detail")}
-          />
-        );
-      case "detail":
-        return (
-          <ReportDetailStep
-            totalPercentage={detailTotalPercentage}
-            categories={detailCategories}
-            insights={insights}
-            onNavigateRecommend={() => navigate(PATHS.CARD_RECOMMENDATION)} // 카드 추천 흐름 분기
-            onNavigateNextBudget={() => handleNext("next-budget-suggestion")}
-          />
-        );
-      case "next-budget-suggestion":
-        return (
-          <NextBudgetSuggestionStep
-            suggestions={suggestions}
-            onNavigateReason={() => handleNext("budget-adjustment-reason")}
-          />
-        );
-      case "budget-adjustment-reason":
-        return (
-          <BudgetAdjustmentReasonStep
-            reasons={reasons}
-            onNavigateAdjusted={() => handleNext("adjusted-budget")}
-          />
-        );
-      case "adjusted-budget":
-        return (
-          <AdjustedBudgetStep
-            budgets={adjustedBudgets}
-            onNavigateHome={() => handleNext("FINISH")}
-          />
-        );
-      default:
-        return null;
-    }
-  };
+  const selectedCategoryName = categories.find(c => c.id === selectedCategoryId)?.name || "";
 
   return (
-    <div className="flex min-h-screen flex-col bg-background max-w-screen-sm mx-auto overflow-y-auto">
-      {renderStep()}
+    <div className="flex min-h-screen flex-col bg-background max-w-screen-sm mx-auto overflow-y-auto pb-20">
+      <MonthlySummaryHeader month={month} totalSpent={totalSpent} />
+      
+      <SavingTipCard insightText={insightText} />
+      
+      <LastMonthCategoryDonut categories={categories} />
+      
+      <TopCategoryList 
+        categories={categories} 
+        selectedCategoryId={selectedCategoryId}
+        onSelectCategory={setSelectedCategoryId}
+      />
+      
+      {selectedCategoryId && (
+        <CategoryTrendHistogram 
+          categoryName={selectedCategoryName} 
+          trendData={trendData} 
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Edit3 } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
 import SectionTitle from "@/components/common/SectionTitle";
-import type { BudgetCategory } from "./BudgetRecommendationCard";
+import type { BudgetCategory } from "@/services/budgetService";
 
 interface BudgetEditFormProps {
   categories: BudgetCategory[];

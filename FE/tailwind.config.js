@@ -51,6 +51,13 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      boxShadow: {
+        vitality: "0 4px 20px rgba(42, 59, 76, 0.08)",
+        "vitality-hover": "0 8px 25px rgba(42, 59, 76, 0.12)",
+      },
+      backgroundImage: {
+        "vitality-gradient": "linear-gradient(135deg, hsl(223 75% 64%) 0%, hsl(223 75% 75%) 100%)",
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

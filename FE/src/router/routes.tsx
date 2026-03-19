@@ -1,23 +1,35 @@
 import type { RouteObject } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { PATHS } from "./paths";
 import DefaultLayout from "@/components/layouts/DefaultLayout";
+import AuthGuard from "@/components/common/AuthGuard";
+
 import HomePage from "@/pages/home/HomePage";
 import InvestPage from "@/pages/invest/InvestPage";
-import AssetDashboardPage from "@/pages/asset/AssetDashboardPage";
 import MyPage from "@/pages/my/MyPage";
-import LoginPage from "@/pages/auth/LoginPage";
-import NotFoundPage from "@/pages/misc/NotFoundPage";
+import LinkedAccountsPage from "@/pages/my/LinkedAccountsPage";
+import SalaryInfoPage from "@/pages/my/SalaryInfoPage";
+import BudgetRatioSettingPage from "@/pages/my/BudgetRatioSettingPage";
+import PrimaryAccountBasePage from "@/pages/my/PrimaryAccountBasePage";
+import MyCategoryManagePage from "@/pages/my/MyCategoryManagePage";
 import OnboardingPage from "@/pages/onboarding/OnboardingPage";
-import BudgetSetupPage from "@/pages/budget/BudgetSetupPage";
 import TransactionPage from "@/pages/transaction/TransactionPage";
 import ReportPage from "@/pages/report/ReportPage";
-
-import CardRecommendationPage from "@/pages/card/CardRecommendationPage";
+import NotFoundPage from "@/pages/misc/NotFoundPage";
 
 export const routes: RouteObject[] = [
   {
-    element: <DefaultLayout />,
+    path: PATHS.ROOT,
+    element: (
+      <AuthGuard>
+        <DefaultLayout />
+      </AuthGuard>
+    ),
     children: [
+      {
+        index: true,
+        element: <Navigate to={PATHS.HOME} replace />,
+      },
       {
         path: PATHS.HOME,
         element: <HomePage />,
@@ -31,34 +43,38 @@ export const routes: RouteObject[] = [
         element: <InvestPage />,
       },
       {
-        path: PATHS.ASSET,
-        element: <AssetDashboardPage />,
-      },
-      {
         path: PATHS.MY,
         element: <MyPage />,
+      },
+      {
+        path: PATHS.MY_ACCOUNTS,
+        element: <LinkedAccountsPage />,
+      },
+      {
+        path: PATHS.MY_SALARY,
+        element: <SalaryInfoPage />,
+      },
+      {
+        path: PATHS.MY_BUDGET_RATIO,
+        element: <BudgetRatioSettingPage />,
+      },
+      {
+        path: PATHS.MY_PRIMARY_ACCOUNT,
+        element: <PrimaryAccountBasePage />,
+      },
+      {
+        path: PATHS.MY_CATEGORIES,
+        element: <MyCategoryManagePage />,
+      },
+      {
+        path: PATHS.TRANSACTION,
+        element: <TransactionPage />,
       },
     ],
   },
   {
-    path: PATHS.LOGIN,
-    element: <LoginPage />,
-  },
-  {
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
-  },
-  {
-    path: PATHS.BUDGET_SETUP,
-    element: <BudgetSetupPage />,
-  },
-  {
-    path: `${PATHS.TRANSACTION}/:id`,
-    element: <TransactionPage />,
-  },
-  {
-    path: PATHS.CARD_RECOMMENDATION,
-    element: <CardRecommendationPage />,
   },
   {
     path: "*",

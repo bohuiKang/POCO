@@ -1,7 +1,8 @@
 import { ChevronRight } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
 import SectionTitle from "@/components/common/SectionTitle";
-import type { TransactionType } from "./TransactionList";
+import type { TransactionType } from "@/services/transactionService";
+import { useTransactionStore } from "@/store/useTransactionStore";
 
 interface TransactionCategorySelectorProps {
   transactions: TransactionType[];
@@ -19,24 +20,34 @@ export default function TransactionCategorySelector({ transactions, onComplete }
       />
 
       <div className="space-y-3 mb-auto">
-        {outTransactions.map((tx, i) => (
+        {outTransactions.map((tx) => (
           <div 
-            key={i} 
+            key={tx.id} 
             className={`flex items-center justify-between p-4 rounded-2xl transition-colors cursor-pointer hover:opacity-90 active:scale-[0.99] ${
-              !tx.confirmed ? 'bg-yellow-500/10 border border-yellow-500/30' : 'bg-card border border-border'
+              !tx.confirmed ? 'bg-yellow-50 border border-yellow-200 shadow-sm' : 'bg-card border border-border'
             }`}
+            onClick={() => {
+              if (!tx.confirmed) {
+                // 임시로 식비로 분류 (이후 1차 MVP용 Action Sheet 등 팝업 도입 필요시 수정)
+                // 지금은 터치 시 즉각 식비로 확정된다고 가정하거나 window.prompt 활용
+                const cat = window.prompt(`${tx.name}의 지출 카테고리를 입력하세요 (예: 식비, 생활비, 여가)`);
+                if (cat) {
+                  useTransactionStore.getState().confirmTransaction(tx.id, cat);
+                }
+              }
+            }}
           >
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <p className="font-medium text-foreground leading-none">{tx.name}</p>
-                {!tx.confirmed && <span className="text-[10px] font-bold text-yellow-600 bg-yellow-500/20 px-1.5 py-0.5 rounded-md">확인 필요</span>}
+                {!tx.confirmed && <span className="text-[10px] font-bold text-yellow-600 bg-yellow-100 px-2 py-0.5 rounded-md">확인 필요</span>}
               </div>
-              <p className="text-sm text-muted-foreground mt-1.5">{tx.amount.toLocaleString()}원</p>
+              <p className="text-sm text-muted-foreground mt-1.5">{Math.abs(tx.amount).toLocaleString()}원</p>
             </div>
             
-            <button className="flex items-center gap-1 px-3 py-1.5 bg-secondary hover:bg-secondary/80 rounded-full transition-colors">
-              <span className="text-sm font-medium text-foreground">{tx.category}</span>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            <button className={`flex items-center gap-1 px-3 py-1.5 rounded-full transition-colors ${tx.confirmed ? 'bg-secondary' : 'bg-yellow-500 text-white'}`}>
+              <span className={`text-sm font-medium ${tx.confirmed ? 'text-foreground' : 'text-white'}`}>{tx.category}</span>
+              <ChevronRight className={`w-4 h-4 ${tx.confirmed ? 'text-muted-foreground' : 'text-yellow-100'}`} />
             </button>
           </div>
         ))}

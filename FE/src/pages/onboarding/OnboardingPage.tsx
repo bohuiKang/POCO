@@ -1,45 +1,65 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import { useAccountStore } from "@/store/useAccountStore";
+import { useAuthStore } from "@/store/useAuthStore";
 
-// Step Components
+// Onboarding Step Components
 import WelcomeStep from "./components/WelcomeStep";
 import ProfileStep from "./components/ProfileStep";
 import PinPad from "@/components/poco/auth/PinPad";
 import TermsAgreementStep from "./components/TermsAgreementStep";
+import OneWonAuthStep from "./components/OneWonAuthStep";
 import AccountSelectionStep from "./components/AccountSelectionStep";
-import AuthMethodStep from "./components/AuthMethodStep";
-import AuthConfirmStep from "./components/AuthConfirmStep";
 import LoadingStep from "./components/LoadingStep";
-import AdditionalInfoStep from "./components/AdditionalInfoStep";
 import AccountAuthStep from "./components/AccountAuthStep";
-import CompleteStep from "./components/CompleteStep";
 
-type OnboardingStep =
+// Budget Step Components
+import SalaryInputForm from "@/components/poco/budget/SalaryInputForm";
+import BudgetRecommendationCard from "@/components/poco/budget/BudgetRecommendationCard";
+import BudgetInlineEditor from "@/components/poco/budget/BudgetInlineEditor";
+import BudgetComparisonChart from "@/components/poco/budget/BudgetComparisonChart";
+
+export type OnboardingStep =
   | "welcome"
   | "profile-input"
   | "pin-setup"
   | "terms-agreement"
+  | "one-won-auth"
   | "account-selection"
-  | "auth-method"
-  | "auth-confirm"
-  | "loading"
-  | "additional-info"
   | "account-auth"
-  | "complete";
+  | "loading"
+  | "budget-input"
+  | "budget-recommendation"
+  | "budget-edit"
+  | "peer-comparison";
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const setGlobalProfile = useOnboardingStore((state) => state.setProfile);
   const globalProfile = useOnboardingStore((state) => state.profile);
+
+  const setGlobalSalary = useBudgetStore((state) => state.setSalary);
+  const globalSalary = useBudgetStore((state) => state.salary);
+  const globalExpectedExpense = useBudgetStore((state) => state.expectedExpense);
+
+  const { budgets, fetchBudgets, isBudgetLoading, updateBudgets } = useAccountStore();
+  const setToken = useAuthStore((state) => state.setToken);
   
   const [step, setStep] = useState<OnboardingStep>("welcome");
 
-  // 페이지 전역 흐름 관리 핸들러
+  useEffect(() => {
+    if (step === "budget-recommendation") {
+      fetchBudgets();
+    }
+  }, [step, fetchBudgets]);
+
   const handleNext = (nextStep: OnboardingStep | "FINISH") => {
     if (nextStep === "FINISH") {
-      navigate(PATHS.BUDGET_SETUP);
+      setToken("mock-jwt-token");
+      navigate(PATHS.HOME, { replace: true });
     } else {
       setStep(nextStep);
     }
@@ -54,7 +74,6 @@ export default function OnboardingPage() {
           <ProfileStep 
             initialProfile={globalProfile}
             onNext={(profile) => {
-              // 프로필은 추후 마이페이지 등에서 쓸 수 있으므로 전역 스토어에 보관
               setGlobalProfile(profile);
               handleNext("pin-setup");
             }} 
@@ -63,28 +82,68 @@ export default function OnboardingPage() {
       case "pin-setup":
         return <PinPad onComplete={() => handleNext("terms-agreement")} />;
       case "terms-agreement":
-        return <TermsAgreementStep onNext={() => handleNext("account-selection")} />;
+        return <TermsAgreementStep onNext={() => handleNext("one-won-auth")} />;
+      case "one-won-auth":
+        return <OneWonAuthStep onNext={() => handleNext("account-selection")} />;
       case "account-selection":
-        return <AccountSelectionStep onNext={() => handleNext("auth-method")} />;
-      case "auth-method":
-        return <AuthMethodStep onNext={() => handleNext("auth-confirm")} />;
-      case "auth-confirm":
-        return <AuthConfirmStep onNext={() => handleNext("loading")} />;
-      case "loading":
-        return <LoadingStep onNext={() => handleNext("additional-info")} />;
-      case "additional-info":
-        return <AdditionalInfoStep onNext={() => handleNext("account-auth")} />;
+        return <AccountSelectionStep onNext={() => handleNext("account-auth")} />;
       case "account-auth":
-        return <AccountAuthStep onNext={() => handleNext("complete")} />;
-      case "complete":
-        return <CompleteStep onComplete={() => handleNext("FINISH")} />;
+        return <AccountAuthStep onNext={() => handleNext("loading")} />;
+      case "loading":
+        return <LoadingStep onNext={() => handleNext("budget-input")} />;
+      case "budget-input":
+        return (
+          <SalaryInputForm 
+            title="기초 정보를 확인해주세요"
+            subtitle="연동된 계좌를 분석해 자동으로 채워넣었어요!"
+            ctaText="이대로 분석하기"
+            initialSalary={globalSalary}
+            initialExpectedExpense={globalExpectedExpense}
+            fixedExpenses={[
+              { name: "월세", amount: 500000 },
+              { name: "통신비", amount: 80000 },
+              { name: "보험료", amount: 120000 }
+            ]}
+            onNext={({ salary }) => {
+              setGlobalSalary(Number(salary.replace(/,/g, '')));
+              handleNext("budget-recommendation");
+            }} 
+          />
+        );
+      case "budget-recommendation":
+        if (isBudgetLoading || budgets.length === 0) {
+          return <div className="flex min-h-[50vh] items-center justify-center text-primary">예산 정보를 불러오는 중...</div>;
+        }
+        return (
+          <BudgetRecommendationCard 
+            categories={budgets} 
+            onNext={() => handleNext("budget-edit")} 
+          />
+        );
+      case "budget-edit":
+        if (isBudgetLoading || budgets.length === 0) {
+          return <div className="flex min-h-[50vh] items-center justify-center text-primary">예산 정보를 불러오는 중...</div>;
+        }
+        return (
+          <BudgetInlineEditor
+            initialBudgets={budgets}
+            totalAmountText="분석된 총 한 달 예산"
+            ctaText="설정 완료"
+            onSaveAll={(finalBudgets) => {
+              updateBudgets(finalBudgets);
+              handleNext("peer-comparison");
+            }}
+          />
+        );
+      case "peer-comparison":
+        return <BudgetComparisonChart onComplete={() => handleNext("FINISH")} />;
       default:
         return null;
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background px-6 pb-6 max-w-screen-sm mx-auto">
+    <div className="flex min-h-[100dvh] flex-col bg-background max-w-screen-sm mx-auto overflow-hidden">
       {renderStep()}
     </div>
   );

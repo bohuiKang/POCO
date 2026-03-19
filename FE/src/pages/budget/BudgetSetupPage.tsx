@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { fetchRecommendedCategories } from "@/services/budgetService";
-import type { BudgetCategory } from "@/components/poco/budget/BudgetRecommendationCard";
+import type { BudgetCategory } from "@/services/budgetService";
 
 import SalaryInputForm from "@/components/poco/budget/SalaryInputForm";
 import BudgetRecommendationCard from "@/components/poco/budget/BudgetRecommendationCard";

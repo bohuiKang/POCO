@@ -13,7 +13,7 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t bg-background pb-safe">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/60 pb-safe">
       <div className="mx-auto flex h-16 max-w-screen-sm items-center justify-around px-4">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -23,8 +23,8 @@ export default function BottomNav() {
             <Link
               key={item.name}
               to={item.path}
-              className={`flex flex-col items-center justify-center space-y-1 w-16 ${
-                isActive ? "text-primary" : "text-muted-foreground"
+              className={`flex flex-col items-center justify-center space-y-1 w-16 transition-colors duration-200 ${
+                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Icon className="h-5 w-5" />

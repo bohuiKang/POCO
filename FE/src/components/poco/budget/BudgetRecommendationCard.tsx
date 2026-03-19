@@ -1,12 +1,7 @@
 import BottomCTA from "@/components/common/BottomCTA";
 import SectionTitle from "@/components/common/SectionTitle";
 
-export interface BudgetCategory {
-  name: string;
-  amount: number;
-  percentage: number;
-  color: string;
-}
+import type { BudgetCategory } from "@/services/budgetService";
 
 interface BudgetRecommendationCardProps {
   categories: BudgetCategory[];
