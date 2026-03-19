@@ -2,7 +2,6 @@ package com.poco.core.cardrecommendation.api.response;
 
 import lombok.Builder;
 import lombok.Getter;
-import java.util.List;
 
 @Getter
 @Builder

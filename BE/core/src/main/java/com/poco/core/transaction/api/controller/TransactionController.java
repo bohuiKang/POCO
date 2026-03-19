@@ -2,7 +2,6 @@ package com.poco.core.transaction.api.controller;
 
 import com.poco.core.global.response.BaseResponse;
 import com.poco.core.global.response.PaginationResponse;
-import com.poco.core.global.security.LoginUser;
 import com.poco.core.transaction.api.response.TransactionDetailResponse;
 import com.poco.core.transaction.api.response.TransactionResponse;
 import com.poco.core.transaction.application.service.TransactionService;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Tag(name = "Transaction", description = "금융 거래 내역 조회 API")
 @RestController

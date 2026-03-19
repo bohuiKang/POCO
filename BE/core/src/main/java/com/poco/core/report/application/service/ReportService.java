@@ -3,7 +3,6 @@ package com.poco.core.report.application.service;
 import com.poco.core.global.response.PaginationResponse;
 import com.poco.core.report.api.response.ReportItemResponse;
 import com.poco.core.report.domain.model.Report;
-import com.poco.core.report.domain.model.ReportItem;
 import com.poco.core.report.domain.repository.ReportItemRepository;
 import com.poco.core.report.domain.repository.ReportRepository;
 import com.poco.core.global.exception.CustomException;
@@ -12,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 

@@ -6,7 +6,6 @@ import com.poco.core.transaction.api.request.TransactionCategoryCorrectionReques
 import com.poco.core.transaction.api.response.TransactionCategoryCorrectionResponse;
 import com.poco.core.transaction.application.service.TransactionService;
 import com.poco.core.transaction.domain.model.TransactionCategoryCorrection;
-import com.poco.core.transaction.domain.repository.TransactionCategoryCorrectionRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
