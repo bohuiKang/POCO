@@ -6,6 +6,7 @@ import AuthGuard from "@/components/common/AuthGuard";
 
 import HomePage from "@/pages/home/HomePage";
 import InvestPage from "@/pages/invest/InvestPage";
+import StockDetailPage from "@/pages/invest/StockDetailPage";
 import MyPage from "@/pages/my/MyPage";
 import LinkedAccountsPage from "@/pages/my/LinkedAccountsPage";
 import SalaryInfoPage from "@/pages/my/SalaryInfoPage";
@@ -17,6 +18,7 @@ import TransactionPage from "@/pages/transaction/TransactionPage";
 import TransferPage from "@/pages/transaction/TransferPage";
 import ReportPage from "@/pages/report/ReportPage";
 import CardRecommendationPage from "@/pages/card/CardRecommendationPage";
+import SalaryFlowSurplusPage from "@/pages/salary-flow/SalaryFlowSurplusPage";
 import NotFoundPage from "@/pages/misc/NotFoundPage";
 
 export const routes: RouteObject[] = [
@@ -45,8 +47,16 @@ export const routes: RouteObject[] = [
         element: <CardRecommendationPage />,
       },
       {
+        path: PATHS.SALARY_FLOW_SURPLUS,
+        element: <SalaryFlowSurplusPage />,
+      },
+      {
         path: PATHS.INVEST,
         element: <InvestPage />,
+      },
+      {
+        path: PATHS.STOCK_DETAIL,
+        element: <StockDetailPage />,
       },
       {
         path: PATHS.MY,
@@ -80,14 +90,14 @@ export const routes: RouteObject[] = [
         path: PATHS.TRANSFER,
         element: <TransferPage />,
       },
+      {
+        path: "*",
+        element: <NotFoundPage />,
+      },
     ],
   },
   {
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
-  },
-  {
-    path: "*",
-    element: <NotFoundPage />,
   },
 ];
