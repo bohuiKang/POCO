@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import type { BudgetCategory } from "@/services/budgetService";
-import { useAccountStore } from "@/store/useAccountStore";
 
 interface CategoryAccountSectionProps {
   budgets: BudgetCategory[];
@@ -9,61 +8,66 @@ interface CategoryAccountSectionProps {
 
 export default function CategoryAccountSection({ budgets }: CategoryAccountSectionProps) {
   const navigate = useNavigate();
-  const { spentMap } = useAccountStore();
+
+  const getStatusInfo = (status: BudgetCategory['status']) => {
+    switch (status) {
+      case 'NORMAL':
+        return { hex: '#4caf50', label: 'NORMAL', text: 'text-white' };
+      case 'CAUTION':
+        return { hex: '#ffb74d', label: 'CAUTION', text: 'text-black' };
+      case 'DANGER':
+        return { hex: '#ef5350', label: 'DANGER', text: 'text-white' };
+      default:
+        return { hex: '#4caf50', label: 'NORMAL', text: 'text-white' };
+    }
+  };
 
   if (!budgets || budgets.length === 0) return null;
 
   return (
     <div>
-      <h2 className="text-lg font-bold tracking-tight text-foreground mb-4">내 예산</h2>
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        {budgets.map((chip, i) => {
-          const textColor = chip.color === 'bg-card' ? 'text-primary' : 'text-foreground';
-          
-          const totalAmount = chip.amount;
-          const spentAmount = spentMap[chip.name] || 0;
-          const remainingAmount = Math.max(totalAmount - spentAmount, 0);
-          const remainingRatio = totalAmount > 0 ? remainingAmount / totalAmount : 0;
-          
-          let trafficLightColor = "bg-primary";
-          if (remainingRatio >= 0.7) {
-            trafficLightColor = "bg-green-500";
-          } else if (remainingRatio >= 0.3) {
-            trafficLightColor = "bg-yellow-500";
-          } else {
-            trafficLightColor = "bg-red-500 text-white";
-          }
+      <h2 className="text-lg font-bold tracking-tight text-foreground mb-4">카테고리 통장</h2>
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        {budgets.map((item, i) => {
+          const { hex, text } = getStatusInfo(item.status);
+          const isDarkText = text === 'text-black';
 
-          // Spent progress percentage for the bar
-          const progress = totalAmount > 0 ? Math.min((spentAmount / totalAmount) * 100, 100) : 0;
-          
           return (
-            <button
+            <div
               key={i}
-              onClick={() => navigate(PATHS.TRANSACTION)}
-              className="card-vitality bg-card p-5 text-left transition-transform active:scale-[0.98] w-full"
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate(`${PATHS.TRANSACTION.replace(':accountId?', item.name)}`)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`${PATHS.TRANSACTION.replace(':accountId?', item.name)}`); }}
+              className={`relative overflow-hidden rounded-2xl border border-transparent shadow-sm p-4 transition-all hover:shadow-md active:scale-[0.98] cursor-pointer ${text}`}
+              style={{ backgroundColor: hex }}
             >
-              <p className={`typo-label ${textColor} mb-2`}>{chip.name}</p>
-              <div className="flex items-end justify-between mb-1">
-                <p className="text-xl font-bold tracking-tight text-foreground">
-                  {remainingAmount.toLocaleString()}원
+              <div className="flex flex-col mb-4">
+                <h3 className={`text-sm font-bold truncate mb-1 ${isDarkText ? 'text-black' : 'text-white'}`}>{item.name}</h3>
+                <p className={`text-[10px] truncate ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>
+                  {item.bankName} {item.accountNumber}
                 </p>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-sm ${trafficLightColor}`}>
-                  {Math.floor(remainingRatio * 100)}%
-                </span>
               </div>
-              
-              <div className="mt-2 h-1.5 bg-secondary/30 rounded-full overflow-hidden">
+
+              <div className="flex flex-col">
+                <p className={`text-[10px] mb-0.5 ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>실제 잔액</p>
+                <p className={`text-lg font-bold ${isDarkText ? 'text-black' : 'text-white'}`}>
+                  {item.currentBalance.toLocaleString()}원
+                </p>
+                <p className={`text-[10px] mt-1 ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>
+                  예산: {item.amount.toLocaleString()}원
+                </p>
+              </div>
+
+              {/* Status indicator bar for visual flair */}
+              <div className={`absolute bottom-0 left-0 h-1.5 w-full overflow-hidden ${isDarkText ? 'bg-black/10' : 'bg-white/10'}`}>
                 <div 
-                  className={`h-full ${trafficLightColor} transition-all duration-500 rounded-full`}
-                  style={{ width: `${progress}%` }}
+                  className={`h-full transition-all duration-1000 ${isDarkText ? 'bg-black' : 'bg-white'}`} 
+                  style={{ width: `${Math.min((item.currentBalance / item.amount) * 100, 100)}%` }}
                 />
               </div>
-              <p className="text-xs text-muted-foreground mt-2 font-medium">
-                지출 {spentAmount.toLocaleString()}원
-              </p>
-            </button>
-          )
+            </div>
+          );
         })}
       </div>
     </div>

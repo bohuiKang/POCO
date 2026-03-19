@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { fetchTransactions, type TransactionType } from "@/services/transactionService";
-import { useAccountStore } from "./useAccountStore";
 
 interface TransactionState {
   transactions: TransactionType[];
@@ -9,12 +8,11 @@ interface TransactionState {
   confirmTransaction: (id: string, targetCategory: string) => void;
 }
 
-export const useTransactionStore = create<TransactionState>((set, get) => ({
+export const useTransactionStore = create<TransactionState>((set) => ({
   transactions: [],
   isLoading: false,
 
   fetchData: async (accountId?: string) => {
-    if (get().transactions.length > 0 || get().isLoading) return;
     set({ isLoading: true });
     try {
       const data = await fetchTransactions(accountId);
@@ -25,25 +23,7 @@ export const useTransactionStore = create<TransactionState>((set, get) => ({
     }
   },
 
-  confirmTransaction: (id: string, targetCategory: string) => {
-    const txs = get().transactions;
-    const index = txs.findIndex(t => t.id === id);
-    if (index === -1) return;
-    
-    const targetTx = txs[index];
-    
-    // Sprint 1 Require 3: Guard against already confirmed transactions
-    if (targetTx.confirmed) return;
-
-    // Trigger state sync to AccountStore
-    if (targetTx.type === 'out') {
-      const amountSpent = Math.abs(targetTx.amount);
-      useAccountStore.getState().addBudgetSpent(targetCategory, amountSpent);
-    }
-
-    const updatedTxs = [...txs];
-    updatedTxs[index] = { ...targetTx, category: targetCategory, confirmed: true };
-
-    set({ transactions: updatedTxs });
+  confirmTransaction: (_id: string, _targetCategory: string) => {
+    // Legacy classification logic - disabled for Phase 1-2 as it's not in the new flowchart
   }
 }));

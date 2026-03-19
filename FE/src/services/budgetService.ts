@@ -1,8 +1,12 @@
 export interface BudgetCategory {
   name: string;
   amount: number;
+  currentBalance: number;
   percentage: number;
-  color: string;
+  status: 'NORMAL' | 'CAUTION' | 'DANGER';
+  bankName: string;
+  accountNumber: string;
+  color?: string; // For UI display in onboarding/reports
 }
 
 export const fetchRecommendedCategories = async (): Promise<BudgetCategory[]> => {
@@ -10,12 +14,47 @@ export const fetchRecommendedCategories = async (): Promise<BudgetCategory[]> =>
   return new Promise((resolve) => {
     setTimeout(() => {
       resolve([
-        { name: "식비", amount: 600000, percentage: 28, color: "bg-primary" },
-        { name: "생활비", amount: 500000, percentage: 24, color: "bg-cyan-500" },
-        { name: "여가", amount: 400000, percentage: 19, color: "bg-yellow-500" },
-        { name: "비상금", amount: 300000, percentage: 14, color: "bg-muted-foreground" },
-        { name: "저축", amount: 300000, percentage: 15, color: "bg-destructive" },
+        { 
+          name: "식비", 
+          amount: 350000, 
+          currentBalance: 10000, 
+          percentage: 28, 
+          status: 'DANGER',
+          bankName: "하나",
+          accountNumber: "1512-****-****",
+          color: "bg-red-500"
+        },
+        { 
+          name: "생활비", 
+          amount: 300000, 
+          currentBalance: 12000, 
+          percentage: 24, 
+          status: 'CAUTION',
+          bankName: "우리",
+          accountNumber: "1512-****-****",
+          color: "bg-yellow-500"
+        },
+        { 
+          name: "여가", 
+          amount: 150000, 
+          currentBalance: 90000, 
+          percentage: 19, 
+          status: 'NORMAL',
+          bankName: "하나",
+          accountNumber: "1512-****-****",
+          color: "bg-green-500"
+        },
+        { 
+          name: "비상금", 
+          amount: 200000, 
+          currentBalance: 20000, 
+          percentage: 14, 
+          status: 'CAUTION',
+          bankName: "우리",
+          accountNumber: "1512-****-****",
+          color: "bg-primary"
+        },
       ]);
-    }, 500); // 0.5초 딜레이 모사
+    }, 500);
   });
 };
