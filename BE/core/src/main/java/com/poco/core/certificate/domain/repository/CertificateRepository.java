@@ -10,4 +10,5 @@ public interface CertificateRepository {
     Optional<Certificate> findById(Long id);
     List<Certificate> findAllByUserId(Long userId);
     boolean existsByUserIdAndCertificateStatus(Long userId, Certificate.CertificateStatus status);
+    Optional<Certificate> findByUserIdAndCertificateStatus(Long userId, Certificate.CertificateStatus status);
 }

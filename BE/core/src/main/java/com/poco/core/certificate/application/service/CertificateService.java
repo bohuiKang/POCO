@@ -4,6 +4,11 @@ import com.poco.core.certificate.api.request.IssueCertificateRequest;
 import com.poco.core.certificate.api.response.CertificateResponse;
 import com.poco.core.certificate.domain.model.Certificate;
 import com.poco.core.certificate.domain.repository.CertificateRepository;
+import com.poco.core.auth.domain.repository.BankAccountVerificationRepository;
+import com.poco.core.auth.domain.repository.UserRepository;
+import com.poco.core.auth.api.common.OnboardingStatus;
+import com.poco.core.auth.domain.model.BankAccountVerification;
+import com.poco.core.global.security.JwtTokenProvider;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -19,22 +24,37 @@ import java.util.stream.Collectors;
 public class CertificateService {
 
     private final CertificateRepository certificateRepository;
+    private final BankAccountVerificationRepository bankAccountVerificationRepository;
+    private final UserRepository userRepository;
+    private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public CertificateResponse issueCertificate(Long userId, IssueCertificateRequest request) {
         // 1. PIN 확인 값 일치 여부 체크
-        if (!request.getCertificatePin().equals(request.getCertificatePinConfirmation())) {
+        if (!request.getPin().equals(request.getPinConfirm())) {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "PIN과 PIN 재확인 값이 일치하지 않습니다.");
         }
 
-        // 2. 기존 인증서 존재 여부 체크
+        // 2. 1원 송금 인증 완료 여부 체크 (Phase 2 필수)
+        if (request.getBankAccountVerificationId() == null) {
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "1원 송금 인증 ID가 누락되었습니다.");
+        }
+        
+        boolean isBankVerified = bankAccountVerificationRepository.existsByIdAndVerificationStatus(
+                request.getBankAccountVerificationId(), BankAccountVerification.VerificationStatus.COMPLETED);
+        
+        if (!isBankVerified) {
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "1원 송금 인증이 완료되지 않았습니다.");
+        }
+
+        // 3. 기존 인증서 존재 여부 체크
         if (certificateRepository.existsByUserIdAndCertificateStatus(userId, Certificate.CertificateStatus.ISSUED)) {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "해당 사용자에 대해 유효한 인증서가 이미 존재합니다.");
         }
 
-        // 3. PIN 해싱 (BCrypt 활용)
-        String pinHash = hashPin(request.getCertificatePin());
+        // 4. PIN 해싱 (BCrypt 활용)
+        String pinHash = hashPin(request.getPin());
 
         Certificate certificate = Certificate.builder()
                 .userId(userId)
@@ -44,11 +64,22 @@ public class CertificateService {
 
         Certificate saved = certificateRepository.save(certificate);
 
+        // 5. 사용자 온보딩 상태 업데이트
+        userRepository.findById(userId).ifPresent(user -> {
+            user.updateOnboardingStatus(OnboardingStatus.CERTIFICATE_ISSUED);
+        });
+
+        // 6. step-up 토큰 생성 (인증서 발급 직후는 PIN 인증된 상태이므로 Level 2 토큰 발급)
+        String accessToken = jwtTokenProvider.createLevel2AccessToken(userId);
+        String refreshToken = jwtTokenProvider.createRefreshToken(userId);
+
         return CertificateResponse.builder()
                 .certificateId(saved.getId())
                 .certificateStatus(saved.getCertificateStatus().name())
                 .issuedAt(saved.getIssuedAt())
                 .lastAuthenticatedAt(saved.getLastAuthenticatedAt())
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
                 .build();
     }
 
@@ -62,6 +93,29 @@ public class CertificateService {
                         .lastAuthenticatedAt(c.getLastAuthenticatedAt())
                         .build())
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public CertificateResponse verifyPin(Long userId, String pin) {
+        Certificate certificate = certificateRepository.findByUserIdAndCertificateStatus(userId, Certificate.CertificateStatus.ISSUED)
+                .orElseThrow(() -> new CustomException(ErrorCode.INVALID_INPUT_VALUE, "유효한 인증서가 존재하지 않습니다."));
+
+        if (!passwordEncoder.matches(pin, certificate.getPinHash())) {
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "PIN 번호가 일치하지 않습니다.");
+        }
+
+        // PIN 인증 성공 시 step-up 토큰 생성 (Level 2)
+        String accessToken = jwtTokenProvider.createLevel2AccessToken(userId);
+        String refreshToken = jwtTokenProvider.createRefreshToken(userId);
+
+        return CertificateResponse.builder()
+                .certificateId(certificate.getId())
+                .certificateStatus(certificate.getCertificateStatus().name())
+                .issuedAt(certificate.getIssuedAt())
+                .lastAuthenticatedAt(certificate.getLastAuthenticatedAt())
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .build();
     }
 
     private String hashPin(String pin) {

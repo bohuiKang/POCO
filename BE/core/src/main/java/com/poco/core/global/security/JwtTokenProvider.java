@@ -26,8 +26,12 @@ public class JwtTokenProvider {
         this.refreshTokenValidityInMilliseconds = refreshTokenValidityInMilliseconds;
     }
 
-    public String createAccessToken(Long userId, boolean pinVerified) {
-        return createToken(userId, accessTokenValidityInMilliseconds, pinVerified);
+    public String createLevel1AccessToken(Long userId) {
+        return createToken(userId, accessTokenValidityInMilliseconds, false);
+    }
+
+    public String createLevel2AccessToken(Long userId) {
+        return createToken(userId, accessTokenValidityInMilliseconds, true);
     }
 
     public String createRefreshToken(Long userId) {
