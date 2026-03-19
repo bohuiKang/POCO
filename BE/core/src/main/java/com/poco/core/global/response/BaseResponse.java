@@ -11,7 +11,7 @@ public class BaseResponse<T> {
     private final T data;
 
     public static <T> BaseResponse<T> ok(T data) {
-        return new BaseResponse<>(data);
+        return new BaseResponse<T>(data);
     }
 
     public static BaseResponse<Void> ok() {
