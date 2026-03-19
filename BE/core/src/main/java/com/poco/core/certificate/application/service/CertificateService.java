@@ -28,6 +28,7 @@ public class CertificateService {
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
+    private final VerificationTokenService verificationTokenService;
 
     @Transactional
     public CertificateResponse issueCertificate(Long userId, IssueCertificateRequest request) {
@@ -96,7 +97,16 @@ public class CertificateService {
     }
 
     @Transactional(readOnly = true)
+    public CertificateResponse verifyPin(Long userId, com.poco.core.certificate.api.request.VerifyPinRequest request) {
+        return verifyPinInternal(userId, request.getPin(), request.getTargetAction());
+    }
+
+    @Transactional(readOnly = true)
     public CertificateResponse verifyPin(Long userId, String pin) {
+        return verifyPinInternal(userId, pin, null);
+    }
+
+    private CertificateResponse verifyPinInternal(Long userId, String pin, String targetAction) {
         Certificate certificate = certificateRepository.findByUserIdAndCertificateStatus(userId, Certificate.CertificateStatus.ISSUED)
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_INPUT_VALUE, "유효한 인증서가 존재하지 않습니다."));
 
@@ -108,6 +118,12 @@ public class CertificateService {
         String accessToken = jwtTokenProvider.createLevel2AccessToken(userId);
         String refreshToken = jwtTokenProvider.createRefreshToken(userId);
 
+        // 대상 액션이 존재할 경우 단기 검증 토큰 발급
+        String verificationToken = null;
+        if (targetAction != null) {
+            verificationToken = verificationTokenService.issueToken(userId, targetAction);
+        }
+
         return CertificateResponse.builder()
                 .certificateId(certificate.getId())
                 .certificateStatus(certificate.getCertificateStatus().name())
@@ -115,6 +131,7 @@ public class CertificateService {
                 .lastAuthenticatedAt(certificate.getLastAuthenticatedAt())
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
+                .verificationToken(verificationToken)
                 .build();
     }
 
