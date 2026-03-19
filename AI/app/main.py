@@ -1,6 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.db.connection import get_db
 from app.routes import router
 from app.monthly_report_routes import router as monthly_report_router
+from app.budget_recommend_routes import router as budget_recommend_router
 
 app = FastAPI(
     title="Card Benefit Simulation AI Agent API",
@@ -10,7 +14,17 @@ app = FastAPI(
 
 app.include_router(router)
 app.include_router(monthly_report_router)
+app.include_router(budget_recommend_router)
 
 @app.get("/health", tags=["Health"])
 async def health_check():
     return {"status": "ok", "message": "API server is running normally."}
+
+@app.get("/health/db", tags=["Health"])
+async def health_check_db(db: AsyncSession = Depends(get_db)):
+    """DB 연결이 정상적인지 확인하는 체크 포인트"""
+    try:
+        await db.execute(text("SELECT 1"))
+        return {"status": "ok", "message": "DB connection is successful"}
+    except Exception as e:
+        return {"status": "error", "message": f"DB connection failed: {str(e)}"}
