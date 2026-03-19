@@ -22,6 +22,12 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long transactionId;
 
+    @Column(name = "fin_transaction_id", unique = true)
+    private Long finTransactionId;
+
+    @Column(name = "transaction_unique_no", unique = true, length = 100)
+    private String transactionUniqueNo;
+
     @Column(nullable = false)
     private Long userId;
 

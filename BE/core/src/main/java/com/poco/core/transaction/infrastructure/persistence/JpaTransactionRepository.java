@@ -10,5 +10,6 @@ import java.util.List;
 @Repository
 public interface JpaTransactionRepository extends JpaRepository<Transaction, Long>, TransactionRepository {
     List<Transaction> findAllByUserIdOrderByTransactionAtDesc(Long userId);
+    List<Transaction> findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(Long userId, java.time.LocalDateTime start, java.time.LocalDateTime end);
     List<Transaction> findAllByAccountIdOrderByTransactionAtDesc(Long accountId);
 }

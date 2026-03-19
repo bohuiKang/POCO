@@ -7,6 +7,8 @@ import java.util.Optional;
 public interface TransactionRepository {
     Optional<Transaction> findById(Long transactionId);
     List<Transaction> findAllByUserId(Long userId);
+    List<Transaction> findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(Long userId, java.time.LocalDateTime start, java.time.LocalDateTime end);
     List<Transaction> findAllByAccountId(Long accountId);
+    boolean existsByFinTransactionId(Long finTransactionId);
     Transaction save(Transaction transaction);
 }

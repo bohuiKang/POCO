@@ -23,7 +23,7 @@ public class Report {
     private String reportYearMonth;
 
     @Column(nullable = false, length = 20)
-    private String reportType; // monthly, weekly
+    private String reportType; // monthly
 
     @Column(nullable = false)
     private java.time.LocalDate periodStartDate;

@@ -4,7 +4,7 @@ import com.poco.core.category.domain.model.MainCategory;
 import com.poco.core.category.domain.model.SubCategory;
 import com.poco.core.category.domain.repository.MainCategoryRepository;
 import com.poco.core.category.domain.repository.SubCategoryRepository;
-import com.poco.core.global.exception.BaseException;
+import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.transaction.api.request.TransactionCategoryCorrectionRequest;
 import com.poco.core.transaction.api.response.TransactionDetailResponse;
@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -36,16 +37,34 @@ public class TransactionService {
                 .collect(Collectors.toList());
     }
 
+    public List<TransactionResponse> getTransactionsByAccount(Long accountId) {
+        return transactionRepository.findAllByAccountId(accountId).stream()
+                .map(this::convertToResponse)
+                .collect(Collectors.toList());
+    }
+
     public TransactionDetailResponse getTransactionDetail(Long transactionId) {
         Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND)); // TODO: 구체적인 에러 코드 정의 필요
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND)); // TODO: 구체적인 에러 코드 정의 필요
         return convertToDetailResponse(transaction);
     }
 
+    public List<TransactionResponse> getRecentTransactions(Long userId, int limit) {
+        return transactionRepository.findAllByUserId(userId).stream()
+                .sorted(Comparator.comparing(Transaction::getTransactionAt).reversed())
+                .limit(limit)
+                .map(this::convertToResponse)
+                .collect(Collectors.toList());
+    }
+
     @Transactional
-    public void correctTransactionCategory(Long userId, TransactionCategoryCorrectionRequest request) {
+    public TransactionCategoryCorrection correctTransactionCategory(Long userId, TransactionCategoryCorrectionRequest request) {
         Transaction transaction = transactionRepository.findById(request.getTransactionId())
-                .orElseThrow(() -> new BaseException(ErrorCode.NOT_FOUND));
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+
+        if (!transaction.getUserId().equals(userId)) {
+            throw new CustomException(ErrorCode.DATA_NOT_FOUND); // Or FORBIDDEN if available
+        }
 
         // 1. 수정 이력 생성
         TransactionCategoryCorrection correction = TransactionCategoryCorrection.builder()
@@ -62,6 +81,8 @@ public class TransactionService {
         // 2. 거래 정보 업데이트
         transaction.updateCategory(request.getCorrectedMainCategoryId(), request.getCorrectedSubCategoryId());
         transactionRepository.save(transaction);
+        
+        return correction;
     }
 
     private TransactionResponse convertToResponse(Transaction tx) {

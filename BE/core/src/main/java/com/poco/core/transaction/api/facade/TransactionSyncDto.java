@@ -9,6 +9,7 @@ import java.time.LocalTime;
 @Getter
 @Builder
 public class TransactionSyncDto {
+    private Long bankUserId;
     private Long accountId;
     private Long finTransactionId;
     private String transactionUniqueNo;

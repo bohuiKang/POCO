@@ -10,6 +10,7 @@ import java.time.LocalDate;
 public class ReportResponse {
     private String reportId;
     private String reportType;
+    private String reportYearMonth;
     private LocalDate periodStartDate;
     private LocalDate periodEndDate;
     private BigDecimal totalIncome;
