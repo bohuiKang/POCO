@@ -10,6 +10,7 @@ export const PATHS = {
   MY_BUDGET_RATIO: "/my/budget-ratio",
   MY_PRIMARY_ACCOUNT: "/my/primary-account",
   MY_CATEGORIES: "/my/categories",
-  TRANSACTION: "/transaction", 
+  TRANSACTION: "/transaction/:accountId?", 
+  TRANSFER: "/transaction/:accountId?/transfer",
   CARD_RECOMMENDATION: "/card-recommendation",
 } as const;

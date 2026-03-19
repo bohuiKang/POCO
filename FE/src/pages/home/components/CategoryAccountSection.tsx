@@ -35,45 +35,32 @@ export default function CategoryAccountSection({ budgets }: CategoryAccountSecti
           return (
             <div
               key={i}
-              className={`relative overflow-hidden rounded-2xl border border-transparent shadow-sm p-4 transition-all hover:shadow-md ${text}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate(`${PATHS.TRANSACTION.replace(':accountId?', item.name)}`)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`${PATHS.TRANSACTION.replace(':accountId?', item.name)}`); }}
+              className={`relative overflow-hidden rounded-2xl border border-transparent shadow-sm p-4 transition-all hover:shadow-md active:scale-[0.98] cursor-pointer ${text}`}
               style={{ backgroundColor: hex }}
             >
-              <div className="flex flex-col mb-3">
-                <h3 className={`text-sm font-bold truncate ${isDarkText ? 'text-black' : 'text-white'}`}>{item.name}</h3>
+              <div className="flex flex-col mb-4">
+                <h3 className={`text-sm font-bold truncate mb-1 ${isDarkText ? 'text-black' : 'text-white'}`}>{item.name}</h3>
                 <p className={`text-[10px] truncate ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>
                   {item.bankName} {item.accountNumber}
                 </p>
               </div>
 
-              <div className="flex flex-col mb-4">
-                <div className="mb-2">
-                  <p className={`text-[10px] mb-0.5 ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>실제 잔액</p>
-                  <p className={`text-lg font-bold ${isDarkText ? 'text-black' : 'text-white'}`}>
-                    {item.currentBalance.toLocaleString()}원
-                  </p>
-                </div>
-                <div>
-                  <p className={`text-[10px] mb-0.5 ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>예산: {item.amount.toLocaleString()}원</p>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2 relative z-10">
-                <button
-                  onClick={() => navigate(PATHS.TRANSACTION)}
-                  className={`py-2 transition-colors rounded-lg text-[10px] font-bold ${isDarkText ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/20 hover:bg-white/30 text-white'}`}
-                >
-                  내역보기
-                </button>
-                <button
-                  onClick={() => navigate(PATHS.TRANSACTION)}
-                  className={`py-2 transition-colors rounded-lg text-[10px] font-bold ${isDarkText ? 'bg-black text-white hover:bg-black/80' : 'bg-white text-black hover:bg-white/90'}`}
-                >
-                  이체
-                </button>
+              <div className="flex flex-col">
+                <p className={`text-[10px] mb-0.5 ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>실제 잔액</p>
+                <p className={`text-lg font-bold ${isDarkText ? 'text-black' : 'text-white'}`}>
+                  {item.currentBalance.toLocaleString()}원
+                </p>
+                <p className={`text-[10px] mt-1 ${isDarkText ? 'text-black/60' : 'text-white/70'}`}>
+                  예산: {item.amount.toLocaleString()}원
+                </p>
               </div>
 
               {/* Status indicator bar for visual flair */}
-              <div className={`absolute bottom-0 left-0 h-1 w-full overflow-hidden ${isDarkText ? 'bg-black/10' : 'bg-white/10'}`}>
+              <div className={`absolute bottom-0 left-0 h-1.5 w-full overflow-hidden ${isDarkText ? 'bg-black/10' : 'bg-white/10'}`}>
                 <div 
                   className={`h-full transition-all duration-1000 ${isDarkText ? 'bg-black' : 'bg-white'}`} 
                   style={{ width: `${Math.min((item.currentBalance / item.amount) * 100, 100)}%` }}

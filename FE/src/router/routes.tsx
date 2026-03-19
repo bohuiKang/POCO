@@ -14,6 +14,7 @@ import PrimaryAccountBasePage from "@/pages/my/PrimaryAccountBasePage";
 import MyCategoryManagePage from "@/pages/my/MyCategoryManagePage";
 import OnboardingPage from "@/pages/onboarding/OnboardingPage";
 import TransactionPage from "@/pages/transaction/TransactionPage";
+import TransferPage from "@/pages/transaction/TransferPage";
 import ReportPage from "@/pages/report/ReportPage";
 import NotFoundPage from "@/pages/misc/NotFoundPage";
 
@@ -69,6 +70,10 @@ export const routes: RouteObject[] = [
       {
         path: PATHS.TRANSACTION,
         element: <TransactionPage />,
+      },
+      {
+        path: PATHS.TRANSFER,
+        element: <TransferPage />,
       },
     ],
   },
