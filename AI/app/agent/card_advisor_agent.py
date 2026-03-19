@@ -31,6 +31,7 @@ def analyze_node(state: AgentState) -> dict:
 
 def advise_node(state: AgentState) -> dict:
     """LLM을 호출하여 JSON 형태의 제안서를 생성합니다."""
+    import os
     # LLM 초기화 (temperature=0 으로 두어 응답의 일관성 보장)
     llm = ChatOpenAI(
         model="gpt-4o",

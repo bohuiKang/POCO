@@ -7,7 +7,7 @@ from app.agent.monthly_report_agent import monthly_report_agent
 router = APIRouter(prefix="/api/v1", tags=["Monthly Report"])
 
 @router.post("/monthly-report", response_model=MonthlyReportResponse)
-async def generate_monthly_report(payload: MonthlyReportRequest):
+def generate_monthly_report(payload: MonthlyReportRequest):
     """
     Spring 백엔드에서 전송한 월간 소비 데이터(Feature JSON)를 기반으로 
     AI Agent를 호출하여 텍스트 리포트를 (JSON 형식으로) 생성합니다.

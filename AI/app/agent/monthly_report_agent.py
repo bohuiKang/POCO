@@ -12,6 +12,7 @@ from app.agent.monthly_report_prompt import MONTHLY_REPORT_SYSTEM_PROMPT
 
 def generate_report_node(state: MonthlyReportState) -> dict:
     """LLM을 호출하여 JSON 형태의 리포트를 생성합니다."""
+    import os
     # LLM 초기화 (temperature=0.0 으로 두어 응답의 일관성 보장)
     llm = ChatOpenAI(
         model="gpt-4o",
