@@ -13,4 +13,5 @@ export const PATHS = {
   TRANSACTION: "/transaction/:accountId?", 
   TRANSFER: "/transaction/:accountId?/transfer",
   CARD_RECOMMENDATION: "/card-recommendation",
+  SALARY_FLOW_SURPLUS: "/salary-flow/surplus",
 } as const;

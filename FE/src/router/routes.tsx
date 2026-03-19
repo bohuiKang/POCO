@@ -17,6 +17,7 @@ import TransactionPage from "@/pages/transaction/TransactionPage";
 import TransferPage from "@/pages/transaction/TransferPage";
 import ReportPage from "@/pages/report/ReportPage";
 import CardRecommendationPage from "@/pages/card/CardRecommendationPage";
+import SalaryFlowSurplusPage from "@/pages/salary-flow/SalaryFlowSurplusPage";
 import NotFoundPage from "@/pages/misc/NotFoundPage";
 
 export const routes: RouteObject[] = [
@@ -43,6 +44,14 @@ export const routes: RouteObject[] = [
       {
         path: PATHS.CARD_RECOMMENDATION,
         element: <CardRecommendationPage />,
+      },
+      {
+        path: PATHS.SALARY_FLOW_SURPLUS,
+        element: <SalaryFlowSurplusPage />,
+      },
+      {
+        path: PATHS.SALARY_FLOW_BUDGET,
+        element: <SalaryFlowBudgetPage />,
       },
       {
         path: PATHS.INVEST,
