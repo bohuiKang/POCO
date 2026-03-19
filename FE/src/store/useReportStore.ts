@@ -1,33 +1,50 @@
 import { create } from "zustand";
-import { fetchHomeBudgetSummary, type HomeBudgetSummary } from "@/services/reportService";
+import { 
+  fetchMonthlyReport, 
+  fetchCategoryTrend, 
+  type MonthlyReport, 
+  type HistoricalTrend 
+} from "@/services/reportService";
 
-/**
- * [Home 화면 전용 스토어]
- * 이 스토어는 전체 Report 도메인이 아닌, 
- * '홈 화면 전용 지출 요약(축약 조회)' 데이터를 캐싱하기 위한 목적입니다.
- * 
- * * Report 도메인 자체의 상세 분석 데이터는 ReportPage 내부 지역 상태와 Service 호출로 관리됩니다.
- */
-interface ReportStoreState {
-  budget: HomeBudgetSummary | null;
+interface ReportState {
+  currentReport: MonthlyReport | null;
+  selectedCategoryTrend: HistoricalTrend[];
+  selectedCategoryId: string | null;
   isLoading: boolean;
-  fetchReportData: () => Promise<void>;
+  
+  fetchReport: (month: number) => Promise<void>;
+  selectCategory: (categoryId: string) => Promise<void>;
 }
 
-export const useReportStore = create<ReportStoreState>((set, get) => ({
-  budget: null,
+export const useReportStore = create<ReportState>((set, get) => ({
+  currentReport: null,
+  selectedCategoryTrend: [],
+  selectedCategoryId: null,
   isLoading: false,
 
-  fetchReportData: async () => {
-    if (get().budget || get().isLoading) return;
-
+  fetchReport: async (month: number) => {
     set({ isLoading: true });
     try {
-      const data = await fetchHomeBudgetSummary();
-      set({ budget: data, isLoading: false });
+      const report = await fetchMonthlyReport(month);
+      set({ currentReport: report, isLoading: false });
+      
+      // Auto-select first category trend if available
+      if (report.categorySpending.length > 0) {
+        get().selectCategory(report.categorySpending[0].categoryId);
+      }
     } catch (error) {
-      console.error("fetchReportData failed:", error);
+      console.error("fetchReport failed:", error);
       set({ isLoading: false });
+    }
+  },
+
+  selectCategory: async (categoryId: string) => {
+    set({ selectedCategoryId: categoryId });
+    try {
+      const trend = await fetchCategoryTrend(categoryId);
+      set({ selectedCategoryTrend: trend });
+    } catch (error) {
+      console.error("fetchCategoryTrend failed:", error);
     }
   }
 }));

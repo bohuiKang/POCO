@@ -1,22 +1,14 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-
-export interface CategoryData {
-  id: string;
-  name: string;
-  amount: number;
-  percentage: number;
-  color: string;
-}
+import type { CategorySpending } from "@/services/reportService";
 
 interface LastMonthCategoryDonutProps {
-  categories: CategoryData[];
+  categories: CategorySpending[];
 }
 
 export default function LastMonthCategoryDonut({ categories }: LastMonthCategoryDonutProps) {
   // Use recharts directly with Tailwind colors mapped
   // E.g 'bg-primary' -> '#var(--primary)', but we can just pass literal hex if possible or rely on simple custom palette
-  const getColor = (colorStr: string, index: number) => {
-    // In real app, you might parse this from Tailwind configs. For now fallback to a palette.
+  const getColor = (_colorStr: string, index: number) => {
     const palette = ['#10b981', '#0ea5e9', '#f59e0b', '#f43f5e', '#a855f7', '#64748b'];
     return palette[index % palette.length];
   };
@@ -47,7 +39,7 @@ export default function LastMonthCategoryDonut({ categories }: LastMonthCategory
                   ))}
                 </Pie>
                 <Tooltip 
-                  formatter={(value: number) => `${value.toLocaleString()}원`}
+                  formatter={(value: any) => `${(value || 0).toLocaleString()}원`}
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />
               </PieChart>
@@ -56,15 +48,15 @@ export default function LastMonthCategoryDonut({ categories }: LastMonthCategory
             {/* Center label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="text-xs font-bold text-muted-foreground">지난달 1위</span>
-              <span className="text-base font-black text-foreground">{categories[0]?.name}</span>
+              <span className="text-base font-black text-foreground">{categories[0]?.categoryName}</span>
             </div>
           </div>
           
           <div className="flex flex-wrap gap-2 justify-center">
             {categories.map((cat, i) => (
-              <div key={cat.id} className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary rounded-full">
+              <div key={cat.categoryId} className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary rounded-full">
                 <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: getColor(cat.color, i) }} />
-                <span className="text-xs font-bold text-foreground">{cat.name}</span>
+                <span className="text-xs font-bold text-foreground">{cat.categoryName}</span>
                 <span className="text-xs text-muted-foreground ml-0.5">{cat.percentage}%</span>
               </div>
             ))}

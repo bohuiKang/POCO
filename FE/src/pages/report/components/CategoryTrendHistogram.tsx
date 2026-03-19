@@ -1,13 +1,9 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
-
-export interface TrendData {
-  monthLabel: string; // e.g., "1월", "2월", "3월"
-  amount: number;
-}
+import type { HistoricalTrend } from "@/services/reportService";
 
 interface CategoryTrendHistogramProps {
   categoryName: string;
-  trendData: TrendData[];
+  trendData: HistoricalTrend[];
 }
 
 export default function CategoryTrendHistogram({ categoryName, trendData }: CategoryTrendHistogramProps) {
@@ -40,7 +36,7 @@ export default function CategoryTrendHistogram({ categoryName, trendData }: Cate
               <Tooltip 
                 cursor={{ fill: "hsl(var(--muted) / 0.5)", radius: 8 }}
                 contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                formatter={(value: number) => [`${value.toLocaleString()}원`, "지출액"]}
+                formatter={(value: any) => [`${(value || 0).toLocaleString()}원`, "지출액"]}
               />
               <Bar 
                 dataKey="amount" 
