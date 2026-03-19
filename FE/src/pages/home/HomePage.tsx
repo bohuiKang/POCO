@@ -3,7 +3,6 @@ import { useAccountStore } from "@/store/useAccountStore";
 
 import MainAccountSection from "./components/MainAccountSection";
 import CategoryAccountSection from "./components/CategoryAccountSection";
-import QuickActionSection from "./components/QuickActionSection";
 
 export default function HomePage() {
   const { accounts, budgets, isLoading, isBudgetLoading, fetchAccounts, fetchBudgets } = useAccountStore();
@@ -32,8 +31,6 @@ export default function HomePage() {
       ) : (
         <CategoryAccountSection budgets={budgets} />
       )}
-
-      <QuickActionSection />
     </div>
   );
 }
