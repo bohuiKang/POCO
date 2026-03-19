@@ -10,6 +10,6 @@ import java.time.LocalDateTime;
 public class SessionStatusResponse {
     private String sessionId;
     private Long userId;
-    private String status;
+    private String sessionStatus;
     private LocalDateTime expiresAt;
 }
