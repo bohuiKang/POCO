@@ -9,7 +9,8 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "mydata_connections", schema = "bank_integration")
+@Table(name = "mydata_connections", schema = "bank_integration",
+       uniqueConstraints = @UniqueConstraint(columnNames = {"bankUserId", "institutionId"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
@@ -21,8 +22,11 @@ public class MyDataConnection {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long mydataConnectionId;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private Long bankUserId;
+
+    @Column(nullable = false, length = 100)
+    private String institutionId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -43,9 +47,10 @@ public class MyDataConnection {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    public static MyDataConnection create(Long bankUserId) {
+    public static MyDataConnection create(Long bankUserId, String institutionId) {
         return MyDataConnection.builder()
                 .bankUserId(bankUserId)
+                .institutionId(institutionId)
                 .connectionStatus(MyDataConnectionStatus.CONNECTED)
                 .connectedAt(LocalDateTime.now())
                 .build();

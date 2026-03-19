@@ -18,6 +18,12 @@ public class MyDataConnectionResponse {
     @Schema(description = "연동 식별자", example = "1")
     private Long mydataConnectionId;
 
+    @Schema(description = "사용자 식별자", example = "1")
+    private Long userId;
+
+    @Schema(description = "기관 식별자", example = "shinhan")
+    private String institutionId;
+
     @Schema(description = "연동 상태 (CONNECTED, DISCONNECTED, REVOKED)", example = "CONNECTED")
     private String connectionStatus;
 
@@ -27,9 +33,11 @@ public class MyDataConnectionResponse {
     @Schema(description = "마지막 동기화 시각")
     private LocalDateTime lastSyncedAt;
 
-    public static MyDataConnectionResponse from(MyDataConnection connection) {
+    public static MyDataConnectionResponse from(MyDataConnection connection, Long userId) {
         return MyDataConnectionResponse.builder()
                 .mydataConnectionId(connection.getMydataConnectionId())
+                .userId(userId)
+                .institutionId(connection.getInstitutionId())
                 .connectionStatus(connection.getConnectionStatus().name())
                 .connectedAt(connection.getConnectedAt())
                 .lastSyncedAt(connection.getLastSyncedAt())

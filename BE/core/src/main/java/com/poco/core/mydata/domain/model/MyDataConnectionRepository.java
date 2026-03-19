@@ -1,11 +1,14 @@
 package com.poco.core.mydata.domain.model;
 
-import org.springframework.data.repository.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
-public interface MyDataConnectionRepository extends Repository<MyDataConnection, Long> {
-    MyDataConnection save(MyDataConnection myDataConnection);
+@Repository
+public interface MyDataConnectionRepository extends JpaRepository<MyDataConnection, Long> {
     Optional<MyDataConnection> findByBankUserId(Long bankUserId);
-    Optional<MyDataConnection> findById(Long id);
+    List<MyDataConnection> findAllByBankUserId(Long bankUserId);
+    Optional<MyDataConnection> findByBankUserIdAndInstitutionId(Long bankUserId, String institutionId);
 }

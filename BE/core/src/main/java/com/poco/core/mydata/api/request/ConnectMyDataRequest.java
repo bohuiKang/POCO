@@ -12,7 +12,16 @@ import java.util.List;
 @Schema(description = "마이데이터 연동 요청")
 public class ConnectMyDataRequest {
 
-    @NotEmpty(message = "연동할 금융사 코드는 최소 하나 이상이어야 합니다.")
-    @Schema(description = "연동할 금융사 코드 목록", example = "[\"001\", \"088\"]")
-    private List<String> institutionCodes;
+    @Schema(description = "사용자 식별자", example = "1")
+    private Long userId;
+
+    @Schema(description = "연동 기관 식별자 목록", example = "[\"shinhan\", \"kookmin\"]")
+    private List<String> institutionIds;
+
+    @Schema(description = "인증서 PIN 번호", example = "123456")
+    @NotEmpty
+    private String pin;
+
+    @Schema(description = "연동 유형 (MYDATA)", example = "MYDATA")
+    private String connectionType;
 }

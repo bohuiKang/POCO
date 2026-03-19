@@ -8,14 +8,7 @@ import java.util.List;
 @Getter
 @Builder
 public class TransactionCategoryResponse {
-    private Long mainCategoryId;
-    private String mainCategoryName;
-    private List<SubCategoryInfo> subCategories;
-
-    @Getter
-    @Builder
-    public static class SubCategoryInfo {
-        private Long subCategoryId;
-        private String subCategoryName;
-    }
+    private Long transactionCategoryId; // Map from SubCategory.id
+    private String categoryName;        // Map from SubCategory.categoryName
+    private Long mainCategoryId;        // Map from SubCategory.mainCategory.id
 }

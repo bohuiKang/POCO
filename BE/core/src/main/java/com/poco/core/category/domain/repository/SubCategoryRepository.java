@@ -7,6 +7,8 @@ import java.util.Optional;
 
 public interface SubCategoryRepository {
     List<SubCategory> findAllByMainCategoryId(Long mainCategoryId);
+    List<SubCategory> findAll();
     Optional<SubCategory> findById(Long id);
     SubCategory save(SubCategory subCategory);
+    Optional<SubCategory> findByCategoryName(String categoryName);
 }

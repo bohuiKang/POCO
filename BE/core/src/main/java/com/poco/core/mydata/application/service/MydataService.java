@@ -7,16 +7,21 @@ import com.poco.core.auth.api.response.UserSummaryResponse;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.mydata.api.request.ConnectMyDataRequest;
+import com.poco.core.mydata.api.request.PatchMyDataConnectionRequest;
 import com.poco.core.mydata.api.response.FinancialInstitutionResponse;
 import com.poco.core.mydata.api.response.MyDataConnectionResponse;
 import com.poco.core.mydata.domain.model.MyDataConnection;
 import com.poco.core.mydata.domain.model.MyDataConnectionRepository;
+import com.poco.core.certificate.application.service.CertificateService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Arrays;
+import com.poco.core.mydata.domain.model.FinancialInstitution;
+import com.poco.core.mydata.domain.repository.FinancialInstitutionRepository;
+
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -26,23 +31,31 @@ public class MyDataService {
     private final AuthQueryFacade authQueryFacade;
     private final UserCommandFacade userCommandFacade;
     private final MyDataSyncService myDataSyncService;
+    private final FinancialInstitutionRepository financialInstitutionRepository;
+    private final CertificateService certificateService;
 
-    public List<FinancialInstitutionResponse> getFinancialInstitutions() {
-        // 임시 하드코딩된 금융사 목록 (추후 DB 또는 외부 API 연동)
-        return Arrays.asList(
-                FinancialInstitutionResponse.builder().institutionCode("001").institutionName("한국은행").institutionType("BANK").build(),
-                FinancialInstitutionResponse.builder().institutionCode("088").institutionName("신한은행").institutionType("BANK").build(),
-                FinancialInstitutionResponse.builder().institutionCode("020").institutionName("우리은행").institutionType("BANK").build(),
-                FinancialInstitutionResponse.builder().institutionCode("004").institutionName("KB국민은행").institutionType("BANK").build(),
-                FinancialInstitutionResponse.builder().institutionCode("003").institutionName("IBK기업은행").institutionType("BANK").build(),
-                FinancialInstitutionResponse.builder().institutionCode("011").institutionName("NH농협은행").institutionType("BANK").build(),
-                FinancialInstitutionResponse.builder().institutionCode("081").institutionName("하나은행").institutionType("BANK").build(),
-                FinancialInstitutionResponse.builder().institutionCode("027").institutionName("씨티은행").institutionType("BANK").build()
-        );
+    @Transactional(readOnly = true)
+    public List<FinancialInstitutionResponse> getFinancialInstitutions(String integrationType) {
+        List<FinancialInstitution> institutions;
+        if (integrationType != null && !integrationType.isBlank()) {
+            institutions = financialInstitutionRepository.findByIntegrationTypesContaining(integrationType);
+        } else {
+            institutions = financialInstitutionRepository.findAll();
+        }
+        return institutions.stream()
+                .map(fi -> FinancialInstitutionResponse.builder()
+                        .institutionId(fi.getInstitutionId())
+                        .institutionName(fi.getInstitutionName())
+                        .integrationTypes(fi.getIntegrationTypes())
+                        .build())
+                .collect(Collectors.toList());
     }
 
     @Transactional
     public MyDataConnectionResponse connectMyData(Long userId, ConnectMyDataRequest request) {
+        // 1. PIN 검증 (명시적 인증)
+        certificateService.verifyPin(userId, request.getPin());
+
         UserSummaryResponse user = authQueryFacade.getUserById(userId);
         Long bankUserId = user.getBankUserId();
         
@@ -50,38 +63,53 @@ public class MyDataService {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "은행 계정 연동이 먼저 수행되어야 합니다.");
         }
 
-        MyDataConnection connection = myDataConnectionRepository.findByBankUserId(bankUserId)
-                .orElseGet(() -> MyDataConnection.create(bankUserId));
+        // 2. 다중 기관 연동 처리
+        for (String institutionId : request.getInstitutionIds()) {
+            MyDataConnection connection = myDataConnectionRepository.findByBankUserIdAndInstitutionId(bankUserId, institutionId)
+                    .orElseGet(() -> MyDataConnection.create(bankUserId, institutionId));
 
-        if (connection.getMydataConnectionId() != null) {
-            connection.reconnect();
+            if (connection.getMydataConnectionId() != null) {
+                connection.reconnect();
+            }
+
+            myDataConnectionRepository.save(connection);
         }
 
-        MyDataConnection saved = myDataConnectionRepository.save(connection);
-
-        // 초기 데이터 동기화 실행
+        // 3. 데이터 동기화 실행 (일괄 동기화)
         myDataSyncService.syncAll(bankUserId);
-        saved.updateSyncTime();
-        myDataConnectionRepository.save(saved);
 
-        // 온보딩 상태 업데이트
+        // 4. 온보딩 상태 업데이트
         userCommandFacade.updateOnboardingStatus(userId, OnboardingStatus.MYDATA_CONNECTED);
 
-        return MyDataConnectionResponse.from(saved);
+        // 마지막 연동 결과 또는 통합 응답 (여기서는 첫 번째 기관 정보를 샘플로 반환하거나 별도 처리가 가능하나 기존 구조 유지)
+        MyDataConnection lastSaved = myDataConnectionRepository.findAllByBankUserId(bankUserId).get(0);
+        return MyDataConnectionResponse.from(lastSaved, userId);
     }
 
     @Transactional(readOnly = true)
-    public MyDataConnectionResponse getMyDataConnection(Long userId) {
+    public List<MyDataConnectionResponse> getUsersMyDataConnections(Long userId) {
         Long bankUserId = getBankUserId(userId);
-
-        return myDataConnectionRepository.findByBankUserId(bankUserId)
-                .map(MyDataConnectionResponse::from)
-                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND, "마이데이터 연동 정보를 찾을 수 없습니다."));
+        return myDataConnectionRepository.findAllByBankUserId(bankUserId).stream()
+                .map(conn -> MyDataConnectionResponse.from(conn, userId))
+                .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
     public MyDataConnectionResponse getMyDataConnectionById(Long userId, Long connectionId) {
-        return MyDataConnectionResponse.from(getAndVerifyConnection(userId, connectionId));
+        return MyDataConnectionResponse.from(getAndVerifyConnection(userId, connectionId), userId);
+    }
+
+    @Transactional
+    public MyDataConnectionResponse patchMyDataConnection(Long userId, Long connectionId, PatchMyDataConnectionRequest request) {
+        MyDataConnection connection = getAndVerifyConnection(userId, connectionId);
+        
+        if (request.getSyncRequested() != null && request.getSyncRequested()) {
+            myDataSyncService.syncAll(connection.getBankUserId());
+            connection.updateSyncTime();
+        }
+        
+        // 추가적인 상태 갱신 로직이 필요하다면 여기서 처리
+        
+        return MyDataConnectionResponse.from(connection, userId);
     }
 
     @Transactional

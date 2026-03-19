@@ -59,11 +59,11 @@ public class MyDataSyncService {
                     .build();
 
             Long internalAccountId = accountCommandFacade.upsertAccount(accountDto);
-            syncAccountTransactions(internalAccountId, finAccountId);
+            syncAccountTransactions(internalAccountId, finAccountId, bankUserId);
         }
     }
 
-    private void syncAccountTransactions(Long internalAccountId, Long finAccountId) {
+    private void syncAccountTransactions(Long internalAccountId, Long finAccountId, Long bankUserId) {
         List<Map<String, Object>> finTransactions = finAccountClient.getTransactions(finAccountId, null, null);
         for (Map<String, Object> finTx : finTransactions) {
             Long finTxId = ((Number) finTx.get("accountTransactionId")).longValue();
@@ -80,6 +80,7 @@ public class MyDataSyncService {
                     .transactionType((String) finTx.get("transactionType"))
                     .transactionTypeName((String) finTx.get("transactionTypeName"))
                     .transactionAccountNo((String) finTx.get("transactionAccountNo"))
+                    .bankUserId(bankUserId) // bankUserId 추가
                     .transactionBalance(new BigDecimal(finTx.get("transactionBalance").toString()))
                     .transactionAfterBalance(new BigDecimal(finTx.get("transactionAfterBalance").toString()))
                     .transactionSummary((String) finTx.get("transactionSummary"))
@@ -105,11 +106,11 @@ public class MyDataSyncService {
                     .build();
 
             Long internalCardId = cardCommandFacade.upsertCard(cardDto);
-            syncCardTransactions(internalCardId, finCardId);
+            syncCardTransactions(internalCardId, finCardId, bankUserId);
         }
     }
 
-    private void syncCardTransactions(Long internalCardId, Long finCardId) {
+    private void syncCardTransactions(Long internalCardId, Long finCardId, Long bankUserId) {
         List<Map<String, Object>> finTxList = finCardClient.getTransactions(finCardId, null, null);
         for (Map<String, Object> finTx : finTxList) {
             Long finTxId = ((Number) finTx.get("cardTransactionId")).longValue();
@@ -125,6 +126,7 @@ public class MyDataSyncService {
                     .categoryName((String) finTx.get("categoryName"))
                     .merchantId(finTx.get("merchantId") != null ? ((Number) finTx.get("merchantId")).longValue() : null)
                     .merchantName((String) finTx.get("merchantName"))
+                    .bankUserId(bankUserId) // bankUserId 추가
                     .transactionDate(LocalDate.parse((String) finTx.get("transactionDate")))
                     .transactionTime(LocalTime.parse((String) finTx.get("transactionTime")))
                     .transactionBalance(new BigDecimal(finTx.get("transactionBalance").toString()))

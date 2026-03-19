@@ -9,7 +9,9 @@ import com.poco.core.category.domain.repository.MainCategoryRepository;
 import com.poco.core.category.domain.repository.SubCategoryRepository;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
+import com.poco.core.global.response.PaginationResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +26,22 @@ public class CategoryService {
     private final MainCategoryRepository mainCategoryRepository;
     private final SubCategoryRepository subCategoryRepository;
 
+    public PaginationResponse<MainCategoryResponse> getMainCategories(Pageable pageable) {
+        List<MainCategory> mains = mainCategoryRepository.findAll();
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), mains.size());
+        
+        List<MainCategoryResponse> items = mains.subList(Math.max(0, Math.min(start, mains.size())), end).stream()
+                .map(main -> MainCategoryResponse.builder()
+                        .mainCategoryId(main.getId())
+                        .categoryName(main.getCategoryName())
+                        .description(main.getDescription())
+                        .build())
+                .collect(Collectors.toList());
+        
+        return PaginationResponse.of(items, pageable, mains.size());
+    }
+
     public List<MainCategoryResponse> getMainCategories() {
         return mainCategoryRepository.findAll().stream()
                 .map(main -> MainCategoryResponse.builder()
@@ -34,10 +52,30 @@ public class CategoryService {
                 .collect(Collectors.toList());
     }
 
+    public PaginationResponse<SubCategoryResponse> getSubCategories(Long mainCategoryId, Pageable pageable) {
+        // 메인 카테고리 존재 확인
+        mainCategoryRepository.findById(mainCategoryId)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+
+        List<SubCategory> subs = subCategoryRepository.findAllByMainCategoryId(mainCategoryId);
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), subs.size());
+        
+        List<SubCategoryResponse> items = subs.subList(Math.max(0, Math.min(start, subs.size())), end).stream()
+                .map(sub -> SubCategoryResponse.builder()
+                        .subCategoryId(sub.getId())
+                        .categoryName(sub.getCategoryName())
+                        .description(sub.getDescription())
+                        .build())
+                .collect(Collectors.toList());
+        
+        return PaginationResponse.of(items, pageable, subs.size());
+    }
+
     public List<SubCategoryResponse> getSubCategories(Long mainCategoryId) {
         // 메인 카테고리 존재 확인
         mainCategoryRepository.findById(mainCategoryId)
-                .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
 
         return subCategoryRepository.findAllByMainCategoryId(mainCategoryId).stream()
                 .map(sub -> SubCategoryResponse.builder()
@@ -48,36 +86,29 @@ public class CategoryService {
                 .collect(Collectors.toList());
     }
 
-    public List<TransactionCategoryResponse> getTransactionCategories(Long mainCategoryId) {
-        if (mainCategoryId != null) {
-            MainCategory main = mainCategoryRepository.findById(mainCategoryId)
-                    .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
-            return List.of(convertToTransactionCategoryResponse(main));
-        }
-
-        return mainCategoryRepository.findAll().stream()
-                .map(this::convertToTransactionCategoryResponse)
-                .collect(Collectors.toList());
-    }
-
-    public TransactionCategoryResponse getTransactionCategoryById(Long mainCategoryId) {
-        MainCategory main = mainCategoryRepository.findById(mainCategoryId)
-                .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
-        return convertToTransactionCategoryResponse(main);
-    }
-
-    private TransactionCategoryResponse convertToTransactionCategoryResponse(MainCategory main) {
-        List<TransactionCategoryResponse.SubCategoryInfo> subInfos = main.getSubCategories().stream()
-                .map(sub -> TransactionCategoryResponse.SubCategoryInfo.builder()
-                        .subCategoryId(sub.getId())
-                        .subCategoryName(sub.getCategoryName())
+    public PaginationResponse<TransactionCategoryResponse> getTransactionCategories(Pageable pageable) {
+        List<SubCategory> allSubs = subCategoryRepository.findAll();
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), allSubs.size());
+        
+        List<TransactionCategoryResponse> items = allSubs.subList(Math.max(0, Math.min(start, allSubs.size())), end).stream()
+                .map(sub -> TransactionCategoryResponse.builder()
+                        .transactionCategoryId(sub.getId())
+                        .categoryName(sub.getCategoryName())
+                        .mainCategoryId(sub.getMainCategory().getId())
                         .build())
                 .collect(Collectors.toList());
+        
+        return PaginationResponse.of(items, pageable, allSubs.size());
+    }
 
+    public TransactionCategoryResponse getTransactionCategoryById(Long transactionCategoryId) {
+        SubCategory sub = subCategoryRepository.findById(transactionCategoryId)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
         return TransactionCategoryResponse.builder()
-                .mainCategoryId(main.getId())
-                .mainCategoryName(main.getCategoryName())
-                .subCategories(subInfos)
+                .transactionCategoryId(sub.getId())
+                .categoryName(sub.getCategoryName())
+                .mainCategoryId(sub.getMainCategory().getId())
                 .build();
     }
 }
