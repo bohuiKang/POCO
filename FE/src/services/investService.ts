@@ -75,3 +75,40 @@ export const linkSecuritiesAccount = async (bankName: string): Promise<boolean> 
   console.log(`Linking account from ${bankName}...`);
   return new Promise(resolve => setTimeout(() => resolve(true), 1500));
 };
+
+export const fetchAIRecommendations = async (): Promise<Stock[]> => {
+  const allEtfs: Stock[] = [
+    { id: "e1", name: "TIGER 미국나스닥100", ticker: "133690", currentPrice: 112000, changeRate: 1.2, type: "ETF" },
+    { id: "e2", name: "KODEX 200", ticker: "069500", currentPrice: 35400, changeRate: 0.5, type: "ETF" },
+    { id: "e3", name: "ACE 미국S&P500", ticker: "360750", currentPrice: 15200, changeRate: 0.8, type: "ETF" },
+    { id: "e4", name: "SOL 미국배당다우존스", ticker: "446770", currentPrice: 10500, changeRate: -0.1, type: "ETF" },
+    { id: "e5", name: "TIGER 미국필라델피아반도체", ticker: "381170", currentPrice: 18500, changeRate: 2.1, type: "ETF" },
+    { id: "e6", name: "KODEX 미국달러선물", ticker: "261240", currentPrice: 13500, changeRate: 0.3, type: "ETF" },
+  ];
+  
+  // Randomly shuffle and pick 3
+  const shuffled = [...allEtfs].sort(() => 0.5 - Math.random());
+  return new Promise(resolve => setTimeout(() => resolve(shuffled.slice(0, 3)), 800));
+};
+
+export const fetchStockHistory = async (_stockId: string): Promise<any[]> => {
+  // Mock candle data (50 candles)
+  const data: any[] = [];
+  let prevClose = 100;
+  for (let i = 0; i < 50; i++) {
+    const open = prevClose + (Math.random() - 0.5) * 5;
+    const close = open + (Math.random() - 0.5) * 5;
+    const high = Math.max(open, close) + Math.random() * 2;
+    const low = Math.min(open, close) - Math.random() * 2;
+    data.push({
+      time: new Date(Date.now() - (50 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      open,
+      high,
+      low,
+      close,
+      volume: Math.floor(Math.random() * 1000000)
+    });
+    prevClose = close;
+  }
+  return new Promise(resolve => setTimeout(() => resolve(data), 600));
+};

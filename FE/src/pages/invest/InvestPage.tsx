@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { InvestSummaryCard } from '@/components/poco/invest/InvestSummaryCard';
 import { StockItem } from '@/components/poco/invest/StockItem';
+import { RecommendationSection } from '@/components/poco/invest/RecommendationSection';
 import { useInvestStore } from '@/store/useInvestStore';
 import { AmountText } from '@/components/common/AmountText';
 
@@ -18,6 +19,7 @@ export default function InvestPage() {
     isLinking,
     portfolio,
     watchlist,
+    recommendations,
     isLoading,
     fetchInvestData,
     linkAccount,
@@ -68,8 +70,8 @@ export default function InvestPage() {
                 <BarChart3 className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="font-bold text-sm">AI 포트폴리오 최적화</p>
-                <p className="text-[11px] text-muted-foreground">내 소비 데이터 기반의 맞춤형 ETF 추천</p>
+                <p className="font-bold text-sm">AI 포트폴리오 추천</p>
+                <p className="text-[11px] text-muted-foreground">시장 지표를 분석한 최적의 ETF 제안</p>
               </div>
             </div>
           </div>
@@ -119,6 +121,9 @@ export default function InvestPage() {
           totalProfitRate={portfolio.totalProfitRate} 
         />
       </section>
+
+      {/* Recommendations Section */}
+      <RecommendationSection recommendations={recommendations} />
 
       {/* Holdings Section */}
       <section className="px-1">

@@ -1,6 +1,8 @@
 import type { Stock } from "@/services/investService";
 import { AmountText } from "@/components/common/AmountText";
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { PATHS } from "@/router/paths";
 
 interface StockItemProps {
   stock: Stock;
@@ -9,6 +11,12 @@ interface StockItemProps {
 }
 
 export const StockItem = ({ stock, subtitleType, quantity }: StockItemProps) => {
+  const navigate = useNavigate();
+
+  const handleNavigate = () => {
+    navigate(PATHS.STOCK_DETAIL.replace(":id", stock.id));
+  };
+
   const subtitle = subtitleType === "holdings" ? `${quantity}주` : stock.ticker;
   const isPositive = stock.changeRate >= 0;
 
@@ -18,7 +26,10 @@ export const StockItem = ({ stock, subtitleType, quantity }: StockItemProps) => 
   const colorIdx = (stock.name.charCodeAt(0) + stock.name.length) % bgColors.length;
 
   return (
-    <div className="flex items-center justify-between p-5 bg-transparent hover:bg-slate-50 transition-all cursor-pointer group">
+    <div 
+      onClick={handleNavigate}
+      className="flex items-center justify-between p-5 bg-transparent hover:bg-slate-50 transition-all cursor-pointer group"
+    >
       <div className="flex items-center gap-4">
         <div className={`w-12 h-12 rounded-2xl ${bgColors[colorIdx]} flex items-center justify-center text-lg font-black ${textColors[colorIdx]} shadow-sm group-hover:scale-105 transition-transform`}>
           {stock.name.charAt(0)}

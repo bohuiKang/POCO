@@ -3,6 +3,7 @@ import {
   fetchInvestPortfolio, 
   fetchWatchlist, 
   fetchSurplusAssets,
+  fetchAIRecommendations,
   linkSecuritiesAccount,
   type Portfolio, 
   type Stock,
@@ -14,6 +15,7 @@ interface InvestState {
   isLinking: boolean;
   portfolio: Portfolio | null;
   watchlist: Stock[];
+  recommendations: Stock[];
   surplusAssets: SurplusAsset[];
   isLoading: boolean;
   
@@ -28,6 +30,7 @@ export const useInvestStore = create<InvestState>((set, get) => ({
   isLinking: false,
   portfolio: null,
   watchlist: [],
+  recommendations: [],
   surplusAssets: [],
   isLoading: false,
 
@@ -37,13 +40,15 @@ export const useInvestStore = create<InvestState>((set, get) => ({
 
     set({ isLoading: true });
     try {
-      const [portfolioData, watchlistData] = await Promise.all([
+      const [portfolioData, watchlistData, recommendationData] = await Promise.all([
         fetchInvestPortfolio(),
-        fetchWatchlist()
+        fetchWatchlist(),
+        fetchAIRecommendations()
       ]);
       set({ 
         portfolio: portfolioData, 
         watchlist: watchlistData, 
+        recommendations: recommendationData,
         isLoading: false 
       });
     } catch (error) {

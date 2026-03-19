@@ -6,6 +6,7 @@ import AuthGuard from "@/components/common/AuthGuard";
 
 import HomePage from "@/pages/home/HomePage";
 import InvestPage from "@/pages/invest/InvestPage";
+import StockDetailPage from "@/pages/invest/StockDetailPage";
 import MyPage from "@/pages/my/MyPage";
 import LinkedAccountsPage from "@/pages/my/LinkedAccountsPage";
 import SalaryInfoPage from "@/pages/my/SalaryInfoPage";
@@ -50,12 +51,12 @@ export const routes: RouteObject[] = [
         element: <SalaryFlowSurplusPage />,
       },
       {
-        path: PATHS.SALARY_FLOW_BUDGET,
-        element: <SalaryFlowBudgetPage />,
-      },
-      {
         path: PATHS.INVEST,
         element: <InvestPage />,
+      },
+      {
+        path: PATHS.STOCK_DETAIL,
+        element: <StockDetailPage />,
       },
       {
         path: PATHS.MY,
@@ -89,14 +90,14 @@ export const routes: RouteObject[] = [
         path: PATHS.TRANSFER,
         element: <TransferPage />,
       },
+      {
+        path: "*",
+        element: <NotFoundPage />,
+      },
     ],
   },
   {
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
-  },
-  {
-    path: "*",
-    element: <NotFoundPage />,
   },
 ];

@@ -4,6 +4,7 @@ export const PATHS = {
   ONBOARDING: "/onboarding",
   REPORT: "/report",
   INVEST: "/invest",
+  STOCK_DETAIL: "/invest/stock/:id",
   MY: "/my",
   MY_ACCOUNTS: "/my/accounts",
   MY_SALARY: "/my/salary",
