@@ -13,19 +13,11 @@ export const fetchMyAccounts = async (): Promise<Account[]> => {
       resolve([
         {
           id: "acc_1",
-          bankName: "KB국민",
-          accountName: "KB국민 주거래통장",
-          accountNumberMasked: "110-***-1234",
-          balance: 1250000,
+          bankName: "카카오뱅크",
+          accountName: "주거래통장(체크카드)",
+          accountNumberMasked: "1212-1212-1111",
+          balance: 55100,
           isPrimary: true,
-        },
-        {
-          id: "acc_2",
-          bankName: "신한",
-          accountName: "신한 Deep Dream",
-          accountNumberMasked: "110-***-5678",
-          balance: 350000,
-          isPrimary: false,
         },
       ]);
     }, 600);
