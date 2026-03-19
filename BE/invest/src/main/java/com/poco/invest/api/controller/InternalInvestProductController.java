@@ -1,0 +1,246 @@
+package com.poco.invest.api.controller;
+
+import com.poco.invest.api.request.InternalInvestRequests.*;
+import com.poco.invest.api.response.InternalOrderResponses.*;
+import com.poco.invest.api.response.InternalOrderResponses.OrderResponse;
+import com.poco.invest.api.response.InternalOrderResponses.HoldingResponse;
+import com.poco.invest.api.response.InternalOrderResponses.InvestmentAccountResponse;
+import com.poco.invest.api.response.InternalProductResponses.*;
+import com.poco.invest.api.response.InternalProductResponses.ProductResponse;
+import com.poco.invest.api.response.InternalProductResponses.ProductPriceHistoryResponse;
+import com.poco.invest.api.response.InternalProductResponses.PricePoint;
+import com.poco.invest.application.service.ProductIndicatorService;
+import com.poco.invest.domain.model.*;
+import com.poco.invest.infrastructure.persistence.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping("/internal/api/v1")
+@RequiredArgsConstructor
+public class InternalInvestProductController {
+
+    private final EtfProductRepository etfProductRepository;
+    private final EtfPriceHistoryRepository etfPriceHistoryRepository;
+    private final InvestmentUserRepository investmentUserRepository;
+    private final InvestmentAccountRepository investmentAccountRepository;
+    private final InvestmentAccountConnectionRepository investmentAccountConnectionRepository;
+    private final ProductIndicatorService productIndicatorService;
+    private final InvestmentOrderRepository investmentOrderRepository;
+    private final InvestmentHoldingRepository investmentHoldingRepository;
+
+    @GetMapping("/etf-products")
+    public List<ProductResponse> getAllProducts() {
+        return etfProductRepository.findAll().stream()
+                .map(this::mapToProductResponse)
+                .collect(Collectors.toList());
+    }
+
+    @GetMapping("/etf-products/recommend")
+    public List<ProductResponse> getRecommendedProducts(@RequestParam(defaultValue = "1") int limit) {
+        List<EtfProduct> all = etfProductRepository.findAll();
+        java.util.Collections.shuffle(all);
+        return all.stream()
+                .limit(limit)
+                .map(this::mapToProductResponse)
+                .collect(Collectors.toList());
+    }
+
+    @GetMapping("/etf-products/{etfProductId}")
+    public ProductResponse getProduct(@PathVariable Long etfProductId) {
+        EtfProduct product = etfProductRepository.findById(etfProductId)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        
+        // Trigger indicator recalculation for the demo
+        productIndicatorService.calculateIndicators(etfProductId);
+        
+        return mapToProductResponse(product);
+    }
+
+    @GetMapping("/etf-products/{etfProductId}/price-history")
+    public ProductPriceHistoryResponse getPriceHistory(@PathVariable Long etfProductId, @RequestParam(defaultValue = "120") int limit) {
+        EtfProduct product = etfProductRepository.findById(etfProductId)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        
+        List<PricePoint> history = etfPriceHistoryRepository.findByEtfProductIdOrderByPriceDateDesc(etfProductId, PageRequest.of(0, limit))
+                .stream()
+                .map(h -> new PricePoint(h.getPriceDate().toString(), h.getPrice(), h.getChangeAmount(), h.getChangeRate()))
+                .collect(Collectors.toList());
+        
+        return new ProductPriceHistoryResponse(product.getTicker(), history);
+    }
+
+    private ProductResponse mapToProductResponse(EtfProduct p) {
+        return new ProductResponse(
+                p.getId(), p.getTicker(), p.getProductName(), p.getMarket(), p.getAssetClass(),
+                p.getCurrentPrice(), p.getPriceChangeRate(), p.getRsi14(),
+                p.getMa5(), p.getMa20(), p.getMa60(), p.getMa120()
+        );
+    }
+
+    @PostMapping("/investment-users")
+    public InvestmentUserResponse registerUser(@RequestBody InvestmentUserRegisterRequest request) {
+        Long pocoUserId = request.getPocoUserId();
+        InvestmentUser user = investmentUserRepository.findByPocoUserId(pocoUserId)
+                .orElseGet(() -> investmentUserRepository.save(InvestmentUser.builder()
+                        .pocoUserId(pocoUserId)
+                        .name(request.getName())
+                        .phoneNumber(request.getPhoneNumber())
+                        .status(InvestmentUser.UserStatus.ACTIVE)
+                        .build()));
+        
+        return new InvestmentUserResponse(user.getId(), user.getPocoUserId(), user.getName(), user.getPhoneNumber(), user.getStatus().name());
+    }
+
+    @GetMapping("/investment-users")
+    public InvestmentUserResponse getInvestmentUser(@RequestParam Long pocoUserId) {
+        InvestmentUser user = investmentUserRepository.findByPocoUserId(pocoUserId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return new InvestmentUserResponse(user.getId(), user.getPocoUserId(), user.getName(), user.getPhoneNumber(), user.getStatus().name());
+    }
+
+    @PostMapping("/investment-account-connections")
+    public AccountConnectionResponse createConnection(@RequestBody AccountConnectionRequest request) {
+        Long investmentUserId = request.getInvestmentUserId();
+        InvestmentUser user = investmentUserRepository.findById(investmentUserId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        
+        InvestmentAccountConnection connection = investmentAccountConnectionRepository.save(InvestmentAccountConnection.builder()
+                .investmentUser(user)
+                .brokerCode(request.getBrokerCode())
+                .connectionStatus("CONNECTED")
+                .connectedAt(LocalDateTime.now())
+                .build());
+        
+        return new AccountConnectionResponse(connection.getId(), user.getId(), connection.getBrokerCode(), connection.getConnectionStatus(), connection.getConnectedAt().toString());
+    }
+
+    @GetMapping("/investment-account-connections")
+    public AccountConnectionResponse getConnection(@RequestParam Long investmentUserId) {
+        InvestmentAccountConnection connection = investmentAccountConnectionRepository.findByInvestmentUserId(investmentUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Connection not found"));
+        return new AccountConnectionResponse(connection.getId(), investmentUserId, connection.getBrokerCode(), connection.getConnectionStatus(), connection.getConnectedAt().toString());
+    }
+
+    @PostMapping("/investment-orders")
+    @jakarta.transaction.Transactional
+    public OrderResponse placeOrder(@RequestBody OrderRequest request) {
+        InvestmentAccount account = investmentAccountRepository.findById(request.getInvestmentAccountId())
+                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+        
+        EtfProduct product = etfProductRepository.findById(request.getEtfProductId())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid ETF Product ID"));
+
+        BigDecimal totalAmount = product.getCurrentPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
+        
+        String orderType = request.getSide(); // Using 'side' from OrderRequest
+        
+        if ("BUY".equalsIgnoreCase(orderType)) {
+            account.deductBalance(totalAmount);
+            InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
+                    .orElseGet(() -> InvestmentHolding.builder()
+                            .investmentAccount(account)
+                            .etfProduct(product)
+                            .quantity(0)
+                            .averageBuyPrice(BigDecimal.ZERO)
+                            .build());
+            holding.updateHolding(request.getQuantity().intValue(), product.getCurrentPrice());
+            investmentHoldingRepository.save(holding);
+        } else if ("SELL".equalsIgnoreCase(orderType)) {
+            InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("No holdings to sell"));
+            holding.updateHolding(-request.getQuantity().intValue(), product.getCurrentPrice());
+            account.addBalance(totalAmount);
+            if (holding.getQuantity() == 0) {
+                investmentHoldingRepository.delete(holding);
+            } else {
+                investmentHoldingRepository.save(holding);
+            }
+        }
+
+        InvestmentOrder order = InvestmentOrder.builder()
+                .investmentAccount(account)
+                .etfProduct(product)
+                .orderType(orderType.toUpperCase())
+                .quantity(request.getQuantity().intValue())
+                .price(product.getCurrentPrice())
+                .totalAmount(totalAmount)
+                .orderStatus("FILLED")
+                .orderedAt(LocalDateTime.now())
+                .build();
+        
+        investmentOrderRepository.save(order);
+        investmentAccountRepository.save(account);
+
+        return new OrderResponse(
+                order.getId(), 
+                account.getId(), 
+                product.getId(), 
+                product.getTicker(), 
+                order.getOrderType(), 
+                order.getPrice(), 
+                order.getQuantity().longValue(), 
+                order.getTotalAmount(), 
+                order.getOrderStatus(), 
+                order.getOrderedAt().toString()
+        );
+    }
+
+    @GetMapping("/investment-orders/{investmentAccountId}/holdings")
+    public List<HoldingResponse> getHoldings(@PathVariable Long investmentAccountId) {
+        return investmentHoldingRepository.findByInvestmentAccountId(investmentAccountId).stream()
+                .map(h -> new HoldingResponse(
+                        h.getId(), 
+                        h.getEtfProduct().getId(), 
+                        h.getEtfProduct().getTicker(), 
+                        h.getQuantity().longValue(), 
+                        h.getAverageBuyPrice()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    @GetMapping("/investment-orders")
+    public List<OrderResponse> getOrderHistory(@RequestParam Long investmentAccountId) {
+        return investmentOrderRepository.findByInvestmentAccountIdOrderByOrderedAtDesc(investmentAccountId).stream()
+                .map(o -> new OrderResponse(
+                        o.getId(), 
+                        investmentAccountId, 
+                        o.getEtfProduct().getId(), 
+                        o.getEtfProduct().getTicker(), 
+                        o.getOrderType(), 
+                        o.getPrice(), 
+                        o.getQuantity().longValue(), 
+                        o.getTotalAmount(), 
+                        o.getOrderStatus(), 
+                        o.getOrderedAt().toString()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    @GetMapping("/investment-accounts")
+    public List<InvestmentAccountResponse> getInvestmentAccounts(@RequestParam Long investmentUserId) {
+        return investmentAccountRepository.findByInvestmentUserId(investmentUserId).stream()
+                .map(this::mapToAccountResponse)
+                .collect(Collectors.toList());
+    }
+
+    @GetMapping("/investment-accounts/{investmentAccountId}")
+    public InvestmentAccountResponse getInvestmentAccount(@PathVariable Long investmentAccountId) {
+        InvestmentAccount account = investmentAccountRepository.findById(investmentAccountId)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+        return mapToAccountResponse(account);
+    }
+
+    private InvestmentAccountResponse mapToAccountResponse(InvestmentAccount a) {
+        return new InvestmentAccountResponse(a.getId(), a.getInvestmentUser().getId(), a.getAccountNo(), a.getStatus(), a.getCashBalance());
+    }
+}
