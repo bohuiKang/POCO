@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
+import { 
+  Calendar, 
+  DollarSign
+} from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
-import SectionTitle from "@/components/common/SectionTitle";
 
 export interface FixedExpense {
   name: string;
@@ -20,89 +22,62 @@ interface SalaryInputFormProps {
 }
 
 export default function SalaryInputForm({ 
-  title = "급여 정보를 입력해주세요",
-  subtitle = "예산 추천을 위해 필요해요",
   ctaText = "다음",
   initialSalary, 
   initialPayDay,
-  initialExpectedExpense, 
-  fixedExpenses = [
-    { name: "월세", amount: 600000 },
-    { name: "통신비", amount: 80000 },
-    { name: "교통비", amount: 150000 },
-  ],
   onNext 
 }: SalaryInputFormProps) {
   const [salary, setSalary] = useState(initialSalary ? initialSalary.toLocaleString() : "3,500,000");
   const [payDay, setPayDay] = useState(initialPayDay || "25");
-  const [expectedExpense, setExpectedExpense] = useState(initialExpectedExpense ? initialExpectedExpense.toLocaleString() : "2,100,000");
 
-  const isValid = salary.trim() !== "" && expectedExpense.trim() !== "" && payDay.trim() !== "";
+  const isValid = salary.trim() !== "" && payDay.trim() !== "";
 
   return (
-    <div className="flex flex-col h-full pt-10">
-      <SectionTitle 
-        title={title} 
-        subtitle={subtitle} 
-      />
-
-      <div className="space-y-6 mb-auto pb-24">
-        <div>
-          <label className="text-sm font-medium text-muted-foreground mb-2 block">월 급여</label>
-          <div className="relative">
-            <Input
+    <div className="flex flex-col h-full space-y-10 pb-32 pt-4">
+      <div className="space-y-8">
+        {/* Salary Input */}
+        <div className="space-y-3">
+          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">평균 월 급여</label>
+          <div className="relative group">
+            <div className="absolute left-6 top-1/2 -translate-y-1/2 w-10 h-10 bg-primary/10 rounded-2xl flex items-center justify-center text-primary transition-transform group-focus-within:scale-110">
+              <DollarSign className="w-5 h-5" />
+            </div>
+            <input
               value={salary}
               onChange={(e) => setSalary(e.target.value.replace(/[^0-9,]/g, ""))}
-              className="h-14 rounded-xl bg-secondary border-0 text-base font-bold pr-12"
+              className="w-full h-20 rounded-[32px] bg-white border border-slate-200/60 pl-20 pr-12 text-2xl font-black text-foreground focus:ring-4 focus:ring-primary/5 outline-none transition-all placeholder:text-slate-200"
+              placeholder="0"
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">원</span>
+            <span className="absolute right-8 top-1/2 -translate-y-1/2 font-bold text-slate-300">원</span>
           </div>
         </div>
-        <div>
-          <label className="text-sm font-medium text-muted-foreground mb-2 block">급여일</label>
-          <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium z-10">매월</span>
-            <Input
+
+        {/* Pay Day Input */}
+        <div className="space-y-3">
+          <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">급여 입금일</label>
+          <div className="relative group">
+            <div className="absolute left-6 top-1/2 -translate-y-1/2 w-10 h-10 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 transition-transform group-focus-within:scale-110">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <span className="absolute left-20 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">매월</span>
+            <input
               value={payDay}
               onChange={(e) => setPayDay(e.target.value.replace(/[^0-9]/g, ""))}
-              className="h-14 rounded-xl bg-secondary border-0 text-base font-bold pl-12 pr-12"
+              className="w-full h-20 rounded-[32px] bg-white border border-slate-200/60 pl-32 pr-12 text-2xl font-black text-foreground focus:ring-4 focus:ring-primary/5 outline-none transition-all placeholder:text-slate-200"
               maxLength={2}
+              placeholder="25"
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">일</span>
+            <span className="absolute right-8 top-1/2 -translate-y-1/2 font-bold text-slate-300 text-lg">일</span>
           </div>
-        </div>
-        <div>
-          <label className="text-sm font-medium text-muted-foreground mb-2 block">예상 월 지출</label>
-          <div className="relative mb-3">
-            <Input
-              value={expectedExpense}
-              onChange={(e) => setExpectedExpense(e.target.value.replace(/[^0-9,]/g, ""))}
-              className="h-14 rounded-xl bg-secondary border-0 text-base font-bold pr-12"
-            />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">원</span>
-          </div>
-          
-          {fixedExpenses.length > 0 && (
-            <div className="bg-secondary/50 rounded-xl p-4 mt-4">
-              <p className="text-xs font-bold text-muted-foreground mb-3">AI가 아래 고정비를 찾아냈어요</p>
-              <ul className="space-y-2">
-                {fixedExpenses.map((exp, i) => (
-                  <li key={i} className="flex justify-between items-center bg-background p-3 rounded-lg border shadow-sm">
-                    <span className="text-sm font-medium">{exp.name}</span>
-                    <span className="text-sm font-bold text-primary">{exp.amount.toLocaleString()}원</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
       
-      <div className="pt-4 bg-background z-10">
-        <BottomCTA onClick={() => onNext({ salary, payDay, expectedExpense })} disabled={!isValid}>
+      <div className="fixed bottom-10 left-6 right-6 z-20">
+        <BottomCTA onClick={() => onNext({ salary, payDay, expectedExpense: "0" })} disabled={!isValid}>
           {ctaText}
         </BottomCTA>
       </div>
     </div>
   );
 }
+

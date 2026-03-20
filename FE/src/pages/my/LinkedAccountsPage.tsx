@@ -1,64 +1,98 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Trash2 } from 'lucide-react';
+import { 
+  ChevronLeft, 
+  Plus, 
+  ShieldCheck, 
+  AlertCircle
+} from 'lucide-react';
 import { useAccountStore } from '@/store/useAccountStore';
 
 export default function LinkedAccountsPage() {
   const navigate = useNavigate();
-  const { accounts, fetchAccounts, isLoading, removeAccount } = useAccountStore();
+  const { accounts, fetchAccounts, isLoading } = useAccountStore();
 
   useEffect(() => {
     fetchAccounts();
   }, [fetchAccounts]);
 
-  const handleRemove = (accountId: string, isPrimary: boolean) => {
-    if (isPrimary) {
-      alert("주거래 계좌는 연동 해제할 수 없습니다. 주거래 통장 변경 후 해제해주세요.");
-      return;
-    }
-    if (confirm("해당 통장 연동을 해제하시겠습니까?")) {
-      removeAccount(accountId);
-      alert("연동이 해제되었습니다.");
-    }
+
+  const getBankColor = (bankName: string) => {
+    if (bankName.includes('카카오')) return 'bg-yellow-400 text-black';
+    if (bankName.includes('토스')) return 'bg-blue-600 text-white';
+    if (bankName.includes('신한')) return 'bg-blue-800 text-white';
+    return 'bg-slate-200 text-slate-600';
   };
 
   return (
-    <div className="flex flex-col h-full bg-background pb-4">
-      <div className="flex items-center gap-2 p-4 mb-4">
-        <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-foreground hover:bg-secondary rounded-full transition-colors">
-          <ChevronLeft className="w-6 h-6" />
+    <div className="flex flex-col min-h-screen bg-slate-50/50 -mx-4 pb-20 animate-in fade-in slide-in-from-right-4 duration-500">
+      {/* Header */}
+      <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-xl px-4 py-4 flex items-center gap-2 border-b border-slate-200/60">
+        <button 
+          onClick={() => navigate(-1)}
+          className="p-2 -ml-1 hover:bg-slate-100 rounded-xl transition-colors"
+        >
+          <ChevronLeft className="w-6 h-6 text-foreground" />
         </button>
-        <h1 className="text-xl font-bold text-foreground">연동 계좌 관리</h1>
-      </div>
+        <h1 className="text-lg font-black text-foreground tracking-tight">연동 계좌 관리</h1>
+      </header>
 
-      <div className="px-6 flex-1 overflow-y-auto">
+      {/* Account List */}
+      <div className="px-6 py-6 space-y-4 flex-1">
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">연동된 계좌 {accounts.length}개</h2>
+          <div className="flex items-center gap-1.5 px-2 py-1 bg-green-50 rounded-lg">
+            <ShieldCheck className="w-3 h-3 text-green-500" />
+            <span className="text-[10px] font-black text-green-600 uppercase tracking-tighter">Secure Sync</span>
+          </div>
+        </div>
+
         {isLoading ? (
-          <div className="flex items-center justify-center p-10 text-muted-foreground">정보를 불러오는 중...</div>
+          <div className="flex flex-col items-center justify-center py-20 animate-pulse">
+            <div className="w-12 h-12 bg-muted rounded-full mb-4" />
+            <div className="w-24 h-3 bg-muted rounded" />
+          </div>
         ) : accounts.length === 0 ? (
-          <div className="text-center p-10 text-muted-foreground">연동된 계좌가 없습니다.</div>
+          <div className="flex flex-col items-center justify-center py-20 px-8 text-center bg-white rounded-3xl border border-dashed border-slate-200">
+            <AlertCircle className="w-10 h-10 text-slate-300 mb-4" />
+            <p className="text-sm font-bold text-slate-400">연동된 계좌가 없습니다.<br />새로운 금융기관을 연결해보세요.</p>
+          </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {accounts.map(account => (
-              <div key={account.id} className="flex items-center justify-between p-4 bg-card rounded-2xl border border-border">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-bold text-muted-foreground">{account.bankName}</span>
-                    {account.isPrimary && (
-                      <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded font-bold">주거래</span>
-                    )}
+              <div 
+                key={account.id} 
+                className="group relative flex items-center justify-between p-5 bg-white rounded-[28px] border border-slate-200/60 shadow-sm hover:border-primary/30 transition-all active:scale-[0.99]"
+              >
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 rounded-2xl ${getBankColor(account.bankName)} flex items-center justify-center font-black text-xs shadow-sm`}>
+                    {account.bankName.slice(0, 2)}
                   </div>
-                  <p className="font-semibold text-foreground">{account.accountName}</p>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <p className="text-[15px] font-bold text-foreground tracking-tight">{account.accountName}</p>
+                      {account.isPrimary && (
+                        <span className="text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-black uppercase tracking-tighter">Primary</span>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-bold text-slate-400 tracking-tight">{account.bankName} {account.accountNumberMasked}</p>
+                  </div>
                 </div>
-                <button 
-                  onClick={() => handleRemove(account.id, account.isPrimary)}
-                  className="p-2 text-muted-foreground hover:text-destructive transition-colors rounded-full"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
               </div>
             ))}
           </div>
         )}
+      </div>
+
+      {/* Floating Add Button */}
+      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 w-full max-w-md px-6">
+        <button 
+          onClick={() => navigate('/onboarding')}
+          className="w-full h-14 bg-slate-900 text-white rounded-2xl font-black flex items-center justify-center gap-2 shadow-xl shadow-slate-900/20 active:scale-[0.98] transition-all"
+        >
+          <Plus className="w-5 h-5" />
+          새로운 계좌 연결하기
+        </button>
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ interface AccountState {
   updateBudgets: (newBudgets: BudgetCategory[]) => void;
   addBudgetSpent: (category: string, amount: number) => void;
   removeAccount: (accountId: string) => void;
+  setPrimaryAccount: (accountId: string) => void;
 }
 
 export const useAccountStore = create<AccountState>((set, get) => ({
@@ -27,6 +28,12 @@ export const useAccountStore = create<AccountState>((set, get) => ({
 
   setPrimaryAccountBalanceThreshold: (amount: number) => set({ primaryAccountBalanceThreshold: amount }),
   removeAccount: (accountId: string) => set((state) => ({ accounts: state.accounts.filter(a => a.id !== accountId) })),
+  setPrimaryAccount: (accountId: string) => set((state) => ({
+    accounts: state.accounts.map(a => ({
+      ...a,
+      isPrimary: a.id === accountId
+    }))
+  })),
 
   fetchAccounts: async () => {
     if (get().accounts.length > 0 || get().isLoading) return;
