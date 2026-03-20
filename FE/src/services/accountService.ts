@@ -19,6 +19,22 @@ export const fetchMyAccounts = async (): Promise<Account[]> => {
           balance: 55100,
           isPrimary: true,
         },
+        {
+          id: "acc_2",
+          bankName: "토스뱅크",
+          accountName: "모임 통장",
+          accountNumberMasked: "1000-0101-2222",
+          balance: 1250000,
+          isPrimary: false,
+        },
+        {
+          id: "acc_3",
+          bankName: "신한은행",
+          accountName: "청년 저축 통장",
+          accountNumberMasked: "110-123-456789",
+          balance: 4850000,
+          isPrimary: false,
+        },
       ]);
     }, 600);
   });

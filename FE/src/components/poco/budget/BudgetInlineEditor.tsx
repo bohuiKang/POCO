@@ -1,64 +1,80 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { BudgetCategory } from "@/services/budgetService";
 import BudgetCategoryEditableRow from "./BudgetCategoryEditableRow";
-import BottomCTA from "@/components/common/BottomCTA";
+import { PieChart } from "lucide-react";
 
 interface BudgetInlineEditorProps {
   initialBudgets: BudgetCategory[];
   totalAmountText?: string;
-  ctaText?: string;
-  onSaveAll: (finalBudgets: BudgetCategory[]) => void;
 }
 
 export default function BudgetInlineEditor({
   initialBudgets,
   totalAmountText = "총 한 달 예산",
-  ctaText = "전체 저장",
-  onSaveAll
 }: BudgetInlineEditorProps) {
   const [localBudgets, setLocalBudgets] = useState<BudgetCategory[]>([]);
-  const [currentlyEditingIndex, setCurrentlyEditingIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    if (initialBudgets.length > 0 && localBudgets.length === 0) {
+    if (initialBudgets.length > 0) {
       setLocalBudgets(initialBudgets.map(b => ({ ...b })));
     }
-  }, [initialBudgets, localBudgets.length]);
+  }, [initialBudgets]);
 
   const totalAmount = localBudgets.reduce((sum, b) => sum + b.amount, 0);
 
-  const handleSaveRow = (index: number, newName: string, newAmount: number) => {
-    const newBudgets = [...localBudgets];
-    newBudgets[index] = { ...newBudgets[index], name: newName, amount: newAmount };
-    
-    // Recalculate percentages
-    const newTotal = newBudgets.reduce((sum, b) => sum + b.amount, 0);
-    newBudgets.forEach(b => {
-      b.percentage = newTotal > 0 ? Math.round((b.amount / newTotal) * 100) : 0;
-    });
-    
-    setLocalBudgets(newBudgets);
-    setCurrentlyEditingIndex(null);
-  };
-
-  const handleSaveAll = () => {
-    // Determine validity? If total is 0 or negative maybe warn, but for now just save.
-    onSaveAll(localBudgets);
-  };
-
   if (initialBudgets.length === 0) {
-    return <div className="flex items-center justify-center p-10 text-muted-foreground">목록을 불러오는 중...</div>;
+    return (
+      <div className="flex flex-col items-center justify-center py-20 px-8 text-center animate-pulse">
+        <div className="w-16 h-16 bg-slate-100 rounded-3xl mb-4" />
+        <p className="text-sm font-bold text-slate-400">예산 목록을 불러오는 중...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col h-full bg-background relative">
-      <div className="flex-1 px-5 overflow-y-auto pb-24">
-        <div className="bg-secondary/50 p-5 rounded-2xl mb-6 flex flex-col items-center justify-center">
-          <span className="text-sm font-bold text-muted-foreground mb-1">{totalAmountText}</span>
-          <span className="text-2xl font-black text-primary">{totalAmount.toLocaleString()}<span className="text-lg">원</span></span>
-        </div>
+    <div className="flex flex-col h-full bg-slate-50/50 relative animate-in fade-in duration-500">
+      <div className="flex-1 px-6 overflow-y-auto pb-12">
+        {/* Total Budget Summary Card */}
+        <section className="mt-4 mb-8">
+          <div className="p-6 bg-slate-900 rounded-[32px] text-white shadow-xl shadow-slate-900/10 relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-8 opacity-10">
+              <PieChart className="w-24 h-24" />
+            </div>
+            
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center gap-2 px-3 py-1 bg-white/10 rounded-full w-fit">
+                <PieChart className="w-3 h-3 text-primary" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-white/80">{totalAmountText}</span>
+              </div>
+              
+              <div className="space-y-0.5">
+                <p className="text-3xl font-black tracking-tighter">
+                  {totalAmount.toLocaleString()}
+                  <span className="text-lg ml-1 font-bold text-white/50">원</span>
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
+                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Active Budgeting</p>
+                </div>
+              </div>
 
-        <p className="text-sm font-bold text-muted-foreground mb-4 px-1">항목을 클릭하여 예산을 수정해보세요</p>
+              {/* Distribution Bar */}
+              <div className="flex h-2.5 w-full bg-white/10 rounded-full overflow-hidden mt-4">
+                {localBudgets.map((b, i) => (
+                  <div 
+                    key={i} 
+                    className={`${b.color || 'bg-slate-400'} transition-all duration-700 ease-out`} 
+                    style={{ width: `${totalAmount > 0 ? (b.amount / totalAmount) * 100 : 0}%` }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="flex items-center justify-between mb-4 px-1">
+          <h3 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">카테고리별 예산 분배</h3>
+        </div>
 
         <div className="space-y-3">
           {localBudgets.map((category, index) => (
@@ -67,20 +83,10 @@ export default function BudgetInlineEditor({
               name={category.name}
               amount={category.amount}
               totalAmount={totalAmount}
-              color={category.color}
-              isEditing={currentlyEditingIndex === index}
-              onEditStart={() => setCurrentlyEditingIndex(index)}
-              onSave={(newName, newAmount) => handleSaveRow(index, newName, newAmount)}
-              onCancel={() => setCurrentlyEditingIndex(null)}
+              color={category.color || 'bg-slate-400'}
             />
           ))}
         </div>
-      </div>
-
-      <div className="mt-auto bg-background pt-4 shrink-0">
-        <BottomCTA onClick={handleSaveAll} disabled={currentlyEditingIndex !== null}>
-          {ctaText}
-        </BottomCTA>
       </div>
     </div>
   );
