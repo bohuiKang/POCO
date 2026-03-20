@@ -19,6 +19,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,13 +35,19 @@ public class KisWebSocketClient extends TextWebSocketHandler {
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    private final Map<String, String> tickerToName = new ConcurrentHashMap<>();
     private WebSocketSession session;
 
     @PostConstruct
     public void connect() {
         try {
             StandardWebSocketClient client = new StandardWebSocketClient();
-            client.execute(this, kisProperties.getWebsocketUrl()).get();
+            // Increase buffer size to avoid "The decoded text message was too big for the output buffer" (code 1009)
+            client.setUserProperties(Map.of(
+                    "org.apache.tomcat.websocket.textBufferSize", 1024000,
+                    "org.apache.tomcat.websocket.binaryBufferSize", 1024000
+            ));
+            client.execute(this, kisProperties.getWebsocketUrl());
         } catch (Exception e) {
             log.error("Failed to connect to KIS WebSocket", e);
         }
@@ -48,14 +55,35 @@ public class KisWebSocketClient extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
+        log.info("Successfully connected to KIS WebSocket");
         this.session = session;
-        log.info("Connected to KIS WebSocket. Starting subscriptions...");
         subscribeAll();
+    }
+
+    @Override
+    public void afterConnectionClosed(WebSocketSession session, org.springframework.web.socket.CloseStatus status) {
+        log.warn("KIS WebSocket connection closed: {}. Reconnecting in 5 seconds...", status);
+        reconnect();
+    }
+
+    private void reconnect() {
+        try {
+            Thread.sleep(5000);
+            connect();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public void subscribeAll() {
         List<EtfProduct> products = etfProductRepository.findAll();
+        if (products.isEmpty()) {
+            log.warn("No ETF products found in DB to subscribe.");
+            return;
+        }
+        log.info("Subscribing to {} ETF products from DB...", products.size());
         for (EtfProduct product : products) {
+            tickerToName.put(product.getTicker(), product.getProductName());
             subscribe(product.getTicker());
         }
     }
@@ -82,8 +110,10 @@ public class KisWebSocketClient extends TextWebSocketHandler {
             request.put("body", body);
 
             String json = objectMapper.writeValueAsString(request);
-            session.sendMessage(new TextMessage(json));
-            log.info("Requested subscription for ticker: {}", ticker);
+            if (session != null && session.isOpen()) {
+                session.sendMessage(new TextMessage(json));
+                log.info("Requested subscription for ticker: {}", ticker);
+            }
         } catch (Exception e) {
             log.error("Failed to subscribe to ticker: {}", ticker, e);
         }
@@ -92,54 +122,42 @@ public class KisWebSocketClient extends TextWebSocketHandler {
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
         String payload = message.getPayload();
-        log.debug("Received KIS message: {}", payload);
-
+        
+        // KIS real-time data format: Encrypt|TR_ID|Count|DataSegment
+        // DataSegment fields are separated by '^'
         if (payload.startsWith("0") || payload.startsWith("1")) {
-            // Real-time data usually starts with '0' or '1' (encrypted vs plain)
-            // Format: tr_id|ticker|data_count|pipe_delimited_data
             String[] parts = payload.split("\\|");
-            if (parts.length > 3 && "H0STCNT0".equals(parts[0])) {
-                parseAndPublish(parts[1], parts[3]);
+            if (parts.length > 3 && "H0STCNT0".equals(parts[1])) {
+                parseAndPublish(parts[3]);
             }
+        } else {
+            log.debug("Received non-data KIS message: {}", payload);
         }
     }
 
-    private void parseAndPublish(String ticker, String data) {
-        // Data format: Ticker|Time|Price|Sign|Change|Rate|...
-        // We need Price (index 2) and Rate (index 5)
+    private void parseAndPublish(String data) {
         String[] fields = data.split("\\^");
         if (fields.length > 5) {
+            String ticker = fields[0];
+            String stockName = tickerToName.getOrDefault(ticker, "Unknown");
             try {
                 BigDecimal currentPrice = new BigDecimal(fields[2]);
-                BigDecimal changeRate = new BigDecimal(fields[5]);
-
-                // Update Redis Cache (F2)
-                priceCacheService.cachePrice(ticker, currentPrice);
+                
+                // Update Redis Cache (Price Source of Truth)
+                priceCacheService.cachePrice(ticker, stockName, currentPrice);
 
                 Map<String, Object> tick = new HashMap<>();
                 tick.put("stockCode", ticker);
+                tick.put("stockName", stockName);
                 tick.put("currentPrice", currentPrice);
-                // Note: stockName is optional in Python, but we can add it for completeness
                 tick.put("timestamp", LocalDateTime.now().toString());
 
+                // Publish to Kafka for Python DE Server (MA, RSI, Sudden Fluctuation Detection)
                 kafkaTemplate.send("stock-price-stream", ticker, tick);
-                log.debug("Published KIS tick for Python/Core: {} ({}%)", ticker, currentPrice, changeRate);
+                log.debug("Published price tick for {} ({}): {}", ticker, stockName, currentPrice);
 
-                // Sudden fluctuation detection (F4/F7)
-                if (changeRate.abs().compareTo(new BigDecimal("0.5")) > 0) {
-                    String type = changeRate.compareTo(BigDecimal.ZERO) > 0 ? "SURGE" : "PLUMMET";
-                    String message = String.format("[%s] 급격한 가격 %s 감지! 현재가: %s (%s%%)",
-                            ticker, type.equals("SURGE") ? "상승" : "하락", currentPrice, changeRate);
-                    
-                    Map<String, Object> alert = new HashMap<>();
-                    alert.put("ticker", ticker);
-                    alert.put("alertType", type);
-                    alert.put("message", message);
-                    alert.put("timestamp", LocalDateTime.now().toString());
-                    
-                    kafkaTemplate.send("price-alerts", ticker, alert);
-                    log.info("Published real-time price alert for {}: {}", ticker, message);
-                }
+                // [REMOVED] Sudden fluctuation detection alerting from Java. 
+                // This is now the responsibility of the Python DE Server as per the new architecture.
             } catch (Exception e) {
                 log.error("Error parsing KIS tick data for {}: {}", ticker, data, e);
             }

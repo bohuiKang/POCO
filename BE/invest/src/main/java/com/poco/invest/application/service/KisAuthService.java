@@ -65,7 +65,10 @@ public class KisAuthService {
         if (approvalKey != null) {
             return approvalKey;
         }
+        return refreshApprovalKey();
+    }
 
+    public synchronized String refreshApprovalKey() {
         log.info("Requesting KIS WebSocket Approval Key...");
         String url = kisProperties.getBaseUrl() + "/oauth2/Approval";
 
