@@ -10,11 +10,9 @@ import { useAuthStore } from "@/store/useAuthStore";
 import WelcomeStep from "./components/WelcomeStep";
 import ProfileStep from "./components/ProfileStep";
 import PinPad from "@/components/poco/auth/PinPad";
-import TermsAgreementStep from "./components/TermsAgreementStep";
 import OneWonAuthStep from "./components/OneWonAuthStep";
-import AccountSelectionStep from "./components/AccountSelectionStep";
 import LoadingStep from "./components/LoadingStep";
-import AccountAuthStep from "./components/AccountAuthStep";
+import CompleteStep from "./components/CompleteStep";
 
 // Budget Step Components
 import SalaryInputForm from "@/components/poco/budget/SalaryInputForm";
@@ -25,11 +23,9 @@ import BudgetComparisonChart from "@/components/poco/budget/BudgetComparisonChar
 export type OnboardingStep =
   | "welcome"
   | "profile-input"
-  | "pin-setup"
-  | "terms-agreement"
+  | "signup-complete"
   | "one-won-auth"
-  | "account-selection"
-  | "account-auth"
+  | "pin-setup"
   | "loading"
   | "budget-input"
   | "budget-recommendation"
@@ -39,13 +35,11 @@ export type OnboardingStep =
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const setGlobalProfile = useOnboardingStore((state) => state.setProfile);
-  const globalProfile = useOnboardingStore((state) => state.profile);
 
   const setGlobalSalary = useBudgetStore((state) => state.setSalary);
   const globalSalary = useBudgetStore((state) => state.salary);
-  const globalExpectedExpense = useBudgetStore((state) => state.expectedExpense);
 
-  const { budgets, fetchBudgets, isBudgetLoading, updateBudgets } = useAccountStore();
+  const { budgets, fetchBudgets, isBudgetLoading } = useAccountStore();
   const setToken = useAuthStore((state) => state.setToken);
   
   const [step, setStep] = useState<OnboardingStep>("welcome");
@@ -72,23 +66,18 @@ export default function OnboardingPage() {
       case "profile-input":
         return (
           <ProfileStep 
-            initialProfile={globalProfile}
             onNext={(profile) => {
               setGlobalProfile(profile);
-              handleNext("pin-setup");
+              handleNext("signup-complete");
             }} 
           />
         );
-      case "pin-setup":
-        return <PinPad onComplete={() => handleNext("terms-agreement")} />;
-      case "terms-agreement":
-        return <TermsAgreementStep onNext={() => handleNext("one-won-auth")} />;
+      case "signup-complete":
+        return <CompleteStep onNext={() => handleNext("one-won-auth")} />;
       case "one-won-auth":
-        return <OneWonAuthStep onNext={() => handleNext("account-selection")} />;
-      case "account-selection":
-        return <AccountSelectionStep onNext={() => handleNext("account-auth")} />;
-      case "account-auth":
-        return <AccountAuthStep onNext={() => handleNext("loading")} />;
+        return <OneWonAuthStep onNext={() => handleNext("pin-setup")} />;
+      case "pin-setup":
+        return <PinPad onComplete={() => handleNext("loading")} />;
       case "loading":
         return <LoadingStep onNext={() => handleNext("budget-input")} />;
       case "budget-input":
@@ -96,14 +85,7 @@ export default function OnboardingPage() {
           <SalaryInputForm 
             title="기초 정보를 확인해주세요"
             subtitle="연동된 계좌를 분석해 자동으로 채워넣었어요!"
-            ctaText="이대로 분석하기"
             initialSalary={globalSalary}
-            initialExpectedExpense={globalExpectedExpense}
-            fixedExpenses={[
-              { name: "월세", amount: 500000 },
-              { name: "통신비", amount: 80000 },
-              { name: "보험료", amount: 120000 }
-            ]}
             onNext={({ salary }) => {
               setGlobalSalary(Number(salary.replace(/,/g, '')));
               handleNext("budget-recommendation");
@@ -128,11 +110,6 @@ export default function OnboardingPage() {
           <BudgetInlineEditor
             initialBudgets={budgets}
             totalAmountText="분석된 총 한 달 예산"
-            ctaText="설정 완료"
-            onSaveAll={(finalBudgets) => {
-              updateBudgets(finalBudgets);
-              handleNext("peer-comparison");
-            }}
           />
         );
       case "peer-comparison":
