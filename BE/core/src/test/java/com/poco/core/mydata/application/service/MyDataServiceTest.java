@@ -90,7 +90,7 @@ class MyDataServiceTest {
                 .willReturn(Optional.empty());
         
         MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
-        ReflectionTestUtils.setField(connection, "mydataConnectionId", 1L);
+        ReflectionTestUtils.setField(connection, "myDataConnectionId", 1L);
         given(myDataConnectionRepository.save(any(MyDataConnection.class))).willReturn(connection);
         given(myDataConnectionRepository.findAllByBankUserId(bankUserId)).willReturn(List.of(connection));
 
@@ -98,11 +98,11 @@ class MyDataServiceTest {
         MyDataConnectionResponse response = myDataService.connectMyData(userId, request);
 
         // then
-        assertThat(response.getMydataConnectionId()).isEqualTo(1L);
+        assertThat(response.getMyDataConnectionId()).isEqualTo(1L);
         verify(certificateService).verifyPin(userId, pin);
         verify(myDataConnectionRepository, times(2)).save(any(MyDataConnection.class));
         verify(myDataSyncService).syncAll(bankUserId);
-        verify(userCommandFacade).updateOnboardingStatus(userId, OnboardingStatus.MYDATA_CONNECTED);
+        verify(userCommandFacade).updateOnboardingStatus(userId, OnboardingStatus.MY_DATA_CONNECTED);
     }
 
     @Test
@@ -134,7 +134,7 @@ class MyDataServiceTest {
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
         MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
-        ReflectionTestUtils.setField(connection, "mydataConnectionId", 1L);
+        ReflectionTestUtils.setField(connection, "myDataConnectionId", 1L);
         given(myDataConnectionRepository.findAllByBankUserId(bankUserId)).willReturn(List.of(connection));
 
         // when
@@ -142,7 +142,7 @@ class MyDataServiceTest {
 
         // then
         assertThat(response).hasSize(1);
-        assertThat(response.get(0).getMydataConnectionId()).isEqualTo(1L);
+        assertThat(response.get(0).getMyDataConnectionId()).isEqualTo(1L);
     }
 
     @Test
@@ -157,14 +157,14 @@ class MyDataServiceTest {
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
         MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
-        ReflectionTestUtils.setField(connection, "mydataConnectionId", connectionId);
+        ReflectionTestUtils.setField(connection, "myDataConnectionId", connectionId);
         given(myDataConnectionRepository.findById(connectionId)).willReturn(Optional.of(connection));
 
         // when
         MyDataConnectionResponse response = myDataService.getMyDataConnectionById(userId, connectionId);
 
         // then
-        assertThat(response.getMydataConnectionId()).isEqualTo(connectionId);
+        assertThat(response.getMyDataConnectionId()).isEqualTo(connectionId);
     }
 
     @Test
@@ -179,7 +179,7 @@ class MyDataServiceTest {
         given(authQueryFacade.getUserById(userId)).willReturn(user);
 
         MyDataConnection connection = MyDataConnection.create(bankUserId, "shinhan");
-        ReflectionTestUtils.setField(connection, "mydataConnectionId", connectionId);
+        ReflectionTestUtils.setField(connection, "myDataConnectionId", connectionId);
         given(myDataConnectionRepository.findById(connectionId)).willReturn(Optional.of(connection));
 
         // when

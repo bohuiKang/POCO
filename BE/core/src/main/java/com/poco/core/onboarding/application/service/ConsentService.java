@@ -19,7 +19,7 @@ public class ConsentService {
     private final UserConsentRepository userConsentRepository;
 
     private static final List<ConsentTypeResponse> CONSENT_TYPES = List.of(
-            new ConsentTypeResponse("MYDATA_REQUIRED", "마이데이터 필수 동의", true),
+            new ConsentTypeResponse("MY_DATA_REQUIRED", "마이데이터 필수 동의", true),
             new ConsentTypeResponse("OPENBANKING_REQUIRED", "오픈뱅킹 필수 동의", true),
             new ConsentTypeResponse("MARKETING_OPTIONAL", "마케팅 활용 선택 동의", false)
     );

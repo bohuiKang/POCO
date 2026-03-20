@@ -22,6 +22,6 @@ public class ConnectMyDataRequest {
     @NotEmpty
     private String pin;
 
-    @Schema(description = "연동 유형 (MYDATA)", example = "MYDATA")
+    @Schema(description = "연동 유형 (MY_DATA)", example = "MY_DATA")
     private String connectionType;
 }

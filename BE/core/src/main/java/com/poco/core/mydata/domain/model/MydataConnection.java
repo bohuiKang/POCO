@@ -9,7 +9,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "mydata_connections", schema = "bank_integration",
+@Table(name = "my_data_connections", schema = "bank_integration",
        uniqueConstraints = @UniqueConstraint(columnNames = {"bankUserId", "institutionId"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -20,7 +20,8 @@ public class MyDataConnection {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long mydataConnectionId;
+    @Column(name = "my_data_connection_id")
+    private Long myDataConnectionId;
 
     @Column(nullable = false)
     private Long bankUserId;

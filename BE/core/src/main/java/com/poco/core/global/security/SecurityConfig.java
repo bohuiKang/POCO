@@ -37,7 +37,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/sessions/**", "/api/v1/users", "/api/v1/identity-verifications/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-resources/**").permitAll()
-                        .requestMatchers("/api/v1/mydata/**", "/api/v1/transfers/**").hasRole("VERIFIED_USER")
+                        .requestMatchers("/api/v1/my-data-connections/**", "/api/v1/transfers/**").hasRole("VERIFIED_USER")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exception -> exception

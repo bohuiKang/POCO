@@ -40,7 +40,7 @@ class OnboardingServiceTest {
         // then
         assertThat(result.getOnboardingStatus()).isEqualTo(OnboardingStatus.PENDING);
         assertThat(result.isCertificateIssued()).isFalse();
-        assertThat(result.isMydataConnected()).isFalse();
+        assertThat(result.isMyDataConnected()).isFalse();
         assertThat(result.isBudgetInitialized()).isFalse();
     }
 
@@ -61,6 +61,6 @@ class OnboardingServiceTest {
         // then
         assertThat(result.getOnboardingStatus()).isEqualTo(OnboardingStatus.CERTIFICATE_ISSUED);
         assertThat(result.isCertificateIssued()).isTrue();
-        assertThat(result.isMydataConnected()).isFalse();
+        assertThat(result.isMyDataConnected()).isFalse();
     }
 }

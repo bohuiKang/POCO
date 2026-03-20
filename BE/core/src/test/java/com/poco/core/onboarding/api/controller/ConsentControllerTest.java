@@ -35,7 +35,7 @@ class ConsentControllerTest {
     void getConsentTypes() {
         // given
         given(consentService.getConsentTypes()).willReturn(List.of(
-                new ConsentTypeResponse("MYDATA_REQUIRED", "마이데이터 필수 동의", true)
+                new ConsentTypeResponse("MY_DATA_REQUIRED", "마이데이터 필수 동의", true)
         ));
 
         // when
@@ -80,7 +80,7 @@ class ConsentControllerTest {
     void updateUserConsent_Success() {
         // given
         Long userId = 1L;
-        String consentType = "MYDATA_REQUIRED";
+        String consentType = "MY_DATA_REQUIRED";
         UpdateConsentRequest request = new UpdateConsentRequest(true);
         UserConsentResponse response = UserConsentResponse.builder()
                 .consentType(consentType)
