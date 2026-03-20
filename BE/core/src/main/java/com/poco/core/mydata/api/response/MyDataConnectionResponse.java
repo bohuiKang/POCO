@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 public class MyDataConnectionResponse {
 
     @Schema(description = "연동 식별자", example = "1")
-    private Long mydataConnectionId;
+    private Long myDataConnectionId;
 
     @Schema(description = "사용자 식별자", example = "1")
     private Long userId;
@@ -35,7 +35,7 @@ public class MyDataConnectionResponse {
 
     public static MyDataConnectionResponse from(MyDataConnection connection, Long userId) {
         return MyDataConnectionResponse.builder()
-                .mydataConnectionId(connection.getMydataConnectionId())
+                .myDataConnectionId(connection.getMyDataConnectionId())
                 .userId(userId)
                 .institutionId(connection.getInstitutionId())
                 .connectionStatus(connection.getConnectionStatus().name())

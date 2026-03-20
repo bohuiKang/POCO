@@ -19,10 +19,10 @@ public class OnboardingService {
         UserSummaryResponse user = authQueryFacade.getUserById(userId);
         
         boolean certificateIssued = user.getOnboardingStatus() != OnboardingStatus.PENDING;
-        boolean mydataConnected = user.getOnboardingStatus() == OnboardingStatus.MYDATA_CONNECTED 
+        boolean myDataConnected = user.getOnboardingStatus() == OnboardingStatus.MY_DATA_CONNECTED 
                 || user.getOnboardingStatus() == OnboardingStatus.COMPLETED;
         boolean budgetInitialized = user.getOnboardingStatus() == OnboardingStatus.COMPLETED;
 
-        return OnboardingStatusResponse.of(user, certificateIssued, mydataConnected, budgetInitialized);
+        return OnboardingStatusResponse.of(user, certificateIssued, myDataConnected, budgetInitialized);
     }
 }

@@ -49,7 +49,7 @@ public class MyDataController {
 
     @Operation(summary = "✨ 마이데이터 연동", description = "선택한 금융사들을 마이데이터로 연동합니다.", 
                security = @SecurityRequirement(name = "bearerAuth"))
-    @PostMapping("/mydata-connections")
+    @PostMapping("/my-data-connections")
     public ResponseEntity<BaseResponse<MyDataConnectionResponse>> connectMyData(
             @Parameter(hidden = true) @LoginUser Long userId,
             @Valid @RequestBody ConnectMyDataRequest request) {
@@ -57,8 +57,8 @@ public class MyDataController {
         MyDataConnectionResponse response = myDataService.connectMyData(userId, request);
         
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/api/v1/mydata-connections/{id}")
-                .buildAndExpand(response.getMydataConnectionId())
+                .path("/api/v1/my-data-connections/{id}")
+                .buildAndExpand(response.getMyDataConnectionId())
                 .toUri();
         
         return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(response));
@@ -67,7 +67,7 @@ public class MyDataController {
     @Operation(summary = "사용자 마이데이터 연동 정보 조회", description = "현재 사용자의 마이데이터 연동 상태를 조회합니다.", 
                security = @SecurityRequirement(name = "bearerAuth"))
     @PreAuthorize("#userId == authentication.principal")
-    @GetMapping("/users/{userId}/mydata-connections")
+    @GetMapping("/users/{userId}/my-data-connections")
     public PaginationResponse<MyDataConnectionResponse> getUsersMyDataConnections(
             @PathVariable Long userId,
             @Parameter(hidden = true) @LoginUser Long loginUserId) {
@@ -88,30 +88,30 @@ public class MyDataController {
 
     @Operation(summary = "마이데이터 연동 식별자로 조회", description = "특정 연동 ID로 연동 상태를 조회합니다.", 
                security = @SecurityRequirement(name = "bearerAuth"))
-    @GetMapping("/mydata-connections/{mydataConnectionId}")
+    @GetMapping("/my-data-connections/{myDataConnectionId}")
     public BaseResponse<MyDataConnectionResponse> getMyDataConnectionById(
             @Parameter(hidden = true) @LoginUser Long userId,
-            @PathVariable Long mydataConnectionId) {
-        return BaseResponse.ok(myDataService.getMyDataConnectionById(userId, mydataConnectionId));
+            @PathVariable Long myDataConnectionId) {
+        return BaseResponse.ok(myDataService.getMyDataConnectionById(userId, myDataConnectionId));
     }
 
     @Operation(summary = "마이데이터 연동 정보 갱신", description = "특정 연동 ID의 정보를 갱신합니다.", 
                security = @SecurityRequirement(name = "bearerAuth"))
-    @PatchMapping("/mydata-connections/{mydataConnectionId}")
+    @PatchMapping("/my-data-connections/{myDataConnectionId}")
     public BaseResponse<MyDataConnectionResponse> patchMyDataConnection(
             @Parameter(hidden = true) @LoginUser Long userId,
-            @PathVariable Long mydataConnectionId,
+            @PathVariable Long myDataConnectionId,
             @Valid @RequestBody PatchMyDataConnectionRequest request) {
-        return BaseResponse.ok(myDataService.patchMyDataConnection(userId, mydataConnectionId, request));
+        return BaseResponse.ok(myDataService.patchMyDataConnection(userId, myDataConnectionId, request));
     }
 
     @Operation(summary = "마이데이터 연동 해제", description = "활성화된 마이데이터 연동을 해제합니다.", 
                security = @SecurityRequirement(name = "bearerAuth"))
-    @DeleteMapping("/mydata-connections/{mydataConnectionId}")
+    @DeleteMapping("/my-data-connections/{myDataConnectionId}")
     public BaseResponse<Void> disconnectMyData(
             @Parameter(hidden = true) @LoginUser Long userId,
-            @PathVariable Long mydataConnectionId) {
-        myDataService.disconnectMyData(userId, mydataConnectionId);
+            @PathVariable Long myDataConnectionId) {
+        myDataService.disconnectMyData(userId, myDataConnectionId);
         return BaseResponse.ok();
     }
 }

@@ -19,6 +19,6 @@ public class FinancialInstitutionResponse {
     @Schema(description = "금융사 이름", example = "신한은행")
     private String institutionName;
 
-    @Schema(description = "연동 유형 목록 (MYDATA, OPENBANKING)", example = "[\"MYDATA\"]")
+    @Schema(description = "연동 유형 목록 (MY_DATA, OPENBANKING)", example = "[\"MY_DATA\"]")
     private List<String> integrationTypes;
 }

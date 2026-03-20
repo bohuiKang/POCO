@@ -86,7 +86,7 @@ public class UserService {
 
         // 급여 정보가 모두 설정된 경우 온보딩 상태를 업데이트 (마이데이터 연동 완료 상태인 경우만)
         if (request.getSalaryAmount() != null && request.getSalaryDay() != null) {
-            if (user.getOnboardingStatus() == OnboardingStatus.MYDATA_CONNECTED) {
+            if (user.getOnboardingStatus() == OnboardingStatus.MY_DATA_CONNECTED) {
                 user.updateOnboardingStatus(OnboardingStatus.SALARY_SET);
             }
         }

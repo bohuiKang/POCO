@@ -71,18 +71,18 @@ class MyDataControllerTest {
         void connectMyData() throws Exception {
                 // given
                 MyDataConnectionResponse response = MyDataConnectionResponse.builder()
-                                .mydataConnectionId(1L)
+                                .myDataConnectionId(1L)
                                 .connectionStatus(MyDataConnectionStatus.CONNECTED.name())
                                 .connectedAt(LocalDateTime.now())
                                 .build();
                 given(myDataService.connectMyData(anyLong(), any(ConnectMyDataRequest.class))).willReturn(response);
 
                 // when & then
-                mockMvc.perform(post("/api/v1/mydata-connections")
+                mockMvc.perform(post("/api/v1/my-data-connections")
                                 .content("{\"institutionCodes\": [\"001\"]}")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.data.mydataConnectionId").value(1));
+                                .andExpect(jsonPath("$.data.myDataConnectionId").value(1));
         }
 
         @Test
@@ -90,14 +90,14 @@ class MyDataControllerTest {
         void getMyDataConnectionById() throws Exception {
                 // given
                 MyDataConnectionResponse response = MyDataConnectionResponse.builder()
-                                .mydataConnectionId(1L)
+                                .myDataConnectionId(1L)
                                 .connectionStatus(MyDataConnectionStatus.CONNECTED.name())
                                 .build();
                 given(myDataService.getMyDataConnectionById(anyLong(), anyLong())).willReturn(response);
 
                 // when & then
-                mockMvc.perform(get("/api/v1/mydata-connections/1"))
+                mockMvc.perform(get("/api/v1/my-data-connections/1"))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.data.mydataConnectionId").value(1));
+                                .andExpect(jsonPath("$.data.myDataConnectionId").value(1));
         }
 }

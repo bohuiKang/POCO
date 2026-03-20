@@ -68,7 +68,7 @@ public class MyDataService {
             MyDataConnection connection = myDataConnectionRepository.findByBankUserIdAndInstitutionId(bankUserId, institutionId)
                     .orElseGet(() -> MyDataConnection.create(bankUserId, institutionId));
 
-            if (connection.getMydataConnectionId() != null) {
+            if (connection.getMyDataConnectionId() != null) {
                 connection.reconnect();
             }
 
@@ -79,7 +79,7 @@ public class MyDataService {
         myDataSyncService.syncAll(bankUserId);
 
         // 4. 온보딩 상태 업데이트
-        userCommandFacade.updateOnboardingStatus(userId, OnboardingStatus.MYDATA_CONNECTED);
+        userCommandFacade.updateOnboardingStatus(userId, OnboardingStatus.MY_DATA_CONNECTED);
 
         // 마지막 연동 결과 또는 통합 응답 (여기서는 첫 번째 기관 정보를 샘플로 반환하거나 별도 처리가 가능하나 기존 구조 유지)
         MyDataConnection lastSaved = myDataConnectionRepository.findAllByBankUserId(bankUserId).get(0);

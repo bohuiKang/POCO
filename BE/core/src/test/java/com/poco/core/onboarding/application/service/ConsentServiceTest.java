@@ -36,7 +36,7 @@ class ConsentServiceTest {
 
         // then
         assertThat(result).hasSize(3);
-        assertThat(result.get(0).getConsentType()).isEqualTo("MYDATA_REQUIRED");
+        assertThat(result.get(0).getConsentType()).isEqualTo("MY_DATA_REQUIRED");
     }
 
     @Test
@@ -46,7 +46,7 @@ class ConsentServiceTest {
         Long userId = 1L;
         UserConsent consent = UserConsent.builder()
                 .userId(userId)
-                .consentType("MYDATA_REQUIRED")
+                .consentType("MY_DATA_REQUIRED")
                 .agreed(true)
                 .build();
         given(userConsentRepository.findAllByUserId(userId)).willReturn(List.of(consent));
@@ -64,7 +64,7 @@ class ConsentServiceTest {
     void updateUserConsent_New() {
         // given
         Long userId = 1L;
-        String consentType = "MYDATA_REQUIRED";
+        String consentType = "MY_DATA_REQUIRED";
         boolean agreed = true;
 
         given(userConsentRepository.findByUserIdAndConsentType(userId, consentType)).willReturn(Optional.empty());
@@ -83,7 +83,7 @@ class ConsentServiceTest {
     void updateUserConsent_Update() {
         // given
         Long userId = 1L;
-        String consentType = "MYDATA_REQUIRED";
+        String consentType = "MY_DATA_REQUIRED";
         UserConsent existingConsent = UserConsent.builder()
                 .userId(userId)
                 .consentType(consentType)
