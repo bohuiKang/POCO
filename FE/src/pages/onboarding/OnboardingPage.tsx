@@ -1,60 +1,50 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
-import { useBudgetStore } from "@/store/useBudgetStore";
-import { useAccountStore } from "@/store/useAccountStore";
 import { useAuthStore } from "@/store/useAuthStore";
 
-// Onboarding Step Components
 import WelcomeStep from "./components/WelcomeStep";
 import ProfileStep from "./components/ProfileStep";
-import PinPad from "@/components/poco/auth/PinPad";
-import TermsAgreementStep from "./components/TermsAgreementStep";
+import CompleteStep from "./components/CompleteStep";
 import OneWonAuthStep from "./components/OneWonAuthStep";
-import AccountSelectionStep from "./components/AccountSelectionStep";
-import LoadingStep from "./components/LoadingStep";
-import AccountAuthStep from "./components/AccountAuthStep";
-
-// Budget Step Components
-import SalaryInputForm from "@/components/poco/budget/SalaryInputForm";
-import BudgetRecommendationCard from "@/components/poco/budget/BudgetRecommendationCard";
-import BudgetInlineEditor from "@/components/poco/budget/BudgetInlineEditor";
-import BudgetComparisonChart from "@/components/poco/budget/BudgetComparisonChart";
+import PinPad from "@/components/poco/auth/PinPad";
+import InstitutionSelectionStep from "./components/InstitutionSelectionStep";
+import LinkingAuthStep from "./components/LinkingAuthStep";
+import SyncingStep from "./components/SyncingStep";
+import MainAccountSelectionStep from "./components/MainAccountSelectionStep";
+import SalaryInfoStep from "./components/SalaryInfoStep";
+import AIAnalysisStep from "./components/AIAnalysisStep";
+import AIRecommendationStep from "./components/AIRecommendationStep";
+import BudgetAdjustStep from "./components/BudgetAdjustStep";
+import FinalCompleteStep from "./components/FinalCompleteStep";
+import LoginStep from "./components/LoginStep";
 
 export type OnboardingStep =
-  | "welcome"
-  | "profile-input"
-  | "pin-setup"
-  | "terms-agreement"
-  | "one-won-auth"
-  | "account-selection"
-  | "account-auth"
-  | "loading"
-  | "budget-input"
-  | "budget-recommendation"
-  | "budget-edit"
-  | "peer-comparison";
+  | "welcome"           // 3-1
+  | "profile-input"     // 3-2
+  | "signup-complete"   // 3-3
+  | "one-won-auth"      // 3-4
+  | "pin-setup"         // 3-5
+  | "institution-select" // 3-6
+  | "linking-auth"      // 3-7
+  | "syncing"           // 3-8
+  | "main-account-select" // 3-9
+  | "salary-input"      // 4-1
+  | "ai-analysis"       // 4-2
+  | "ai-recommendation" // 4-3
+  | "budget-adjust"     // 4-4
+  | "onboarding-complete" // 4-5
+  | "login";            // 4-6
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
-  const setGlobalProfile = useOnboardingStore((state) => state.setProfile);
-  const globalProfile = useOnboardingStore((state) => state.profile);
-
-  const setGlobalSalary = useBudgetStore((state) => state.setSalary);
-  const globalSalary = useBudgetStore((state) => state.salary);
-  const globalExpectedExpense = useBudgetStore((state) => state.expectedExpense);
-
-  const { budgets, fetchBudgets, isBudgetLoading, updateBudgets } = useAccountStore();
   const setToken = useAuthStore((state) => state.setToken);
+  const onboardingStore = useOnboardingStore();
   
   const [step, setStep] = useState<OnboardingStep>("welcome");
-
-  useEffect(() => {
-    if (step === "budget-recommendation") {
-      fetchBudgets();
-    }
-  }, [step, fetchBudgets]);
+  const [aiRecommendedBudgets, setAiRecommendedBudgets] = useState<any[]>([]);
+  const currentBalance = 1250000; // Mock current balance of main account
 
   const handleNext = (nextStep: OnboardingStep | "FINISH") => {
     if (nextStep === "FINISH") {
@@ -69,74 +59,112 @@ export default function OnboardingPage() {
     switch (step) {
       case "welcome":
         return <WelcomeStep onNext={() => handleNext("profile-input")} />;
+      
       case "profile-input":
         return (
           <ProfileStep 
-            initialProfile={globalProfile}
             onNext={(profile) => {
-              setGlobalProfile(profile);
-              handleNext("pin-setup");
+              onboardingStore.setProfile(profile);
+              handleNext("signup-complete");
             }} 
           />
         );
-      case "pin-setup":
-        return <PinPad onComplete={() => handleNext("terms-agreement")} />;
-      case "terms-agreement":
-        return <TermsAgreementStep onNext={() => handleNext("one-won-auth")} />;
+      
+      case "signup-complete":
+        return <CompleteStep onNext={() => handleNext("one-won-auth")} />;
+      
       case "one-won-auth":
-        return <OneWonAuthStep onNext={() => handleNext("account-selection")} />;
-      case "account-selection":
-        return <AccountSelectionStep onNext={() => handleNext("account-auth")} />;
-      case "account-auth":
-        return <AccountAuthStep onNext={() => handleNext("loading")} />;
-      case "loading":
-        return <LoadingStep onNext={() => handleNext("budget-input")} />;
-      case "budget-input":
+        return <OneWonAuthStep onNext={() => handleNext("pin-setup")} />;
+      
+      case "pin-setup":
+        return <PinPad onComplete={() => handleNext("institution-select")} />;
+      
+      case "institution-select":
         return (
-          <SalaryInputForm 
-            title="기초 정보를 확인해주세요"
-            subtitle="연동된 계좌를 분석해 자동으로 채워넣었어요!"
-            ctaText="이대로 분석하기"
-            initialSalary={globalSalary}
-            initialExpectedExpense={globalExpectedExpense}
-            fixedExpenses={[
-              { name: "월세", amount: 500000 },
-              { name: "통신비", amount: 80000 },
-              { name: "보험료", amount: 120000 }
-            ]}
-            onNext={({ salary }) => {
-              setGlobalSalary(Number(salary.replace(/,/g, '')));
-              handleNext("budget-recommendation");
+          <InstitutionSelectionStep 
+            onNext={(institutions) => {
+              onboardingStore.setSelectedInstitutions(institutions);
+              handleNext("linking-auth");
             }} 
           />
         );
-      case "budget-recommendation":
-        if (isBudgetLoading || budgets.length === 0) {
-          return <div className="flex min-h-[50vh] items-center justify-center text-primary">예산 정보를 불러오는 중...</div>;
-        }
+      
+      case "linking-auth":
+        return <LinkingAuthStep onNext={() => handleNext("syncing")} />;
+      
+      case "syncing":
+        return <SyncingStep onNext={() => handleNext("main-account-select")} />;
+      
+      case "main-account-select":
         return (
-          <BudgetRecommendationCard 
-            categories={budgets} 
-            onNext={() => handleNext("budget-edit")} 
+          <MainAccountSelectionStep 
+            onNext={(accountId) => {
+              // Mock salary prediction based on selected account
+              const mockPredictedSalary = accountId === "1" ? 3500000 : 2800000;
+              onboardingStore.setSalaryInfo(mockPredictedSalary, "25");
+              handleNext("salary-input");
+            }} 
           />
         );
-      case "budget-edit":
-        if (isBudgetLoading || budgets.length === 0) {
-          return <div className="flex min-h-[50vh] items-center justify-center text-primary">예산 정보를 불러오는 중...</div>;
-        }
+      
+      case "salary-input":
         return (
-          <BudgetInlineEditor
-            initialBudgets={budgets}
-            totalAmountText="분석된 총 한 달 예산"
-            ctaText="설정 완료"
-            onSaveAll={(finalBudgets) => {
-              updateBudgets(finalBudgets);
-              handleNext("peer-comparison");
-            }}
+          <SalaryInfoStep 
+            predictedSalary={onboardingStore.salaryAmount || undefined}
+            currentBalance={currentBalance}
+            onNext={(amount, day) => {
+              onboardingStore.setSalaryInfo(amount, day);
+              handleNext("ai-analysis");
+            }} 
           />
         );
-      case "peer-comparison":
-        return <BudgetComparisonChart onComplete={() => handleNext("FINISH")} />;
+      
+      case "ai-analysis":
+        return <AIAnalysisStep onNext={() => handleNext("ai-recommendation")} />;
+      
+      case "ai-recommendation":
+        return (
+          <AIRecommendationStep 
+            totalSalary={currentBalance} // Use current balance for the initial setup cycle
+            onNext={() => handleNext("onboarding-complete")} 
+            onEdit={() => {
+              // Mock recommendations to pass to the next step
+              const mockRecs = [
+                { category: "식비", amount: Math.round(currentBalance * 0.25), ratio: 25 },
+                { category: "생활비", amount: Math.round(currentBalance * 0.35), ratio: 35 },
+                { category: "쇼핑/패션", amount: Math.round(currentBalance * 0.15), ratio: 15 },
+                { category: "비상금", amount: Math.round(currentBalance * 0.15), ratio: 15 },
+                { category: "기타", amount: Math.round(currentBalance * 0.1), ratio: 10 },
+              ];
+              setAiRecommendedBudgets(mockRecs);
+              handleNext("budget-adjust");
+            }} 
+          />
+        );
+      
+      case "budget-adjust":
+        return (
+          <BudgetAdjustStep 
+            totalSalary={currentBalance}
+            initialRecommendations={aiRecommendedBudgets}
+            onNext={(budgets) => {
+              onboardingStore.setBudgets(budgets);
+              handleNext("onboarding-complete");
+            }} 
+          />
+        );
+      
+      case "onboarding-complete":
+        return (
+          <FinalCompleteStep 
+            mainBank="하나은행" // Mock data or from selected account
+            onNext={() => handleNext("login")} 
+          />
+        );
+      
+      case "login":
+        return <LoginStep onComplete={() => handleNext("FINISH")} />;
+      
       default:
         return null;
     }

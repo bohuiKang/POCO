@@ -1,31 +1,37 @@
-import { Check } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
 
 interface CompleteStepProps {
-  onComplete: () => void;
+  onNext: () => void;
 }
 
-export default function CompleteStep({ onComplete }: CompleteStepProps) {
+export default function CompleteStep({ onNext }: CompleteStepProps) {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center pt-10">
-      <div className="w-48 h-48 bg-primary/10 rounded-3xl flex flex-col items-center justify-center mb-10 shadow-sm">
-        <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mb-4 shadow-md">
-          <Check className="w-8 h-8 text-primary-foreground" />
+    <div className="flex-1 flex flex-col pt-24 pb-12 px-8 bg-slate-50/50 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[50%] bg-primary/10 blur-[120px] rounded-full" />
+      
+      <div className="flex-1 flex flex-col justify-center text-center relative z-10 animate-in zoom-in-95 fade-in duration-700">
+        <div className="w-24 h-24 rounded-[32px] bg-white shadow-2xl shadow-primary/10 flex items-center justify-center mx-auto mb-10 border border-slate-100/50">
+          <div className="w-16 h-16 rounded-[24px] bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/20">
+            <CheckCircle2 className="w-8 h-8 text-white" />
+          </div>
         </div>
-        <p className="text-lg font-bold text-primary">연동 완료!</p>
+
+        <h1 className="text-3xl font-black text-slate-900 mb-6 tracking-tight">
+          가입이 완료되었습니다
+        </h1>
+        
+        <p className="text-slate-500 text-base font-medium leading-relaxed max-w-[240px] mx-auto opacity-80">
+          이제 본인 계좌를 인증하고<br />금융 데이터를 연결할게요.
+        </p>
       </div>
-      
-      <p className="text-xl font-bold text-foreground mb-3 text-center">
-        6개의 금융기관이<br/>성공적으로 연동되었어요
-      </p>
-      <p className="text-muted-foreground text-center mb-8 leading-relaxed">
-        이제 흩어진 자산을 한눈에 모아보고<br/>
-        나만의 소비 계획을 세워보세요
-      </p>
-      
-      <BottomCTA onClick={onComplete}>
-        예산 설정하러 가기
-      </BottomCTA>
+
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+        <BottomCTA onClick={onNext}>
+          계속하기
+        </BottomCTA>
+      </div>
     </div>
   );
 }

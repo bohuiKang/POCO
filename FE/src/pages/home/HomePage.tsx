@@ -5,6 +5,7 @@ import { useSalaryFlowStore } from "@/store/useSalaryFlowStore";
 import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import { Sparkles, ArrowRight, TrendingUp } from "lucide-react";
+import { useOnboardingStore } from "@/store/useOnboardingStore";
 
 import MainAccountSection from "./components/MainAccountSection";
 import CategoryAccountSection from "./components/CategoryAccountSection";
@@ -14,6 +15,7 @@ export default function HomePage() {
   const { accounts, budgets, isLoading, isBudgetLoading, fetchAccounts, fetchBudgets } = useAccountStore();
   const { salaryDay } = useBudgetStore();
   const { currentStep, startFlow } = useSalaryFlowStore();
+  const resetOnboarding = useOnboardingStore((state) => state.resetOnboarding);
 
   useEffect(() => {
     fetchAccounts();
@@ -31,6 +33,11 @@ export default function HomePage() {
   const handleStartSalaryFlow = () => {
     startFlow();
     navigate(PATHS.SALARY_FLOW_SURPLUS);
+  };
+
+  const handleCheckOnboarding = () => {
+    resetOnboarding();
+    navigate(PATHS.ONBOARDING);
   };
 
   return (
@@ -80,6 +87,21 @@ export default function HomePage() {
       ) : (
         <CategoryAccountSection budgets={budgets} />
       )}
+
+      {/* Dev Preview Actions */}
+      <section className="mt-4 pt-6 pb-12 border-t border-slate-100">
+        <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] mb-4 text-center">Dev Preview Only</p>
+        <button
+          onClick={handleCheckOnboarding}
+          className="w-full h-16 rounded-2xl border-2 border-slate-100 bg-white flex items-center justify-center gap-3 active:scale-[0.98] active:bg-slate-50 transition-all group"
+        >
+          <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+            <Sparkles className="w-4 h-4 text-slate-400 group-hover:text-primary transition-colors" />
+          </div>
+          <span className="text-sm font-black text-slate-600 group-hover:text-primary transition-colors">신규 가입 프로세스 확인</span>
+          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-primary group-hover:translate-x-1 transition-all" />
+        </button>
+      </section>
     </div>
   );
 }
