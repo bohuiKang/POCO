@@ -18,7 +18,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 
 import java.util.List;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
 
+@Tag(name = "Certificate", description = "인증서 관리 API")
 @RestController
 @RequestMapping("/api/v1/users/{userId}/certificates")
 @RequiredArgsConstructor
@@ -26,6 +30,8 @@ public class CertificateController {
 
     private final CertificateService certificateService;
 
+    @PreAuthorize("#userId == authentication.principal")
+    @Operation(summary = "✨ 인증서 발급 및 PIN 설정")
     @PostMapping
     public ResponseEntity<BaseResponse<CertificateResponse>> issueCertificate(
             @PathVariable Long userId,
@@ -46,6 +52,7 @@ public class CertificateController {
         return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(response));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @GetMapping
     public PaginationResponse<CertificateResponse> getCertificates(
             @PathVariable Long userId,

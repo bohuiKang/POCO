@@ -15,4 +15,8 @@ public class EtfProductResponse {
     private BigDecimal currentPrice;
     private BigDecimal priceChangeRate;
     private BigDecimal rsi14;
+    private BigDecimal ma5;
+    private BigDecimal ma20;
+    private BigDecimal ma60;
+    private BigDecimal ma120;
 }

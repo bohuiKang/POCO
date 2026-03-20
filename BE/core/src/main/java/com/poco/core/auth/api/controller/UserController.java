@@ -18,7 +18,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
 
+@Tag(name = "User", description = "사용자 관리 API")
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
@@ -26,6 +30,7 @@ public class UserController {
 
     private final UserService userService;
 
+    @Operation(summary = "✨ 회원 생성 (가입 완료)")
     @PostMapping
     public ResponseEntity<BaseResponse<UserResponse>> createUser(@Valid @RequestBody CreateUserRequest request) {
         UserResponse response = userService.createUser(request);
@@ -38,6 +43,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(response));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @GetMapping("/{userId}")
     public BaseResponse<UserBasicInfoResponse> getUserBasicInfo(
             @PathVariable Long userId,
@@ -49,6 +55,8 @@ public class UserController {
         return BaseResponse.ok(userService.getUserBasicInfo(userId));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
+    @Operation(summary = "✨ 사용자 온보딩/급여 정보 업데이트")
     @PatchMapping("/{userId}")
     public BaseResponse<UpdateUserResponse> updateUser(
             @PathVariable Long userId,

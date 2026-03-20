@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Transaction", description = "금융 거래 내역 조회 API")
 @RestController
@@ -24,6 +25,7 @@ public class TransactionController {
 
     private final TransactionService transactionService;
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "전체 거래 내역 조회", description = "사용자의 전체 계좌 및 카드 거래 내역을 최신순으로 조회합니다.")
     @GetMapping("/users/{userId}")
     public BaseResponse<PaginationResponse<TransactionResponse>> getAllTransactions(

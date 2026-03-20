@@ -18,6 +18,7 @@ import com.poco.core.global.security.LoginUser;
 import com.poco.core.invest.api.response.InvestmentAccountResponse;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Invest Order", description = "가상 투자 주문 및 계좌 관리 API")
 @RestController
@@ -27,6 +28,7 @@ public class InvestmentOrderController {
 
     private final InvestmentOrderService investmentOrderService;
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "사용자 증권 계좌 연동 상태 조회", description = "사용자의 증권 계좌 연동 상태 목록을 조회합니다.")
     @GetMapping("/users/{userId}/investment-account-connections")
     public BaseResponse<PaginationResponse<InvestmentAccountConnectionResponse>> getConnectionStatus(
@@ -36,6 +38,7 @@ public class InvestmentOrderController {
         return BaseResponse.ok(investmentOrderService.getConnectionStatus(userId, pageable));
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "증권 계좌 연동 생성", description = "사용자의 증권 계좌 연동을 생성합니다.")
     @PostMapping("/users/{userId}/investment-account-connections")
     public BaseResponse<Void> createConnection(
@@ -64,6 +67,7 @@ public class InvestmentOrderController {
         return BaseResponse.ok();
     }
 
+    @PreAuthorize("#userId == authentication.principal")
     @Operation(summary = "증권 계좌 목록 조회", description = "사용자의 전체 증권 계좌 목록을 조회합니다.")
     @GetMapping("/users/{userId}/investment-accounts")
     public BaseResponse<PaginationResponse<InvestmentAccountResponse>> getInvestmentAccounts(
@@ -81,12 +85,11 @@ public class InvestmentOrderController {
         return BaseResponse.ok(investmentOrderService.getAccountDetail(userId, investmentAccountId));
     }
 
-    @Operation(summary = "가상 투자 주문 생성", description = "특정 증권 계좌에 대해 ETF 가상 매수·매도 주문을 생성합니다.")
     @PostMapping("/investment-orders")
     public BaseResponse<InvestmentOrderResponse> placeOrder(
             @LoginUser Long userId,
             @RequestBody InvestmentOrderRequest request) {
-        return BaseResponse.ok(investmentOrderService.placeOrder(request));
+        return BaseResponse.ok(investmentOrderService.placeOrder(userId, request));
     }
 
     @Operation(summary = "증권 계좌 주문 내역 조회", description = "특정 증권 계좌의 가상 매수·매도 주문 내역을 조회합니다.")
@@ -95,7 +98,7 @@ public class InvestmentOrderController {
             @LoginUser Long userId,
             @PathVariable Long investmentAccountId,
             Pageable pageable) {
-        return BaseResponse.ok(investmentOrderService.getOrdersByAccount(investmentAccountId, pageable));
+        return BaseResponse.ok(investmentOrderService.getOrdersByAccount(userId, investmentAccountId, pageable));
     }
 
     @Operation(summary = "가상 투자 주문 상세 조회", description = "특정 가상 투자 주문의 상세 정보를 조회합니다.")
@@ -111,6 +114,6 @@ public class InvestmentOrderController {
     public BaseResponse<List<InvestmentHoldingResponse>> getHoldings(
             @LoginUser Long userId,
             @PathVariable Long investmentAccountId) {
-        return BaseResponse.ok(investmentOrderService.getHoldings(investmentAccountId));
+        return BaseResponse.ok(investmentOrderService.getHoldings(userId, investmentAccountId));
     }
 }

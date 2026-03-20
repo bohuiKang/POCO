@@ -15,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.stream.Collectors;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Tag(name = "Report", description = "리포트 관리 API")
 @RestController
@@ -24,7 +25,8 @@ public class ReportController {
 
     private final ReportService reportService;
 
-    @Operation(summary = "리포트 목록 조회", description = "주간 현황 또는 월간 리포트 목록을 조회합니다.")
+    @PreAuthorize("#userId == authentication.principal")
+    @Operation(summary = "✨ 리포트 목록 조회", description = "주간 현황 또는 월간 리포트 목록을 조회합니다.")
     @GetMapping("/users/{userId}/reports")
     public BaseResponse<PaginationResponse<ReportSummaryResponse>> getReports(
             @PathVariable Long userId,

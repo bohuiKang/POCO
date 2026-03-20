@@ -14,4 +14,5 @@ public class CertificateResponse {
     private LocalDateTime lastAuthenticatedAt;
     private String accessToken;
     private String refreshToken;
+    private String verificationToken;
 }
