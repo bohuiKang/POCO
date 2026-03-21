@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from consumers.indicator_consumer import main as indicator_consumer_main
-from services.redis_service import get_indicators
+from services.redis_service import get_indicators, get_current_candle, get_candle_history
 from config.redis_config import get_redis_client
 
 sys.stdout.reconfigure(line_buffering=True) 
@@ -57,27 +57,49 @@ def health_check():
     return {"status": "ok"}
 
 
-@app.get("/indicators/{stock_code}")
-def get_stock_indicators(stock_code: str):
-    """
-    종목별 MA/RSI 현재값 조회 (REST)
-    처음 화면 진입 시 초기값 조회용
-    """
-    indicators = get_indicators(stock_code)
+@app.get("/history/{stock_code}")
+def get_stock_history(stock_code: str):
+    from services.redis_service import get_candle_history, get_current_candle, get_indicators
 
-    if all(v is None for v in indicators.values()):
-        raise HTTPException(
-            status_code=404,
-            detail=f"{stock_code} 종목의 지표 데이터가 없습니다."
-        )
+    candle_history = get_candle_history(stock_code)
+    current_candle = get_current_candle(stock_code)
 
-    return {
-        "stockCode": stock_code,
-        "MA5": indicators["MA5"],
-        "MA20": indicators["MA20"],
-        "MA60": indicators["MA60"],
-        "RSI": indicators["RSI"]
-    }
+    if not candle_history and current_candle is None:
+        raise HTTPException(status_code=404, detail=f"{stock_code} 종목의 히스토리 데이터가 없습니다.")
+
+    # 확정된 분봉 종가 리스트로 MA 재계산
+    from services.indicator_service import calculate_moving_average
+    prices = [c["closePrice"] for c in candle_history]
+
+    result = []
+    for i, candle in enumerate(candle_history):
+        prices_up_to = prices[:i+1]
+        result.append({
+            "time":  candle["minute"][11:16],
+            "open":  candle["openPrice"],
+            "high":  candle["highPrice"],
+            "low":   candle["lowPrice"],
+            "close": candle["closePrice"],
+            "MA5":   calculate_moving_average(prices_up_to, 5),
+            "MA20":  calculate_moving_average(prices_up_to, 20),
+            "MA60":  calculate_moving_average(prices_up_to, 60),
+        })
+
+    # 진행 중인 캔들 + 현재 MA (Redis에서)
+    if current_candle:
+        indicators = get_indicators(stock_code)
+        result.append({
+            "time":  current_candle["minute"][11:16],
+            "open":  current_candle["openPrice"],
+            "high":  current_candle["highPrice"],
+            "low":   current_candle["lowPrice"],
+            "close": current_candle["closePrice"],
+            "MA5":   float(indicators["MA5"]) if indicators.get("MA5") else None,
+            "MA20":  float(indicators["MA20"]) if indicators.get("MA20") else None,
+            "MA60":  float(indicators["MA60"]) if indicators.get("MA60") else None,
+        })
+
+    return {"stockCode": stock_code, "history": result}
 
 
 @app.get("/price/{stock_code}")
@@ -116,11 +138,22 @@ async def websocket_indicators(websocket: WebSocket, stock_code: str):
     try:
         # 연결 시 현재 값 즉시 전송
         current = get_indicators(stock_code)
+        current_candle = get_current_candle(stock_code)  # ← 추가
+
         if any(v is not None for v in current.values()):
-            await websocket.send_text(json.dumps({
-                "stockCode": stock_code,
-                **current
-            }))
+            payload = {"stockCode": stock_code, **current}
+            
+            # candle도 같이 전송
+            if current_candle is not None:
+                payload["candle"] = {
+                    "open":   current_candle["openPrice"],
+                    "high":   current_candle["highPrice"],
+                    "low":    current_candle["lowPrice"],
+                    "close":  current_candle["closePrice"],
+                    "minute": current_candle["minute"]
+                }
+            
+            await websocket.send_text(json.dumps(payload))
 
         # 이후 업데이트될 때마다 푸시
         while True:

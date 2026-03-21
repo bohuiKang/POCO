@@ -19,6 +19,7 @@ import type { CandlePoint } from '@/hooks/useStockWebSocket';
 
 export default function StockDetailPage() {
   const { id } = useParams();
+  // console.log('id:', id);
   const navigate = useNavigate();
   const { 
     portfolio, 
@@ -27,6 +28,9 @@ export default function StockDetailPage() {
     isLinked, 
     fetchInvestData 
   } = useInvestStore();
+  // console.log('isLinked:', isLinked);
+  // console.log('portfolio:', portfolio);
+  // console.log('recommendations:', recommendations);
   const [stock, setStock] = useState<Stock | null>(null);
   const [initialHistory, setInitialHistory] = useState<CandlePoint[]>([]);  // history → initialHistory
   const [isLoading, setIsLoading] = useState(true);
@@ -40,8 +44,12 @@ export default function StockDetailPage() {
   useEffect(() => {
     const loadData = async () => {
       // 1. Ensure data is fetched if linked
-      if (isLinked && (!portfolio || recommendations.length === 0)) {
-        await fetchInvestData();
+      // if (isLinked && (!portfolio || recommendations.length === 0)) {
+      //   await fetchInvestData();
+      // }
+      // 현재 api 경로가 달라 임시로 수정
+      if (!portfolio || recommendations.length === 0) {
+          await fetchInvestData();
       }
 
       // 2. Find stock from store
@@ -54,7 +62,8 @@ export default function StockDetailPage() {
       
       if (found) {
         setStock(found);
-        const historyData = await fetchStockHistory(found.id);
+        // console.log('ticker:', found.ticker);
+        const historyData = await fetchStockHistory(found.ticker);
         setInitialHistory(historyData);
       }
       setIsLoading(false);

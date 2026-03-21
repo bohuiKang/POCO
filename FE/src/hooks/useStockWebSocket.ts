@@ -63,6 +63,7 @@ export function useStockWebSocket(
     ws.onmessage = (event) => {
       try {
         const data: WSMessage = JSON.parse(event.data);
+        console.log('[WS] 받은 데이터:', data);
 
         if (data.RSI) setRsi(data.RSI);
         if (!data.candle) return;

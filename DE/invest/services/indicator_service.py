@@ -4,7 +4,8 @@ from services.redis_service import (
     save_price_history,
     save_indicators,
     get_current_candle,
-    save_current_candle
+    save_current_candle,
+    save_candle_history 
 )
 
 
@@ -65,6 +66,7 @@ def update_current_candle(stock_code: str, current_price: float, timestamp: str)
                 prices = prices[-390:]
 
             save_price_history(stock_code, prices)
+            save_candle_history(stock_code, candle)
 
         # 새 봉 초기화
         candle = {

@@ -14,44 +14,41 @@ interface CandleChartProps {
   data: CandlePoint[];
 }
 
-// 캔들 커스텀 Bar 렌더러
 const CandleBar = (props: any) => {
-  const { x, y, width, payload } = props;
+  // console.log('background:', props.background, 'y:', props.y, 'height:', props.height);
+  const { x, width, payload, minVal, maxVal } = props;
   if (!payload) return null;
 
   const { open, close, high, low } = payload;
   const isUp = close >= open;
   const color = isUp ? '#ef4444' : '#3b82f6';
 
-  const chartHeight = props.background?.height || 200;
-  const yScale = props.yAxis?.scale;
-  if (!yScale) return null;
+  // background 대신 props에서 직접 y, height 사용
+  const chartTop = props.background?.y ?? props.y ?? 0;
+  const chartHeight = props.background?.height ?? props.height ?? 200;
+  
+  if (!chartHeight || chartHeight <= 0) return null;
 
-  const yHigh  = yScale(high);
-  const yLow   = yScale(low);
-  const yOpen  = yScale(open);
-  const yClose = yScale(close);
+  const range = (maxVal - minVal) || 1;
 
-  const bodyTop    = Math.min(yOpen, yClose);
+  const toY = (val: number) =>
+    chartTop + chartHeight - ((val - minVal) / range) * chartHeight;
+
+  const yHigh = toY(high);
+  const yLow = toY(low);
+  const yOpen = toY(open);
+  const yClose = toY(close);
+
+  const bodyTop = Math.min(yOpen, yClose);
   const bodyBottom = Math.max(yOpen, yClose);
   const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
-  const centerX    = x + width / 2;
+  const centerX = x + width / 2;
 
   return (
     <g>
-      {/* 위꼬리 */}
       <line x1={centerX} y1={yHigh} x2={centerX} y2={bodyTop} stroke={color} strokeWidth={1.2} />
-      {/* 아래꼬리 */}
       <line x1={centerX} y1={bodyBottom} x2={centerX} y2={yLow} stroke={color} strokeWidth={1.2} />
-      {/* 몸통 */}
-      <rect
-        x={x + 2}
-        y={bodyTop}
-        width={width - 4}
-        height={bodyHeight}
-        fill={color}
-        rx={1}
-      />
+      <rect x={x + 2} y={bodyTop} width={width - 4} height={bodyHeight} fill={color} rx={1} />
     </g>
   );
 };
@@ -68,12 +65,11 @@ export function CandleChart({ data }: CandleChartProps) {
   const isUp = data.length > 1 && data[data.length - 1].close >= data[0].close;
   const priceColor = isUp ? '#ef4444' : '#3b82f6';
 
-  // Y축 도메인 (고가/저가 기준)
-  const highs  = data.map(d => d.high);
-  const lows   = data.map(d => d.low);
+  const highs = data.map(d => d.high);
+  const lows = data.map(d => d.low);
   const maxVal = Math.max(...highs);
   const minVal = Math.min(...lows);
-  const padding = (maxVal - minVal) * 0.1;
+  const padding = (maxVal - minVal) * 0.1 || 100;
 
   return (
     <div className="w-full mt-4">
@@ -115,11 +111,11 @@ export function CandleChart({ data }: CandleChartProps) {
                 return null;
               }}
             />
-
-            {/* 캔들 몸통+꼬리 */}
-            <Bar dataKey="close" shape={<CandleBar />} isAnimationActive={false} />
-
-            {/* MA 라인들 */}
+            <Bar
+              dataKey="close"
+              shape={(props: any) => <CandleBar {...props} minVal={minVal - padding} maxVal={maxVal + padding} />}
+              isAnimationActive={false}
+            />
             <Line type="monotone" dataKey="MA5"  stroke="#fb923c" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls />
             <Line type="monotone" dataKey="MA20" stroke="#a78bfa" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls />
             <Line type="monotone" dataKey="MA60" stroke="#34d399" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls />
@@ -127,7 +123,6 @@ export function CandleChart({ data }: CandleChartProps) {
         </ResponsiveContainer>
       </div>
 
-      {/* 범례 */}
       <div className="flex gap-4 justify-center mt-2">
         {[
           { label: '상승', color: '#ef4444', type: 'rect' },
