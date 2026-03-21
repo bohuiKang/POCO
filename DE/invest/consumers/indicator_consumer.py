@@ -55,14 +55,14 @@ def main():
 
     for message in consumer:
         try:
+            if message.value is None:  # ← 추가
+                continue
             process_message(message.value)
-
         except Exception as e:
-            # 실패 시 dead-letter-topic으로 이동
             print(f"[indicator_consumer] 처리 실패: {e}")
             producer.send(TOPIC_DEAD_LETTER, {
                 "originalTopic": TOPIC_STOCK_PRICE_STREAM,
-                "failedMessage": message.value,
+                "failedMessage": str(message.value),
                 "failReason": str(e)
             })
 

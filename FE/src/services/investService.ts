@@ -1,3 +1,4 @@
+import type { CandlePoint } from '@/hooks/useStockWebSocket';
 export type AssetType = "STOCK" | "ETF" | "CASH";
 
 export interface Stock {
@@ -91,24 +92,44 @@ export const fetchAIRecommendations = async (): Promise<Stock[]> => {
   return new Promise(resolve => setTimeout(() => resolve(shuffled.slice(0, 3)), 800));
 };
 
-export const fetchStockHistory = async (_stockId: string): Promise<any[]> => {
-  // Mock candle data (50 candles)
-  const data: any[] = [];
-  let prevClose = 100;
-  for (let i = 0; i < 50; i++) {
-    const open = prevClose + (Math.random() - 0.5) * 5;
-    const close = open + (Math.random() - 0.5) * 5;
-    const high = Math.max(open, close) + Math.random() * 2;
-    const low = Math.min(open, close) - Math.random() * 2;
-    data.push({
-      time: new Date(Date.now() - (50 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      open,
-      high,
-      low,
-      close,
-      volume: Math.floor(Math.random() * 1000000)
-    });
-    prevClose = close;
+// export const fetchStockHistory = async (_stockId: string): Promise<any[]> => {
+//   // Mock candle data (50 candles)
+//   const data: any[] = [];
+//   let prevClose = 100;
+//   for (let i = 0; i < 50; i++) {
+//     const open = prevClose + (Math.random() - 0.5) * 5;
+//     const close = open + (Math.random() - 0.5) * 5;
+//     const high = Math.max(open, close) + Math.random() * 2;
+//     const low = Math.min(open, close) - Math.random() * 2;
+//     data.push({
+//       time: new Date(Date.now() - (50 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+//       open,
+//       high,
+//       low,
+//       close,
+//       volume: Math.floor(Math.random() * 1000000)
+//     });
+//     prevClose = close;
+//   }
+//   return new Promise(resolve => setTimeout(() => resolve(data), 600));
+// };
+
+export const fetchStockHistory = async (ticker: string): Promise<CandlePoint[]> => {
+  try {
+    const res = await fetch(`http://localhost:8000/history/${ticker}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.history.map((item: any) => ({
+      time:  item.time,
+      open:  item.open,
+      high:  item.high,
+      low:   item.low,
+      close: item.close,
+      MA5:   item.MA5  ? Number(item.MA5)  : null,
+      MA20:  item.MA20 ? Number(item.MA20) : null,
+      MA60:  item.MA60 ? Number(item.MA60) : null,
+    }));
+  } catch {
+    return [];
   }
-  return new Promise(resolve => setTimeout(() => resolve(data), 600));
 };

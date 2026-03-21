@@ -14,8 +14,12 @@ import { useInvestStore } from '@/store/useInvestStore';
 import { CandleChart } from '@/components/poco/invest/CandleChart';
 import { AmountText } from '@/components/common/AmountText';
 
+import { useStockWebSocket } from '@/hooks/useStockWebSocket';
+import type { CandlePoint } from '@/hooks/useStockWebSocket';
+
 export default function StockDetailPage() {
   const { id } = useParams();
+  // console.log('id:', id);
   const navigate = useNavigate();
   const { 
     portfolio, 
@@ -24,16 +28,28 @@ export default function StockDetailPage() {
     isLinked, 
     fetchInvestData 
   } = useInvestStore();
+  // console.log('isLinked:', isLinked);
+  // console.log('portfolio:', portfolio);
+  // console.log('recommendations:', recommendations);
   const [stock, setStock] = useState<Stock | null>(null);
-  const [history, setHistory] = useState<any[]>([]);
+  const [initialHistory, setInitialHistory] = useState<CandlePoint[]>([]);  // history → initialHistory
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('1D');
+
+  const { chartData, isConnected, rsi } = useStockWebSocket(
+    stock?.ticker,
+    initialHistory
+  );
 
   useEffect(() => {
     const loadData = async () => {
       // 1. Ensure data is fetched if linked
-      if (isLinked && (!portfolio || recommendations.length === 0)) {
-        await fetchInvestData();
+      // if (isLinked && (!portfolio || recommendations.length === 0)) {
+      //   await fetchInvestData();
+      // }
+      // 현재 api 경로가 달라 임시로 수정
+      if (!portfolio || recommendations.length === 0) {
+          await fetchInvestData();
       }
 
       // 2. Find stock from store
@@ -46,8 +62,9 @@ export default function StockDetailPage() {
       
       if (found) {
         setStock(found);
-        const historyData = await fetchStockHistory(found.id);
-        setHistory(historyData);
+        // console.log('ticker:', found.ticker);
+        const historyData = await fetchStockHistory(found.ticker);
+        setInitialHistory(historyData);
       }
       setIsLoading(false);
     };
@@ -145,7 +162,7 @@ export default function StockDetailPage() {
 
       {/* Chart Section */}
       <section className="px-4 bg-muted/5 py-4">
-        <CandleChart data={history} />
+        <CandleChart data={chartData} />
       </section>
 
       {/* Account Info */}
