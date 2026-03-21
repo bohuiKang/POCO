@@ -1,6 +1,7 @@
 import asyncio
 import threading
 import json
+import sys
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -9,6 +10,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from consumers.indicator_consumer import main as indicator_consumer_main
 from services.redis_service import get_indicators
 from config.redis_config import get_redis_client
+
+sys.stdout.reconfigure(line_buffering=True) 
 
 
 def run_consumer():

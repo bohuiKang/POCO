@@ -1,85 +1,150 @@
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  ComposedChart,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
+  Line,
+  Bar,
 } from 'recharts';
-
-interface CandleData {
-  time: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-}
+import type { CandlePoint } from '@/hooks/useStockWebSocket';
 
 interface CandleChartProps {
-  data: CandleData[];
+  data: CandlePoint[];
 }
 
-export function CandleChart({ data }: CandleChartProps) {
-  // Use the first and last point to determine trend color
-  const isUp = data.length > 1 && data[data.length - 1].close >= data[0].close;
-  const strokeColor = isUp ? '#ef4444' : '#3b82f6';
-  const fillColor = isUp ? 'url(#colorUp)' : 'url(#colorDown)';
+// 캔들 커스텀 Bar 렌더러
+const CandleBar = (props: any) => {
+  const { x, y, width, payload } = props;
+  if (!payload) return null;
+
+  const { open, close, high, low } = payload;
+  const isUp = close >= open;
+  const color = isUp ? '#ef4444' : '#3b82f6';
+
+  const chartHeight = props.background?.height || 200;
+  const yScale = props.yAxis?.scale;
+  if (!yScale) return null;
+
+  const yHigh  = yScale(high);
+  const yLow   = yScale(low);
+  const yOpen  = yScale(open);
+  const yClose = yScale(close);
+
+  const bodyTop    = Math.min(yOpen, yClose);
+  const bodyBottom = Math.max(yOpen, yClose);
+  const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
+  const centerX    = x + width / 2;
 
   return (
-    <div className="w-full h-[280px] mt-4">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
-          <defs>
-            <linearGradient id="colorUp" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#ef4444" stopOpacity={0.15}/>
-              <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
-            </linearGradient>
-            <linearGradient id="colorDown" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15}/>
-              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
-            </linearGradient>
-          </defs>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#f1f5f9" />
-          <XAxis 
-            dataKey="time" 
-            axisLine={false} 
-            tickLine={false} 
-            tick={{ fontSize: 9, fill: '#94a3b8', fontWeight: 600 }}
-            minTickGap={40}
-            dy={10}
-          />
-          <YAxis 
-            hide
-            domain={['auto', 'auto']}
-          />
-          <Tooltip 
-            content={({ active, payload }) => {
-              if (active && payload && payload.length) {
-                const d = payload[0].payload;
-                return (
-                  <div className="bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-muted shadow-xl">
-                    <p className="text-[10px] font-black text-muted-foreground mb-1">{d.time}</p>
-                    <p className="text-sm font-black text-foreground">
-                      {d.close.toLocaleString()}원
-                    </p>
-                  </div>
-                );
-              }
-              return null;
-            }}
-          />
-          <Area 
-            type="monotone" 
-            dataKey="close" 
-            stroke={strokeColor} 
-            strokeWidth={3}
-            fillOpacity={1} 
-            fill={fillColor}
-            animationDuration={1500}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+    <g>
+      {/* 위꼬리 */}
+      <line x1={centerX} y1={yHigh} x2={centerX} y2={bodyTop} stroke={color} strokeWidth={1.2} />
+      {/* 아래꼬리 */}
+      <line x1={centerX} y1={bodyBottom} x2={centerX} y2={yLow} stroke={color} strokeWidth={1.2} />
+      {/* 몸통 */}
+      <rect
+        x={x + 2}
+        y={bodyTop}
+        width={width - 4}
+        height={bodyHeight}
+        fill={color}
+        rx={1}
+      />
+    </g>
+  );
+};
+
+export function CandleChart({ data }: CandleChartProps) {
+  if (!data || data.length === 0) {
+    return (
+      <div className="w-full h-[280px] mt-4 flex items-center justify-center">
+        <p className="text-sm text-muted-foreground font-bold">데이터 로딩 중...</p>
+      </div>
+    );
+  }
+
+  const isUp = data.length > 1 && data[data.length - 1].close >= data[0].close;
+  const priceColor = isUp ? '#ef4444' : '#3b82f6';
+
+  // Y축 도메인 (고가/저가 기준)
+  const highs  = data.map(d => d.high);
+  const lows   = data.map(d => d.low);
+  const maxVal = Math.max(...highs);
+  const minVal = Math.min(...lows);
+  const padding = (maxVal - minVal) * 0.1;
+
+  return (
+    <div className="w-full mt-4">
+      <div className="w-full h-[280px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#f1f5f9" />
+            <XAxis
+              dataKey="time"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fontSize: 9, fill: '#94a3b8', fontWeight: 600 }}
+              minTickGap={40}
+              dy={10}
+            />
+            <YAxis
+              hide
+              domain={[minVal - padding, maxVal + padding]}
+            />
+            <Tooltip
+              content={({ active, payload }) => {
+                if (active && payload && payload.length) {
+                  const d = payload[0].payload as CandlePoint;
+                  return (
+                    <div className="bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-muted shadow-xl space-y-1">
+                      <p className="text-[10px] font-black text-muted-foreground">{d.time}</p>
+                      <div className="text-[11px] font-bold space-y-0.5">
+                        <p style={{ color: priceColor }}>종가 {d.close.toLocaleString()}원</p>
+                        <p className="text-gray-400">시가 {d.open.toLocaleString()}</p>
+                        <p className="text-red-300">고가 {d.high.toLocaleString()}</p>
+                        <p className="text-blue-300">저가 {d.low.toLocaleString()}</p>
+                      </div>
+                      {d.MA5  && <p className="text-[10px] font-bold text-orange-400">MA5 {Number(d.MA5).toLocaleString()}</p>}
+                      {d.MA20 && <p className="text-[10px] font-bold text-purple-400">MA20 {Number(d.MA20).toLocaleString()}</p>}
+                      {d.MA60 && <p className="text-[10px] font-bold text-green-400">MA60 {Number(d.MA60).toLocaleString()}</p>}
+                    </div>
+                  );
+                }
+                return null;
+              }}
+            />
+
+            {/* 캔들 몸통+꼬리 */}
+            <Bar dataKey="close" shape={<CandleBar />} isAnimationActive={false} />
+
+            {/* MA 라인들 */}
+            <Line type="monotone" dataKey="MA5"  stroke="#fb923c" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls />
+            <Line type="monotone" dataKey="MA20" stroke="#a78bfa" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls />
+            <Line type="monotone" dataKey="MA60" stroke="#34d399" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* 범례 */}
+      <div className="flex gap-4 justify-center mt-2">
+        {[
+          { label: '상승', color: '#ef4444', type: 'rect' },
+          { label: '하락', color: '#3b82f6', type: 'rect' },
+          { label: 'MA5',  color: '#fb923c', type: 'line' },
+          { label: 'MA20', color: '#a78bfa', type: 'line' },
+          { label: 'MA60', color: '#34d399', type: 'line' },
+        ].map(({ label, color, type }) => (
+          <div key={label} className="flex items-center gap-1">
+            {type === 'rect'
+              ? <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />
+              : <div className="w-4 h-0.5 rounded" style={{ backgroundColor: color }} />
+            }
+            <span className="text-[9px] font-black text-muted-foreground">{label}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

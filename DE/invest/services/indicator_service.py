@@ -61,8 +61,8 @@ def update_current_candle(stock_code: str, current_price: float, timestamp: str)
             prices.append(candle["closePrice"])
 
             # 최대 60개 유지 (60분치)
-            if len(prices) > 60:
-                prices = prices[-60:]
+            if len(prices) > 390:   # 60 → 390 으로 변경
+                prices = prices[-390:]
 
             save_price_history(stock_code, prices)
 
@@ -108,6 +108,6 @@ def calculate_indicators(stock_code: str, current_price: float, timestamp: str) 
     result = {k: v for k, v in indicators.items() if v is not None}
 
     # Redis 저장
-    save_indicators(stock_code, result)
-
+    # save_indicators(stock_code, result)
+    save_indicators(stock_code, result, current_price, current_candle) 
     return result

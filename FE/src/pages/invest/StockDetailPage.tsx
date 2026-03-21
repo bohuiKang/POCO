@@ -14,6 +14,9 @@ import { useInvestStore } from '@/store/useInvestStore';
 import { CandleChart } from '@/components/poco/invest/CandleChart';
 import { AmountText } from '@/components/common/AmountText';
 
+import { useStockWebSocket } from '@/hooks/useStockWebSocket';
+import type { CandlePoint } from '@/hooks/useStockWebSocket';
+
 export default function StockDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -25,9 +28,14 @@ export default function StockDetailPage() {
     fetchInvestData 
   } = useInvestStore();
   const [stock, setStock] = useState<Stock | null>(null);
-  const [history, setHistory] = useState<any[]>([]);
+  const [initialHistory, setInitialHistory] = useState<CandlePoint[]>([]);  // history → initialHistory
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('1D');
+
+  const { chartData, isConnected, rsi } = useStockWebSocket(
+    stock?.ticker,
+    initialHistory
+  );
 
   useEffect(() => {
     const loadData = async () => {
@@ -47,7 +55,7 @@ export default function StockDetailPage() {
       if (found) {
         setStock(found);
         const historyData = await fetchStockHistory(found.id);
-        setHistory(historyData);
+        setInitialHistory(historyData);
       }
       setIsLoading(false);
     };
@@ -145,7 +153,7 @@ export default function StockDetailPage() {
 
       {/* Chart Section */}
       <section className="px-4 bg-muted/5 py-4">
-        <CandleChart data={history} />
+        <CandleChart data={chartData} />
       </section>
 
       {/* Account Info */}

@@ -7,7 +7,9 @@ PRICE_HISTORY_TTL = 60 * 60 * 2
 CURRENT_CANDLE_TTL = 60 * 2
 
 
-def save_indicators(stock_code: str, indicators: dict):
+
+
+def save_indicators(stock_code: str, indicators: dict, current_price: float = None, current_candle: dict = None):
     """
     계산된 MA/RSI 지표 Redis 저장
     저장 완료 후 Pub/Sub으로 WebSocket에 푸시
@@ -21,10 +23,24 @@ def save_indicators(stock_code: str, indicators: dict):
     if "RSI" in indicators:
         redis.set(RedisKeys.rsi(stock_code), indicators["RSI"])
 
+
+    # WebSocket 페이로드 구성
+    payload = {**indicators}
+    if current_price is not None:
+        payload["currentPrice"] = current_price
+    if current_candle is not None:
+        payload["candle"] = {
+            "open":   current_candle["openPrice"],
+            "high":   current_candle["highPrice"],
+            "low":    current_candle["lowPrice"],
+            "close":  current_candle["closePrice"],
+            "minute": current_candle["minute"]
+        }
+
     # WebSocket으로 실시간 푸시
     redis.publish(
         f"channel:{stock_code}",
-        json.dumps(indicators)
+        json.dumps(payload)
     )
 
 
@@ -33,10 +49,10 @@ def get_indicators(stock_code: str) -> dict:
     Redis에서 MA/RSI 지표 조회
     """
     return {
-        "MA5": redis.get(RedisKeys.ma5(stock_code)),
+        "MA5":  redis.get(RedisKeys.ma5(stock_code)),
         "MA20": redis.get(RedisKeys.ma20(stock_code)),
         "MA60": redis.get(RedisKeys.ma60(stock_code)),
-        "RSI": redis.get(RedisKeys.rsi(stock_code))
+        "RSI":  redis.get(RedisKeys.rsi(stock_code))
     }
 
 
