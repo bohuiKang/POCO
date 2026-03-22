@@ -14,6 +14,7 @@ import com.poco.core.mydata.domain.model.MyDataConnection;
 import com.poco.core.mydata.domain.model.MyDataConnectionRepository;
 import com.poco.core.certificate.application.service.CertificateService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import com.poco.core.mydata.domain.repository.FinancialInstitutionRepository;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MyDataService {
@@ -84,9 +86,7 @@ public class MyDataService {
         try {
             myDataSyncService.syncAll(bankUserId);
         } catch (Exception e) {
-            // 동기화 실패 시에도 연동 자체는 유지하되 로그 기록 (또는 정책에 따라 예외 재발생 가능)
-            // 여기서는 일단 에러 추적을 위해 로그만 남기거나 에러를 던질 수 있음. 
-            // 현재는 500 에러의 원인을 찾기 위해 예외를 래핑해서 던짐.
+            log.error("Data sync failed for userId: {}", userId, e);
             throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "데이터 동기화 중 오류가 발생했습니다: " + e.getMessage());
         }
 

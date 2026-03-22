@@ -21,7 +21,7 @@ public class OnboardingController {
     private final OnboardingService onboardingService;
 
     @PreAuthorize("#userId == authentication.principal")
-    @GetMapping("/{userId}/onboarding-status")
+    @GetMapping("/{userId}/onboarding/status")
     public BaseResponse<OnboardingStatusResponse> getOnboardingStatus(
             @PathVariable Long userId,
             @LoginUser Long loginUserId) {
