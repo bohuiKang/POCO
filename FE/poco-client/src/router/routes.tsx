@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { PATHS } from './paths';
+import { OnboardingPage } from '@/pages/onboarding/OnboardingPage';
 
 // 임시 페이지 컴포넌트 (나중에 실제 컴포넌트로 교체)
 const DummyPage = ({ name }: { name: string }) => (
@@ -17,6 +18,10 @@ export const router = createBrowserRouter([
   {
     path: PATHS.AUTH.LOGIN,
     element: <DummyPage name="Login" />,
+  },
+  {
+    path: PATHS.ONBOARDING,
+    element: <OnboardingPage />,
   },
   {
     path: PATHS.HOME,

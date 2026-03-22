@@ -1,16 +1,25 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css");
 @import "tailwindcss";
+@plugin "tailwindcss-animate";
 
 @theme {
+  /* 글로벌 폰트 설정 (Pretendard) */
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", sans-serif;
+
   /* 브랜드 색상 (Mock 프로젝트 HSL 매핑) */
   --color-primary: hsl(223 75% 64%);
   --color-secondary: hsl(162 55% 63%);
   --color-accent: hsl(334 88% 75%);
   --color-destructive: hsl(0 84.2% 60.2%);
-  
+
   /* 시맨틱 색상 */
   --color-profit: #4caf50;
   --color-loss: var(--color-destructive);
-  
+
   /* 기본 색상 */
   --color-background: hsl(210 40% 98%);
   --color-foreground: hsl(222 47% 11%);
@@ -37,10 +46,10 @@
 @layer components {
   /* 타이포그래피 계층 (디자인 가이드 기준) */
   .typo-amount {
-    @apply text-2xl md:text-3xl font-bold tracking-tight text-foreground;
+    @apply text-2xl md:text-3xl tracking-tight text-foreground;
   }
   .typo-rate {
-    @apply text-sm font-semibold flex items-center gap-1;
+    @apply text-sm flex items-center gap-1;
   }
   .typo-rate.positive {
     @apply text-profit;
@@ -49,7 +58,7 @@
     @apply text-loss;
   }
   .typo-label {
-    @apply text-sm font-semibold text-muted-foreground flex items-center gap-1.5;
+    @apply text-sm text-muted-foreground flex items-center gap-1.5;
   }
   .typo-caption {
     @apply text-xs md:text-sm text-muted-foreground;
