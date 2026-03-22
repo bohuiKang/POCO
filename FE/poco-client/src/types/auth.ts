@@ -5,6 +5,10 @@ export interface IdentityVerificationRequest {
 
 export interface IdentityVerificationResponse {
   identityVerificationId: number;
+  userExists: boolean;
+  nextAction: string;
+  accessToken?: string;
+  refreshToken?: string;
 }
 
 export interface SubmitIdentityVerificationRequest {
@@ -21,6 +25,9 @@ export interface UserResponse {
   userId: number;
   name: string;
   phoneNumber: string;
+  onboardingStatus?: string;
+  accessToken?: string;
+  refreshToken?: string;
 }
 
 export interface LoginRequest {

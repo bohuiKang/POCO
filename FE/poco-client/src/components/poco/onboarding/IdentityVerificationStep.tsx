@@ -4,10 +4,12 @@ import { authService } from "@/services/authService";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
 import BottomCTA from "@/components/common/BottomCTA";
+import { useAuthStore } from "@/store/useAuthStore";
 
 export const IdentityVerificationStep = () => {
   const { setIdentityVerificationId, setTempUser, setStep } =
     useOnboardingStore();
+  const { setToken } = useAuthStore();
 
   const [formData, setFormData] = useState({ name: "", phoneNumber: "" });
   const [verificationId, setLocalVerificationId] = useState<number | null>(
@@ -36,6 +38,7 @@ export const IdentityVerificationStep = () => {
       setLocalVerificationId(res.identityVerificationId);
       setTimeLeft(180);
     } catch (e) {
+      console.error("[Identity Verification Error]", e);
       alert(MSG.ALERT.REQ_FAIL);
     } finally {
       setLoading(false);
@@ -46,12 +49,20 @@ export const IdentityVerificationStep = () => {
     if (!verificationId) return;
     try {
       setLoading(true);
-      await authService.verifyIdentityCode(verificationId, {
+      const res = await authService.verifyIdentityCode(verificationId, {
         verificationCode: code,
       });
 
+      // 1. 이미 가입된 유저인 경우 (토큰이 온 경우) 즉시 로그인 처리
+      if (res.accessToken) {
+        setToken(res.accessToken);
+        // 온보딩 상태에 따라 다음 단계로 이동 (가입 완료자이므로 보통 메인 또는 특정 온보딩 단계)
+        setStep("ACCOUNT_VERIFICATION"); 
+        return;
+      }
+
+      // 2. 신입 유저인 경우 회원가입 정보 입력 단계로 이동
       setIdentityVerificationId(verificationId);
-      // 하이픈 제거하여 임시 유저 정보 저장
       setTempUser(formData.name, formData.phoneNumber.replace(/[^0-9]/g, ""));
       setStep("SIGNUP");
     } catch (e) {

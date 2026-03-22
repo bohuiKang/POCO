@@ -67,7 +67,7 @@ public class TransactionClassificationService {
 
         if (mappingOpt.isEmpty()) {
             log.warn("Priority 1 mapping not found for sub category: {}", subCategory.getCategoryName());
-            return defaultResult(subCategory.getId());
+            return defaultResult(subCategory.getSubCategoryId());
         }
 
         SubCategoryPriorityMapping mapping = mappingOpt.get();
@@ -75,8 +75,8 @@ public class TransactionClassificationService {
         // 3. 매핑 타입별 처리
         if (mapping.getMappingType() == SubCategoryPriorityMapping.MappingType.MAIN_CATEGORY) {
             return ClassificationResult.builder()
-                    .mainCategoryId(mapping.getMainCategory().getId())
-                    .subCategoryId(subCategory.getId())
+                    .mainCategoryId(mapping.getMainCategory().getMainCategoryId())
+                    .subCategoryId(subCategory.getSubCategoryId())
                     .isReflectedInSpending(true)
                     .build();
         } else if (mapping.getMappingType() == SubCategoryPriorityMapping.MappingType.SPECIAL_RULE) {
@@ -84,12 +84,12 @@ public class TransactionClassificationService {
             boolean reflected = !"제외".equals(mapping.getSpecialRuleCode());
             return ClassificationResult.builder()
                     .mainCategoryId(null) // 특별 규칙인 경우 메인 카테고리가 없을 수 있음
-                    .subCategoryId(subCategory.getId())
+                    .subCategoryId(subCategory.getSubCategoryId())
                     .isReflectedInSpending(reflected)
                     .build();
         }
 
-        return defaultResult(subCategory.getId());
+        return defaultResult(subCategory.getSubCategoryId());
     }
 
     private ClassificationResult defaultResult() {

@@ -13,6 +13,7 @@ public class ReportItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "report_item_id")
     private Long reportItemId;
 
     @ManyToOne(fetch = FetchType.LAZY)

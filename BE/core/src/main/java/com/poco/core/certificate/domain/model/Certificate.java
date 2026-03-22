@@ -19,7 +19,8 @@ public class Certificate {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "certificate_id")
+    private Long certificateId;
 
     @Column(name = "user_id", nullable = false)
     private Long userId;

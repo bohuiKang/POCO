@@ -59,12 +59,12 @@ public class BankAccountVerificationService {
         // Redis에 상태 저장 (상태와 만료 시간 동기화)
         long ttlSeconds = Duration.between(LocalDateTime.now(), expiresAt).getSeconds();
         if (ttlSeconds > 0) {
-            String redisKey = BANK_VERIFICATION_KEY_PREFIX + saved.getId();
+            String redisKey = BANK_VERIFICATION_KEY_PREFIX + saved.getBankAccountVerificationId();
             redisTemplate.opsForValue().set(redisKey, "PENDING", Duration.ofSeconds(ttlSeconds));
         }
 
         return BankAccountVerificationResponse.builder()
-                .bankAccountVerificationId(saved.getId())
+                .bankAccountVerificationId(saved.getBankAccountVerificationId())
                 .verificationStatus(saved.getVerificationStatus().name())
                 .requestedAt(saved.getCreatedAt())
                 .expiresAt(saved.getExpiresAt())
@@ -85,7 +85,7 @@ public class BankAccountVerificationService {
 
         if ("COMPLETED".equals(status)) {
             return BankAccountVerificationSubmitResponse.builder()
-                    .bankAccountVerificationId(verification.getId())
+                    .bankAccountVerificationId(verification.getBankAccountVerificationId())
                     .verificationStatus(verification.getVerificationStatus().name())
                     .verifiedAt(LocalDateTime.now()) // 실제 저장된 시간은 알 수 없으나 이미 완료됨
                     .build();
@@ -101,7 +101,7 @@ public class BankAccountVerificationService {
         LocalDateTime verifiedAt = LocalDateTime.now();
 
         return BankAccountVerificationSubmitResponse.builder()
-                .bankAccountVerificationId(verification.getId())
+                .bankAccountVerificationId(verification.getBankAccountVerificationId())
                 .verificationStatus(verification.getVerificationStatus().name())
                 .verifiedAt(verifiedAt)
                 .build();
@@ -113,7 +113,7 @@ public class BankAccountVerificationService {
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND, "1원 송금 인증 요청을 찾을 수 없습니다."));
 
         return BankAccountVerificationResponse.builder()
-                .bankAccountVerificationId(verification.getId())
+                .bankAccountVerificationId(verification.getBankAccountVerificationId())
                 .verificationStatus(verification.getVerificationStatus().name())
                 .requestedAt(verification.getCreatedAt())
                 .expiresAt(verification.getExpiresAt())

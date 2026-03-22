@@ -48,12 +48,12 @@ public class UserService {
         User savedUser = userRepository.save(user);
 
         // 4. 토큰 생성 (Phase 1 가입 직후는 PIN 미인증 상태이므로 Level 1 토큰 발급)
-        String accessToken = jwtTokenProvider.createLevel1AccessToken(savedUser.getId());
-        String refreshToken = jwtTokenProvider.createRefreshToken(savedUser.getId());
+        String accessToken = jwtTokenProvider.createLevel1AccessToken(savedUser.getUserId());
+        String refreshToken = jwtTokenProvider.createRefreshToken(savedUser.getUserId());
 
         // 5. 응답 반환
         return UserResponse.builder()
-                .userId(savedUser.getId())
+                .userId(savedUser.getUserId())
                 .name(savedUser.getName())
                 .phoneNumber(savedUser.getPhoneNumber())
                 .onboardingStatus(savedUser.getOnboardingStatus().name())
@@ -68,7 +68,7 @@ public class UserService {
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
         return UserBasicInfoResponse.builder()
-                .userId(user.getId())
+                .userId(user.getUserId())
                 .name(user.getName())
                 .phoneNumber(user.getPhoneNumber())
                 .salaryAmount(user.getSalaryAmount())
@@ -92,7 +92,7 @@ public class UserService {
         }
 
         return UpdateUserResponse.builder()
-                .userId(user.getId())
+                .userId(user.getUserId())
                 .name(user.getName())
                 .salaryAmount(user.getSalaryAmount())
                 .salaryDay(user.getSalaryDay())

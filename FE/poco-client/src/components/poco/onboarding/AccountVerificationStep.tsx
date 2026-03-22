@@ -16,7 +16,7 @@ const BANKS = [
 ];
 
 export const AccountVerificationStep = () => {
-  const { setBankAccountVerificationId, setStep } = useOnboardingStore();
+  const { identityVerificationId, tempUser, setBankAccountVerificationId, setStep } = useOnboardingStore();
 
   const [bankCode, setBankCode] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
@@ -27,12 +27,19 @@ export const AccountVerificationStep = () => {
   const [isBankSheetOpen, setIsBankSheetOpen] = useState(false);
 
   const requestVerification = async () => {
+    if (!identityVerificationId) {
+      alert("본인인증 정보가 없습니다. 다시 시도해주세요.");
+      return;
+    }
+    
     try {
       setLoading(true);
       const actualCode = bankCode.split("(")[0];
       const res = await onboardingService.requestBankAccountVerification({
+        identityVerificationId,
         bankCode: actualCode,
-        accountNumber,
+        accountNo: accountNumber,
+        accountHolderName: tempUser.name,
       });
       setLocalId(res.bankAccountVerificationId);
     } catch (e) {

@@ -18,6 +18,7 @@ public class TransactionCategoryCorrection {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "transaction_category_correction_id")
     private Long transactionCategoryCorrectionId;
 
     @Column(nullable = false)

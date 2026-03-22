@@ -10,5 +10,7 @@ public class IdentityVerificationResponse {
     private String verificationStatus;
     private boolean userExists;
     private boolean trustedBrowser;
-    private String nextAction; // CERTIFICATE_ISSUE, PIN_LOGIN, PIN_ONLY_LOGIN
+    private String nextAction; // JOIN, LOGIN, MFA_REQUIRED
+    private String accessToken;
+    private String refreshToken;
 }

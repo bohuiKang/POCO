@@ -75,7 +75,7 @@ public class CertificateService {
         String refreshToken = jwtTokenProvider.createRefreshToken(userId);
 
         return CertificateResponse.builder()
-                .certificateId(saved.getId())
+                .certificateId(saved.getCertificateId())
                 .certificateStatus(saved.getCertificateStatus().name())
                 .issuedAt(saved.getIssuedAt())
                 .lastAuthenticatedAt(saved.getLastAuthenticatedAt())
@@ -88,7 +88,7 @@ public class CertificateService {
     public List<CertificateResponse> getCertificates(Long userId) {
         return certificateRepository.findAllByUserId(userId).stream()
                 .map(c -> CertificateResponse.builder()
-                        .certificateId(c.getId())
+                        .certificateId(c.getCertificateId())
                         .certificateStatus(c.getCertificateStatus().name())
                         .issuedAt(c.getIssuedAt())
                         .lastAuthenticatedAt(c.getLastAuthenticatedAt())
@@ -125,7 +125,7 @@ public class CertificateService {
         }
 
         return CertificateResponse.builder()
-                .certificateId(certificate.getId())
+                .certificateId(certificate.getCertificateId())
                 .certificateStatus(certificate.getCertificateStatus().name())
                 .issuedAt(certificate.getIssuedAt())
                 .lastAuthenticatedAt(certificate.getLastAuthenticatedAt())

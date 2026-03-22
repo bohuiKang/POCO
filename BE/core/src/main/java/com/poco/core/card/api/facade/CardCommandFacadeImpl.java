@@ -72,7 +72,7 @@ public class CardCommandFacadeImpl implements CardCommandFacade {
                     .classify(dto.getCategoryName(), dto.getBankUserId(), null);
 
             Transaction tx = Transaction.builder()
-                    .userId(user.getId()) // 실제 userId 매핑
+                    .userId(user.getUserId()) // 실제 userId 매핑
                     .cardId(dto.getCardId())
                     .finTransactionId(dto.getFinCardTransactionId()) // 카드 거래 식별자도 통합 필드에 저장
                     .transactionUniqueNo(dto.getTransactionUniqueNo())

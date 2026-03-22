@@ -16,6 +16,7 @@ public class BudgetAdjustment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "budget_adjustment_id")
     private Long budgetAdjustmentId;
 
     @Column(nullable = false)

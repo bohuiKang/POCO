@@ -19,14 +19,15 @@ export const SignupStep = () => {
 
     try {
       setLoading(true);
-      await authService.signup({
+      const res = await authService.signup({
         name: tempUser.name,
         phoneNumber: tempUser.phoneNumber,
         identityVerificationId,
       });
 
-      const tokenRes = await authService.login({});
-      setToken(tokenRes.accessToken);
+      if (res.accessToken) {
+        setToken(res.accessToken);
+      }
       setStep("ACCOUNT_VERIFICATION");
     } catch (e) {
       alert(MSG.ALERT.SIGNUP_FAIL);

@@ -37,7 +37,7 @@ public class UserSummaryResponse {
 
     public static UserSummaryResponse fromEntity(User user) {
         return UserSummaryResponse.builder()
-                .userId(user.getId())
+                .userId(user.getUserId())
                 .name(user.getName())
                 .phoneNumber(user.getPhoneNumber())
                 .onboardingStatus(user.getOnboardingStatus())

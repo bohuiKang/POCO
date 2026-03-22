@@ -21,6 +21,7 @@ public class CardTransaction {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "card_transaction_id")
     private Long cardTransactionId;
 
     @Column(nullable = false)

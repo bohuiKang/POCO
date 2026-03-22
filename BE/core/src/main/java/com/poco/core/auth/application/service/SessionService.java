@@ -44,7 +44,7 @@ public class SessionService {
         // 0. 휴대폰번호로 사용자 조회
         User user = userRepository.findByPhoneNumber(request.getPhoneNumber())
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND, "가입된 사용자가 아닙니다."));
-        Long userId = user.getId();
+        Long userId = user.getUserId();
 
         // 1. 인증서 PIN 검증 (실제 구현)
         boolean valid = certificateQueryFacade.verifyPin(userId, request.getPin());

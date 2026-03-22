@@ -33,7 +33,7 @@ public class CategoryService {
         
         List<MainCategoryResponse> items = mains.subList(Math.max(0, Math.min(start, mains.size())), end).stream()
                 .map(main -> MainCategoryResponse.builder()
-                        .mainCategoryId(main.getId())
+                        .mainCategoryId(main.getMainCategoryId())
                         .categoryName(main.getCategoryName())
                         .description(main.getDescription())
                         .build())
@@ -45,7 +45,7 @@ public class CategoryService {
     public List<MainCategoryResponse> getMainCategories() {
         return mainCategoryRepository.findAll().stream()
                 .map(main -> MainCategoryResponse.builder()
-                        .mainCategoryId(main.getId())
+                        .mainCategoryId(main.getMainCategoryId())
                         .categoryName(main.getCategoryName())
                         .description(main.getDescription())
                         .build())
@@ -63,7 +63,7 @@ public class CategoryService {
         
         List<SubCategoryResponse> items = subs.subList(Math.max(0, Math.min(start, subs.size())), end).stream()
                 .map(sub -> SubCategoryResponse.builder()
-                        .subCategoryId(sub.getId())
+                        .subCategoryId(sub.getSubCategoryId())
                         .categoryName(sub.getCategoryName())
                         .description(sub.getDescription())
                         .build())
@@ -79,7 +79,7 @@ public class CategoryService {
 
         return subCategoryRepository.findAllByMainCategoryId(mainCategoryId).stream()
                 .map(sub -> SubCategoryResponse.builder()
-                        .subCategoryId(sub.getId())
+                        .subCategoryId(sub.getSubCategoryId())
                         .categoryName(sub.getCategoryName())
                         .description(sub.getDescription())
                         .build())
@@ -93,9 +93,9 @@ public class CategoryService {
         
         List<TransactionCategoryResponse> items = allSubs.subList(Math.max(0, Math.min(start, allSubs.size())), end).stream()
                 .map(sub -> TransactionCategoryResponse.builder()
-                        .transactionCategoryId(sub.getId())
+                        .transactionCategoryId(sub.getSubCategoryId())
                         .categoryName(sub.getCategoryName())
-                        .mainCategoryId(sub.getMainCategory().getId())
+                        .mainCategoryId(sub.getMainCategory().getMainCategoryId())
                         .build())
                 .collect(Collectors.toList());
         
@@ -106,9 +106,9 @@ public class CategoryService {
         SubCategory sub = subCategoryRepository.findById(transactionCategoryId)
                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
         return TransactionCategoryResponse.builder()
-                .transactionCategoryId(sub.getId())
+                .transactionCategoryId(sub.getSubCategoryId())
                 .categoryName(sub.getCategoryName())
-                .mainCategoryId(sub.getMainCategory().getId())
+                .mainCategoryId(sub.getMainCategory().getMainCategoryId())
                 .build();
     }
 }

@@ -14,6 +14,7 @@ public class BudgetAdjustmentItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "budget_adjustment_item_id")
     private Long budgetAdjustmentItemId;
 
     @ManyToOne(fetch = FetchType.LAZY)

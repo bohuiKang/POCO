@@ -9,8 +9,10 @@ export interface OnboardingStatusResponse {
 }
 
 export interface CreateBankAccountVerificationRequest {
+  identityVerificationId: number;
   bankCode: string;
-  accountNumber: string;
+  accountNo: string;
+  accountHolderName: string;
 }
 
 export interface BankAccountVerificationResponse {

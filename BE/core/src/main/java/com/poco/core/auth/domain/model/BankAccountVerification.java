@@ -23,7 +23,8 @@ public class BankAccountVerification {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "bank_account_verification_id")
+    private Long bankAccountVerificationId;
 
     @Column(name = "identity_verification_id", nullable = false)
     private Long identityVerificationId;
