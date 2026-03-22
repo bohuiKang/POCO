@@ -7,6 +7,7 @@ export type OnboardingStep =
   | 'ACCOUNT_VERIFICATION'
   | 'PIN_SETUP'
   | 'MYDATA_CONNECTION'
+  | 'SALARY_SETUP'
   | 'BUDGET_SETUP'
   | 'COMPLETED';
 

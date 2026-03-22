@@ -8,6 +8,7 @@ import com.poco.core.auth.domain.repository.UserRepository;
 import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.infrastructure.client.SmsClient;
 import com.poco.core.trustedbrowser.api.facade.TrustedBrowserQueryFacade;
+import com.poco.core.trustedbrowser.api.facade.TrustedBrowserCommandFacade;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.global.security.JwtTokenProvider;
@@ -27,6 +28,7 @@ public class IdentityVerificationService {
     private final IdentityVerificationRepository identityVerificationRepository;
     private final UserRepository userRepository;
     private final TrustedBrowserQueryFacade trustedBrowserQueryFacade;
+    private final TrustedBrowserCommandFacade trustedBrowserCommandFacade;
     private final SmsClient smsClient;
     private final StringRedisTemplate redisTemplate;
     private final JwtTokenProvider jwtTokenProvider;
@@ -73,6 +75,18 @@ public class IdentityVerificationService {
         
         String nextAction = determineNextAction(userExists, trustedBrowser);
 
+        String accessToken = null;
+        String refreshToken = null;
+        String onboardingStatus = null;
+
+        // 신뢰 브라우저인 경우 즉시 토큰 발급 (OTP 스킵 가능하도록)
+        if (trustedBrowser) {
+            User existingUser = user.get();
+            accessToken = jwtTokenProvider.createLevel2AccessToken(existingUser.getUserId());
+            refreshToken = jwtTokenProvider.createRefreshToken(existingUser.getUserId());
+            onboardingStatus = existingUser.getOnboardingStatus().name();
+        }
+
         // 6. 응답 반환
         return IdentityVerificationResponse.builder()
                 .identityVerificationId(savedVerification.getIdentityVerificationId())
@@ -80,6 +94,9 @@ public class IdentityVerificationService {
                 .userExists(userExists)
                 .trustedBrowser(trustedBrowser)
                 .nextAction(nextAction)
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .onboardingStatus(onboardingStatus)
                 .build();
     }
 
@@ -137,11 +154,18 @@ public class IdentityVerificationService {
         
         String accessToken = null;
         String refreshToken = null;
+        String onboardingStatus = null;
+        String browserToken = null;
         
-        // 이미 가입된 유저라면 즉시 토큰 발급 (로그인 처리)
+        // 이미 가입된 유저라면 즉시 토큰 발급 (로그인 처리) 및 상태 조회, 신뢰 브라우저 등록
         if (userExists) {
-            accessToken = jwtTokenProvider.createLevel2AccessToken(user.get().getUserId());
-            refreshToken = jwtTokenProvider.createRefreshToken(user.get().getUserId());
+            User existingUser = user.get();
+            accessToken = jwtTokenProvider.createLevel2AccessToken(existingUser.getUserId());
+            refreshToken = jwtTokenProvider.createRefreshToken(existingUser.getUserId());
+            onboardingStatus = existingUser.getOnboardingStatus().name();
+            
+            // 신뢰 브라우저로 자동 등록하고 생성된 토큰을 클라이언트에 전달
+            browserToken = trustedBrowserCommandFacade.registerTrustedBrowser(existingUser.getUserId(), "POCO Web Browser");
         }
 
         return IdentityVerificationResponse.builder()
@@ -152,6 +176,8 @@ public class IdentityVerificationService {
                 .nextAction(nextAction)
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
+                .onboardingStatus(onboardingStatus)
+                .browserToken(browserToken)
                 .build();
     }
 

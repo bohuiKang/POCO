@@ -57,7 +57,7 @@ public class CategoryService {
         mainCategoryRepository.findById(mainCategoryId)
                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
 
-        List<SubCategory> subs = subCategoryRepository.findAllByMainCategoryId(mainCategoryId);
+        List<SubCategory> subs = subCategoryRepository.findAllByMainCategoryMainCategoryId(mainCategoryId);
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), subs.size());
         
@@ -77,7 +77,7 @@ public class CategoryService {
         mainCategoryRepository.findById(mainCategoryId)
                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
 
-        return subCategoryRepository.findAllByMainCategoryId(mainCategoryId).stream()
+        return subCategoryRepository.findAllByMainCategoryMainCategoryId(mainCategoryId).stream()
                 .map(sub -> SubCategoryResponse.builder()
                         .subCategoryId(sub.getSubCategoryId())
                         .categoryName(sub.getCategoryName())

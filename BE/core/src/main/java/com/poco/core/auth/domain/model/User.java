@@ -73,9 +73,12 @@ public class User {
         if (salaryDay != null) this.salaryDay = salaryDay;
     }
 
-    public void updateOnboardingStatus(OnboardingStatus onboardingStatus) {
-        if (onboardingStatus != null) {
-            this.onboardingStatus = onboardingStatus;
+    public void updateOnboardingStatus(OnboardingStatus newStatus) {
+        if (newStatus != null) {
+            // 현재 상태보다 낮은 상태로 돌아가는 것을 방지 (단, 동일한 단계는 업데이트 허용)
+            if (this.onboardingStatus == null || newStatus.ordinal() >= this.onboardingStatus.ordinal()) {
+                this.onboardingStatus = newStatus;
+            }
         }
     }
 }

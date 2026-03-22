@@ -10,6 +10,7 @@ import com.poco.core.auth.infrastructure.client.FinAccountAuthClient;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BankAccountVerificationService {
@@ -41,6 +43,7 @@ public class BankAccountVerificationService {
         
         Long finAccountAuthId = ((Number) finResponse.get("accountAuthId")).longValue();
         String verificationCode = (String) finResponse.get("authCode"); // 금융망에서 생성된 코드
+        log.info("### [Verification Code] for User {}: {}", userId, verificationCode);
         LocalDateTime expiresAt = LocalDateTime.parse(((String) finResponse.get("expiresAt")).replace("Z", "")); // OffsetDateTime parsing
 
         BankAccountVerification verification = BankAccountVerification.builder()

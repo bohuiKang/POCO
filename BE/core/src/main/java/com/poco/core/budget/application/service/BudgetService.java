@@ -231,15 +231,18 @@ public class BudgetService {
         budgetRepository.deleteAll(existing);
 
         // 3. 신규 예산 항목 저장
-        List<Budget> newBudgets = request.getBudgetItems().stream()
-                .map(item -> Budget.builder()
-                        .userId(userId)
-                        .budgetYearMonth(yearMonth)
-                        .mainCategoryId(item.getMainCategoryId())
-                        .targetAmount(item.getAllocatedAmount())
-                        .build())
-                .collect(java.util.stream.Collectors.toList());
-        budgetRepository.saveAll(newBudgets);
+        List<com.poco.core.budget.api.request.BudgetRequest.BudgetItemRequest> items = request.getBudgetItems();
+        if (items != null) {
+            List<Budget> newBudgets = items.stream()
+                    .map(item -> Budget.builder()
+                            .userId(userId)
+                            .budgetYearMonth(yearMonth)
+                            .mainCategoryId(item.getMainCategoryId())
+                            .targetAmount(item.getAllocatedAmount())
+                            .build())
+                    .collect(java.util.stream.Collectors.toList());
+            budgetRepository.saveAll(newBudgets);
+        }
 
         return BudgetUpdateResponse.builder()
                 .userId(userId)

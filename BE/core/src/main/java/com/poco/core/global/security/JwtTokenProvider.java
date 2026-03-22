@@ -44,6 +44,7 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject(userId.toString())
+                .claim("userId", userId)
                 .claim("pinVerified", pinVerified)
                 .issuedAt(now)
                 .expiration(validity)

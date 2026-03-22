@@ -64,6 +64,11 @@ public class MyDataService {
         }
 
         // 2. 다중 기관 연동 처리
+        if (request.getInstitutionIds() == null || request.getInstitutionIds().isEmpty()) {
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "연동할 금융사를 최소 하나 이상 선택해야 합니다.");
+        }
+
+        MyDataConnection lastSaved = null;
         for (String institutionId : request.getInstitutionIds()) {
             MyDataConnection connection = myDataConnectionRepository.findByBankUserIdAndInstitutionId(bankUserId, institutionId)
                     .orElseGet(() -> MyDataConnection.create(bankUserId, institutionId));
@@ -72,17 +77,22 @@ public class MyDataService {
                 connection.reconnect();
             }
 
-            myDataConnectionRepository.save(connection);
+            lastSaved = myDataConnectionRepository.save(connection);
         }
 
         // 3. 데이터 동기화 실행 (일괄 동기화)
-        myDataSyncService.syncAll(bankUserId);
+        try {
+            myDataSyncService.syncAll(bankUserId);
+        } catch (Exception e) {
+            // 동기화 실패 시에도 연동 자체는 유지하되 로그 기록 (또는 정책에 따라 예외 재발생 가능)
+            // 여기서는 일단 에러 추적을 위해 로그만 남기거나 에러를 던질 수 있음. 
+            // 현재는 500 에러의 원인을 찾기 위해 예외를 래핑해서 던짐.
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "데이터 동기화 중 오류가 발생했습니다: " + e.getMessage());
+        }
 
         // 4. 온보딩 상태 업데이트
         userCommandFacade.updateOnboardingStatus(userId, OnboardingStatus.MY_DATA_CONNECTED);
 
-        // 마지막 연동 결과 또는 통합 응답 (여기서는 첫 번째 기관 정보를 샘플로 반환하거나 별도 처리가 가능하나 기존 구조 유지)
-        MyDataConnection lastSaved = myDataConnectionRepository.findAllByBankUserId(bankUserId).get(0);
         return MyDataConnectionResponse.from(lastSaved, userId);
     }
 

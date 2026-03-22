@@ -8,5 +8,7 @@ public interface BankAccountVerificationRepository {
     BankAccountVerification save(BankAccountVerification bankAccountVerification);
     Optional<BankAccountVerification> findById(Long id);
     boolean existsByIdentityVerificationIdAndVerificationStatus(Long identityVerificationId, BankAccountVerification.VerificationStatus status);
-    boolean existsByIdAndVerificationStatus(Long id, BankAccountVerification.VerificationStatus status);
+
+    // JPA 쿼리 메서드 명명 규칙에 맞춰 수정 (bankAccountVerificationId 필드 대응)
+    boolean existsByBankAccountVerificationIdAndVerificationStatus(Long bankAccountVerificationId, BankAccountVerification.VerificationStatus status);
 }

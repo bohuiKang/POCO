@@ -13,4 +13,6 @@ public class IdentityVerificationResponse {
     private String nextAction; // JOIN, LOGIN, MFA_REQUIRED
     private String accessToken;
     private String refreshToken;
+    private String onboardingStatus;
+    private String browserToken;
 }

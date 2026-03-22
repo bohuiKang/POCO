@@ -45,5 +45,11 @@ export const onboardingService = {
   setupInitialBudget: async (userId: number, data: BudgetConfig) => {
     const response = await apiClient.put(`/v1/users/${userId}/budgets/${data.yearMonth}`, data);
     return response.data;
+  },
+
+  // 7. 사용자 정보 업데이트 (급여 정보 등)
+  updateUserSalary: async (userId: number, data: { salaryAmount: number; salaryDay: number }) => {
+    const response = await apiClient.patch(`/v1/users/${userId}`, data);
+    return response.data;
   }
 };

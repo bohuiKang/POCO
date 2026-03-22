@@ -22,6 +22,7 @@ export const PinSetupStep = () => {
       const res = await onboardingService.issueCertificate(userId, {
         bankAccountVerificationId,
         pin,
+        pinConfirm: pin,
       });
 
       if (res.accessToken) {

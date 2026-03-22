@@ -30,16 +30,48 @@ export const IdentityVerificationStep = () => {
   const requestVerification = async () => {
     try {
       setLoading(true);
+      const browserToken = localStorage.getItem("poco_browser_token") || undefined;
+
       const res = await authService.requestIdentityVerification({
         name: formData.name,
         // 하이픈 제거 후 전송
         phoneNumber: formData.phoneNumber.replace(/[^0-9]/g, ""),
+        browserToken,
       });
+
+      // 서버로부터 받은 토큰이 있다면 저장
+      if (res.browserToken) {
+        localStorage.setItem("poco_browser_token", res.browserToken);
+      }
+
+      // 본인인증 정보 및 유저 정보 로컬 스토어 저장 (계좌인증 단계에서 필요)
+      setIdentityVerificationId(res.identityVerificationId);
+      setTempUser(formData.name, formData.phoneNumber.replace(/[^0-9]/g, ""));
+
+      // 1. 이미 가입된 유저이면서 신뢰 브라우저인 경우 (토큰이 온 경우) -> 본인인증 스킵
+      if (res.accessToken) {
+        setToken(res.accessToken);
+        
+        // 온보딩 상태에 따라 적절한 단계로 Resume (SMS 인증 생략)
+        if (res.onboardingStatus === "COMPLETED") {
+          setStep("COMPLETED");
+        } else if (res.onboardingStatus === "SALARY_SET" || res.onboardingStatus === "BUDGET_PROPOSED") {
+          setStep("BUDGET_SETUP");
+        } else if (res.onboardingStatus === "MY_DATA_CONNECTED") {
+          setStep("SALARY_SETUP"); // 마이데이터 연동 후에는 급여 설정으로
+        } else if (res.onboardingStatus === "CERTIFICATE_ISSUED") {
+          setStep("MYDATA_CONNECTION");
+        } else {
+          setStep("ACCOUNT_VERIFICATION");
+        }
+        return;
+      }
+
       setLocalVerificationId(res.identityVerificationId);
       setTimeLeft(180);
     } catch (e) {
       console.error("[Identity Verification Error]", e);
-      alert(MSG.ALERT.REQ_FAIL);
+      alert("인증 요청 중 오류가 발생했습니다.");
     } finally {
       setLoading(false);
     }
@@ -53,17 +85,30 @@ export const IdentityVerificationStep = () => {
         verificationCode: code,
       });
 
-      // 1. 이미 가입된 유저인 경우 (토큰이 온 경우) 즉시 로그인 처리
+      // 본인인증 정보 및 유저 정보 로컬 스토어 저장 (계좌인증 단계에서 필요)
+      setIdentityVerificationId(verificationId);
+      setTempUser(formData.name, formData.phoneNumber.replace(/[^0-9]/g, ""));
+
+      // 1. 이미 가입된 유저인 경우 (토큰이 온 경우) 즉시 로그인 처리 및 상태별 스텝 점프
       if (res.accessToken) {
         setToken(res.accessToken);
-        // 온보딩 상태에 따라 다음 단계로 이동 (가입 완료자이므로 보통 메인 또는 특정 온보딩 단계)
-        setStep("ACCOUNT_VERIFICATION"); 
+        
+        // 온보딩 상태에 따라 적절한 단계로 Resume
+        if (res.onboardingStatus === "COMPLETED") {
+          setStep("COMPLETED");
+        } else if (res.onboardingStatus === "SALARY_SET" || res.onboardingStatus === "BUDGET_PROPOSED") {
+          setStep("BUDGET_SETUP");
+        } else if (res.onboardingStatus === "MY_DATA_CONNECTED") {
+          setStep("SALARY_SETUP"); // 마이데이터 연동 후에는 급여 설정으로
+        } else if (res.onboardingStatus === "CERTIFICATE_ISSUED") {
+          setStep("MYDATA_CONNECTION");
+        } else {
+          setStep("ACCOUNT_VERIFICATION");
+        }
         return;
       }
 
       // 2. 신입 유저인 경우 회원가입 정보 입력 단계로 이동
-      setIdentityVerificationId(verificationId);
-      setTempUser(formData.name, formData.phoneNumber.replace(/[^0-9]/g, ""));
       setStep("SIGNUP");
     } catch (e) {
       alert(MSG.ALERT.CODE_FAIL);
@@ -92,13 +137,13 @@ export const IdentityVerificationStep = () => {
   const isCodeValid = code.length === 6;
 
   return (
-    <div className="flex-1 flex flex-col h-[100dvh] bg-slate-50/50 relative">
-      <div className="flex-1 overflow-y-auto px-6 pt-12 pb-32 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <header className="mb-10 text-center">
-          <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-6">
+    <div className="flex-1 flex flex-col h-[100dvh] bg-background relative px-6">
+      <div className="flex-1 overflow-y-auto pt-12 pb-32 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <header className="mb-10 text-left">
+          <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center mb-6">
             <User className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-2xl text-slate-900 tracking-tight">
+          <h1 className="text-2xl text-slate-900 font-semibold tracking-tight">
             반가워요!
             <br />
             정보를 입력해주세요
@@ -119,7 +164,7 @@ export const IdentityVerificationStep = () => {
                 setFormData({ ...formData, name: e.target.value })
               }
               placeholder="실명을 입력하세요"
-              className="w-full h-14 px-5 bg-white rounded-xl border border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-base"
+              className="w-full h-14 px-5 bg-white rounded-xl border border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-base font-medium"
               disabled={!!verificationId}
             />
           </div>
@@ -138,7 +183,7 @@ export const IdentityVerificationStep = () => {
               }
               placeholder="휴대폰 번호 입력"
               maxLength={13}
-              className="w-full h-14 px-5 bg-white rounded-xl border border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-base"
+              className="w-full h-14 px-5 bg-white rounded-xl border border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-base font-medium"
               disabled={!!verificationId}
             />
           </div>
@@ -169,7 +214,7 @@ export const IdentityVerificationStep = () => {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-50 to-transparent z-20">
+      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background to-transparent z-20">
         {!verificationId ? (
           <BottomCTA
             onClick={requestVerification}

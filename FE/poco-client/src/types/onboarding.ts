@@ -1,11 +1,16 @@
-export type OnboardingStatus = 'PENDING' | 'CERTIFICATE_ISSUED' | 'MYDATA_CONNECTED' | 'COMPLETED';
+export type OnboardingStatus = 'PENDING' | 'CERTIFICATE_ISSUED' | 'MY_DATA_CONNECTED' | 'SALARY_SET' | 'BUDGET_PROPOSED' | 'COMPLETED';
 
 export interface OnboardingStatusResponse {
   userId: number;
   onboardingStatus: OnboardingStatus;
   certificateIssued: boolean;
-  mydataConnected: boolean;
-  initialBudgetConfigured: boolean;
+  myDataConnected: boolean; // BE 필드명에 맞춤
+  budgetInitialized: boolean; // BE 필드명에 맞춤
+  identityVerificationId: number | null;
+  name: string | null;
+  phoneNumber: string | null;
+  salaryAmount: number | null;
+  salaryDay: number | null;
 }
 
 export interface CreateBankAccountVerificationRequest {
@@ -26,6 +31,7 @@ export interface SubmitBankAccountVerificationRequest {
 export interface IssueCertificateRequest {
   bankAccountVerificationId: number;
   pin: string;
+  pinConfirm: string;
 }
 
 export interface MyDataConnectionRequest {
@@ -34,6 +40,12 @@ export interface MyDataConnectionRequest {
 }
 
 export interface BudgetConfig {
-  yearMonth: string; // e.g., '2023-10'
-  amount: number;
+  yearMonth: string; // e.g., '202310'
+  totalBudgetAmount: number;
+  salaryAmount?: number;
+  salaryDay?: number;
+  budgetItems: {
+    mainCategoryId: number;
+    allocatedAmount: number;
+  }[];
 }

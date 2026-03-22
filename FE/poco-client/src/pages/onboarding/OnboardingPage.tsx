@@ -8,6 +8,7 @@ import { SignupStep } from "@/components/poco/onboarding/SignupStep";
 import { AccountVerificationStep } from "@/components/poco/onboarding/AccountVerificationStep";
 import { PinSetupStep } from "@/components/poco/onboarding/PinSetupStep";
 import { MyDataConnectionStep } from "@/components/poco/onboarding/MyDataConnectionStep";
+import { SalarySetupStep } from "@/components/poco/onboarding/SalarySetupStep";
 import { InitialBudgetStep } from "@/components/poco/onboarding/InitialBudgetStep";
 
 export const OnboardingPage = () => {
@@ -17,33 +18,71 @@ export const OnboardingPage = () => {
 
   // 진행 중 이탈한 사용자(로그인 상태)를 위해 서버 상태 재확인 (Resume 로직)
   useEffect(() => {
-    const checkStatus = async () => {
-      if (isAuthenticated && userId) {
-        try {
-          const statusResult =
-            await onboardingService.getOnboardingStatus(userId);
+    let isMounted = true;
 
-          if (statusResult.onboardingStatus === "COMPLETED") {
-            setStep("COMPLETED");
-          } else if (statusResult.onboardingStatus === "MYDATA_CONNECTED") {
-            setStep("BUDGET_SETUP");
-          } else if (statusResult.onboardingStatus === "CERTIFICATE_ISSUED") {
-            setStep("MYDATA_CONNECTION");
-          } else if (statusResult.onboardingStatus === "PENDING") {
-            setStep("ACCOUNT_VERIFICATION");
-          }
-        } catch (e) {
-          console.error("온보딩 상태 조회 실패", e);
+    const checkStatus = async () => {
+      // 1. 토큰이 없는 경우 (인증 정보가 아직 로드되지 않았을 가능성 포함)
+      if (!isAuthenticated || !userId) {
+        // 이미 로딩 프로세스가 끝났는데도 인증 정보가 없다면 본인확인으로
+        if (!isResuming) {
+          setStep("IDENTITY_VERIFICATION");
         }
-      } else {
-        // 비회원이면 처음부터
-        setStep("IDENTITY_VERIFICATION");
+        return;
       }
-      setIsResuming(false);
+
+      try {
+        const statusResult = await onboardingService.getOnboardingStatus(userId);
+        if (!isMounted) return;
+
+        // Resume 시 필요한 본인인증 ID 및 유저 정보 복구
+        if (statusResult.identityVerificationId) {
+          useOnboardingStore.getState().setIdentityVerificationId(statusResult.identityVerificationId);
+        }
+        if (statusResult.name && statusResult.phoneNumber) {
+          useOnboardingStore.getState().setTempUser(statusResult.name, statusResult.phoneNumber);
+        }
+
+        // 상태별 스텝 점프
+        if (statusResult.onboardingStatus === "COMPLETED") {
+          setStep("COMPLETED");
+        } else if (statusResult.onboardingStatus === "SALARY_SET" || statusResult.onboardingStatus === "BUDGET_PROPOSED") {
+          setStep("BUDGET_SETUP");
+        } else if (statusResult.onboardingStatus === "MY_DATA_CONNECTED") {
+          if (!statusResult.salaryAmount || !statusResult.salaryDay) {
+            setStep("SALARY_SETUP");
+          } else {
+            setStep("BUDGET_SETUP");
+          }
+        } else if (statusResult.onboardingStatus === "CERTIFICATE_ISSUED") {
+          setStep("MYDATA_CONNECTION");
+        } else if (statusResult.onboardingStatus === "PENDING") {
+          setStep("ACCOUNT_VERIFICATION");
+        } else {
+          setStep("IDENTITY_VERIFICATION");
+        }
+      } catch (e) {
+        console.error("온보딩 상태 조회 실패", e);
+        if (isMounted) setStep("IDENTITY_VERIFICATION");
+      } finally {
+        if (isMounted) setIsResuming(false);
+      }
     };
 
     checkStatus();
-  }, [isAuthenticated, userId, setStep]);
+
+    // 토큰 로딩 지연을 대비한 세이프 가드
+    const timer = setTimeout(() => {
+      if (isMounted && isResuming && !isAuthenticated) {
+        setIsResuming(false);
+        setStep("IDENTITY_VERIFICATION");
+      }
+    }, 1000);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [isAuthenticated, userId, setStep, isResuming]);
 
   if (isResuming) {
     return (
@@ -67,6 +106,8 @@ export const OnboardingPage = () => {
         return <PinSetupStep />;
       case "MYDATA_CONNECTION":
         return <MyDataConnectionStep />;
+      case "SALARY_SETUP":
+        return <SalarySetupStep />;
       case "BUDGET_SETUP":
         return <InitialBudgetStep />;
       case "COMPLETED":

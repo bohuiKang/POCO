@@ -55,14 +55,14 @@ export default function SelectBottomSheet({
             <button
               key={item}
               onClick={() => setSelected(item)}
-              className="w-full flex items-center justify-between px-4 py-4 rounded-xl hover:bg-secondary focus:bg-secondary active:scale-[0.98] transition-all text-left group"
+              className={`w-full flex items-center justify-between px-4 py-4 rounded-xl transition-all text-left group ${selected === item ? "bg-slate-100" : "hover:bg-slate-50 active:scale-[0.98]"}`}
             >
               <span
-                className={`text-base font-medium ${selected === item ? "text-primary" : "text-foreground group-hover:text-primary"}`}
+                className={`text-base font-semibold ${selected === item ? "text-slate-900" : "text-slate-600 group-hover:text-slate-900"}`}
               >
                 {item}
               </span>
-              {selected === item && <Check className="w-5 h-5 text-primary" />}
+              {selected === item && <Check className="w-5 h-5 text-slate-900" />}
             </button>
           ))}
         </div>
@@ -71,7 +71,7 @@ export default function SelectBottomSheet({
           <button
             onClick={handleConfirm}
             disabled={!selected}
-            className="w-full h-14 mt-4 bg-primary text-primary-foreground text-lg rounded-xl opacity-100 disabled:opacity-50 transition-opacity"
+            className="w-full h-14 mt-4 bg-primary text-white text-lg rounded-xl opacity-100 disabled:opacity-50 transition-opacity font-semibold"
           >
             확인
           </button>

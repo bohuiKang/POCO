@@ -10,5 +10,5 @@ import java.util.List;
 @Repository
 public interface JpaSubCategoryRepository extends SubCategoryRepository, JpaRepository<SubCategory, Long> {
     @Override
-    List<SubCategory> findAllByMainCategoryId(Long mainCategoryId);
+    List<SubCategory> findAllByMainCategoryMainCategoryId(Long mainCategoryId);
 }

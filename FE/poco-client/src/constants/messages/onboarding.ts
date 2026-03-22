@@ -2,19 +2,21 @@ export const ONBOARDING_MESSAGES = {
   TITLE: {
     IDENTITY: '휴대폰 본인 인증',
     SIGNUP: '환영합니다!',
-    ACCOUNT: '1원 계좌 인증',
+    ACCOUNT: '계좌 입력',
     PIN: '간편 비밀번호(PIN) 설정',
     MYDATA: '자산 연동하기',
+    SALARY: '급여 정보 입력',
     BUDGET: '한 달 예산 설정'
   },
   DESC: {
     IDENTITY_REQ: '이름과 휴대폰 번호를 입력해주세요.',
     IDENTITY_RES: 'SMS로 전송된 6자리 인증번호를 입력하세요.',
     SIGNUP: '본인 인증이 완료되었습니다.\nPOCO의 회원이 되어 다양한 기능을 만나보세요.',
-    ACCOUNT_REQ: '실계좌 확인을 위해 단 1원을 보내드립니다.',
+    ACCOUNT_REQ: 'POCO 인증서 발급을 위해\n보유하신 계좌로 1원 이체 인증을 진행합니다.',
     ACCOUNT_RES: '입력하신 계좌의 거래내역에서\n입금자명 뒤 4자리 숫자를 확인해 주세요.',
     PIN: '서비스 이용에 사용할 6자리 비밀번호를 설정해주세요.',
     MYDATA: '흩어진 내 자산을 한 곳에 모아보세요.\n마이데이터 서비스에 가입하고 한 번에 연동합니다.',
+    SALARY: '정확한 예산 관리를 위해\n매달 들어오는 급여액과 급여일을 입력해주세요.',
     BUDGET: '이번 달 총 목표 예산을 얼마로 설정할까요?'
   },
   PLACEHOLDER: {
@@ -22,20 +24,23 @@ export const ONBOARDING_MESSAGES = {
     PHONE: '휴대폰 번호 (01012345678)',
     CODE_6: '인증번호 6자리',
     CODE_4: '인증번호 4자리',
-    BANK_CODE: '은행 코드 (예: 088)',
+    BANK_CODE: '은행을 선택해 주세요',
     ACCOUNT_NUM: '계좌 번호 (- 없이 입력)',
     PIN: '6자리 숫자',
     PIN_CONFIRM: '비밀번호 확인',
-    BUDGET: '예산 입력 (원)'
+    SALARY_AMOUNT: '급여액 입력',
+    SALARY_DAY: '급여일 (1~31일)',
+    BUDGET: '예산 입력'
   },
   BTN: {
     REQ_CODE: '인증번호 요청',
     CONFIRM: '인증 완료',
     START: '서비스 시작하기',
-    SEND_1WON: '1원 송금 요청하기',
+    SEND_1WON: '계좌 인증 요청하기',
     OK: '확인',
     MYDATA: '마이데이터 한 번에 연동하기',
     SKIP: '다음에 할게요',
+    SALARY: '급여 정보 등록하기',
     FINISH: '완료하고 시작하기',
     LOADING_SIGNUP: '가입하는 중...',
     LOADING_SETUP: '설정 중...',
@@ -55,6 +60,9 @@ export const ONBOARDING_MESSAGES = {
     CERT_FAIL: '인증서 발급 중 오류가 발생했습니다.',
     MYDATA_SUCCESS: '마이데이터 연동이 완료되었습니다.',
     MYDATA_FAIL: '연동 중 오류가 발생했습니다.',
+    SALARY_SUCCESS: '급여 정보가 등록되었습니다.',
+    SALARY_FAIL: '급여 정보 등록 중 오류가 발생했습니다.',
+    INVALID_DAY: '1일에서 31일 사이의 날짜를 입력해 주세요.',
     INVALID_AMT: '올바른 금액을 입력해 주세요.',
     BUDGET_SUCCESS: '온보딩이 모두 완료되었습니다!',
     BUDGET_FAIL: '예산 설정 중 오류가 발생했습니다.'

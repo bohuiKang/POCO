@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ShieldCheck, ShieldAlert, CheckCircle2, X } from "lucide-react";
+import { ShieldCheck, ShieldAlert, CheckCircle2, Delete } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
 
 interface PinPadProps {
@@ -76,33 +76,35 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
 
   if (step === "success") {
     return (
-      <div className="flex-1 flex flex-col pt-24 pb-12 px-8 bg-slate-900 text-white relative overflow-hidden animate-in fade-in duration-700 h-full">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[40%] bg-primary/20 blur-[100px] rounded-full" />
+      <div className="flex-1 flex flex-col pt-24 pb-12 px-8 bg-background text-slate-900 relative overflow-hidden animate-in fade-in duration-700 h-full">
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[40%] bg-primary/10 blur-[100px] rounded-full" />
 
         <div className="flex-1 flex flex-col justify-center text-center relative z-10">
-          <div className="w-24 h-24 rounded-[32px] bg-white/10 backdrop-blur-xl border border-white/10 flex items-center justify-center mx-auto mb-10 animate-bounce">
-            <CheckCircle2 className="w-12 h-12 text-primary" />
+          <div className="w-24 h-24 rounded-[32px] bg-white border border-emerald-50 shadow-lg shadow-emerald-500/10 flex items-center justify-center mx-auto mb-10 animate-in zoom-in-50 duration-700">
+            <CheckCircle2 className="w-12 h-12 text-emerald-500" />
           </div>
 
-          <h1 className="text-3xl mb-6 tracking-tight">
-            포코 비밀번호 설정이
+          <h1 className="text-3xl mb-6 tracking-tight font-bold">
+            POCO 인증서 발급이
             <br />
             완료되었습니다
           </h1>
 
-          <p className="text-white/50 text-base font-medium leading-relaxed max-w-[240px] mx-auto">
+          <p className="text-slate-400 text-base font-medium leading-relaxed max-w-[240px] mx-auto">
             이제 안전하게 나만의
             <br />
             금융 자산을 관리해보세요.
           </p>
         </div>
 
-        <BottomCTA
-          onClick={() => onComplete(firstPin)}
-          className="bg-white text-slate-900 hover:bg-slate-100"
-        >
-          확인
-        </BottomCTA>
+        <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background to-transparent z-20">
+          <BottomCTA
+            onClick={() => onComplete(firstPin)}
+            className="bg-primary text-white hover:bg-primary/90"
+          >
+            확인
+          </BottomCTA>
+        </div>
       </div>
     );
   }
@@ -156,7 +158,7 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
           <button
             key={i}
             onClick={() => handleKeyPress(key)}
-            className="h-20 text-2xl text-slate-900 active:bg-slate-50 transition-colors flex items-center justify-center font-mono"
+            className="h-20 text-2xl text-slate-900 active:bg-slate-50 transition-colors flex items-center justify-center font-semibold"
           >
             {key}
           </button>
@@ -166,7 +168,7 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
           onClick={handleDelete}
           className="h-20 flex items-center justify-center text-slate-400 active:bg-slate-50 transition-colors"
         >
-          <X className="w-6 h-6" />
+          <Delete className="w-6 h-6" />
         </button>
       </div>
     </div>

@@ -13,6 +13,13 @@ public class UserSummaryResponse {
     private String phoneNumber;
     private OnboardingStatus onboardingStatus;
     private Long bankUserId;
+    private Long identityVerificationId;
+    private Long salaryAmount;
+    private Integer salaryDay;
+
+    public Long getIdentityVerificationId() {
+        return identityVerificationId;
+    }
 
     // Manual getters added as per instruction
     public Long getUserId() {
@@ -35,6 +42,14 @@ public class UserSummaryResponse {
         return bankUserId;
     }
 
+    public Long getSalaryAmount() {
+        return salaryAmount;
+    }
+
+    public Integer getSalaryDay() {
+        return salaryDay;
+    }
+
     public static UserSummaryResponse fromEntity(User user) {
         return UserSummaryResponse.builder()
                 .userId(user.getUserId())
@@ -42,6 +57,9 @@ public class UserSummaryResponse {
                 .phoneNumber(user.getPhoneNumber())
                 .onboardingStatus(user.getOnboardingStatus())
                 .bankUserId(user.getBankUserId())
+                .identityVerificationId(user.getIdentityVerificationId())
+                .salaryAmount(user.getSalaryAmount())
+                .salaryDay(user.getSalaryDay())
                 .build();
     }
 }

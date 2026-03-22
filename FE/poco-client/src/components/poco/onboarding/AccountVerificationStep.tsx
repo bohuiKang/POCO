@@ -5,20 +5,22 @@ import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
 import BottomCTA from "@/components/common/BottomCTA";
 import SelectBottomSheet from "@/components/common/SelectBottomSheet";
 
-// 은행 코드(name)와 백엔드용 code 식별 매핑을 간소화 (프로토타입 수준)
-const BANKS = [
-  "004(국민은행)",
-  "088(신한은행)",
-  "020(우리은행)",
-  "081(하나은행)",
-  "090(카카오뱅크)",
-  "011(농협은행)",
+// 은행 정보 데이터
+const BANKS_DATA = [
+  { code: "004", name: "국민은행" },
+  { code: "088", name: "신한은행" },
+  { code: "020", name: "우리은행" },
+  { code: "081", name: "하나은행" },
+  { code: "090", name: "카카오뱅크" },
+  { code: "011", name: "농협은행" },
 ];
+
+const BANK_NAMES = BANKS_DATA.map(b => b.name);
 
 export const AccountVerificationStep = () => {
   const { identityVerificationId, tempUser, setBankAccountVerificationId, setStep } = useOnboardingStore();
 
-  const [bankCode, setBankCode] = useState("");
+  const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [verificationId, setLocalId] = useState<number | null>(null);
   const [code, setCode] = useState("");
@@ -32,17 +34,27 @@ export const AccountVerificationStep = () => {
       return;
     }
     
+    setLoading(true);
     try {
-      setLoading(true);
-      const actualCode = bankCode.split("(")[0];
+      console.log("계좌 인증 요청 시도:", { identityVerificationId, bankName, accountNumber });
+      const selectedBank = BANKS_DATA.find(b => b.name === bankName);
+      if (!selectedBank) {
+        alert("선택된 은행 정보가 올바르지 않습니다.");
+        return;
+      }
+
       const res = await onboardingService.requestBankAccountVerification({
         identityVerificationId,
-        bankCode: actualCode,
+        bankCode: selectedBank.code,
         accountNo: accountNumber,
-        accountHolderName: tempUser.name,
+        accountHolderName: tempUser?.name || "",
       });
+      
+      console.log("계좌 인증 요청 성공:", res);
       setLocalId(res.bankAccountVerificationId);
-    } catch (e) {
+      setBankAccountVerificationId(res.bankAccountVerificationId);
+    } catch (e: any) {
+      console.error("계좌 인증 요청 실패:", e);
       alert(MSG.ALERT.ACC_REQ_FAIL);
     } finally {
       setLoading(false);
@@ -65,35 +77,40 @@ export const AccountVerificationStep = () => {
     }
   };
 
-  const isRequestValid = bankCode && accountNumber.length >= 10;
+  const isRequestValid = bankName && accountNumber.length >= 10;
   const isVerifyValid = code.length === 4;
+
+  const inputBaseClasses = "w-full h-14 px-5 bg-white rounded-xl border border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-base font-medium";
 
   return (
     <div className="flex-1 flex flex-col h-[100dvh] bg-background relative px-6">
-      <div className="flex-1 px-6 pt-10 pb-32 animate-in fade-in slide-in-from-bottom-4 duration-500 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pt-12 pb-32 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {!verificationId ? (
           <>
-            <h1 className="text-xl text-foreground mb-2 whitespace-pre-line">
-              {MSG.TITLE.ACCOUNT}
-            </h1>
-            <p className="text-muted-foreground mb-8 text-sm">
-              {MSG.DESC.ACCOUNT_REQ}
-            </p>
+            <header className="mb-10 text-left">
+              <h1 className="text-2xl text-slate-900 font-semibold tracking-tight whitespace-pre-line">
+                {MSG.TITLE.ACCOUNT}
+              </h1>
+              <p className="mt-2 text-sm text-slate-400">
+                {MSG.DESC.ACCOUNT_REQ}
+              </p>
+            </header>
 
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-foreground mb-2 block">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-[11px] text-slate-400 uppercase tracking-widest ml-1">
                   은행 선택
                 </label>
                 <button
                   onClick={() => setIsBankSheetOpen(true)}
-                  className={`w-full h-14 rounded-xl px-4 text-left font-medium transition-colors border ${bankCode ? "bg-white border-primary text-foreground" : "bg-secondary border-transparent text-muted-foreground"}`}
+                  className={`${inputBaseClasses} text-left font-medium ${!bankName && "text-slate-400"}`}
                 >
-                  {bankCode || MSG.PLACEHOLDER.BANK_CODE}
+                  {bankName || MSG.PLACEHOLDER.BANK_CODE}
                 </button>
               </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-2 block">
+              
+              <div className="space-y-2">
+                <label className="text-[11px] text-slate-400 uppercase tracking-widest ml-1">
                   계좌 번호
                 </label>
                 <input
@@ -103,7 +120,7 @@ export const AccountVerificationStep = () => {
                     setAccountNumber(e.target.value.replace(/[^0-9]/g, ""))
                   }
                   placeholder={MSG.PLACEHOLDER.ACCOUNT_NUM}
-                  className="w-full h-14 rounded-xl bg-secondary border border-transparent focus:border-primary focus:bg-white outline-none px-4 font-medium transition-colors"
+                  className={inputBaseClasses}
                 />
               </div>
             </div>
@@ -111,9 +128,9 @@ export const AccountVerificationStep = () => {
             {isBankSheetOpen && (
               <SelectBottomSheet
                 title="은행 선택"
-                items={BANKS}
+                items={BANK_NAMES}
                 onSelect={(selected: string) => {
-                  setBankCode(selected);
+                  setBankName(selected);
                   setIsBankSheetOpen(false);
                 }}
                 onClose={() => setIsBankSheetOpen(false)}
@@ -122,32 +139,29 @@ export const AccountVerificationStep = () => {
           </>
         ) : (
           <div className="animate-in slide-in-from-right-4 fade-in duration-500">
-            <h1 className="text-xl text-foreground mb-2">1원을 보냈어요</h1>
-            <div className="bg-secondary/50 rounded-xl p-4 mb-8">
-              <p className="text-sm text-foreground mb-1 leading-relaxed">
-                <span className="">
-                  {bankCode.split("(")[1]?.replace(")", "") || "선택하신"}
-                </span>{" "}
-                계좌의 거래내역에서
-                <br />
-                입금자명 <span className="text-primary ">POCO</span> 뒤 숫자
-                4자리를 입력해주세요.
+            <header className="mb-10 text-left">
+              <h1 className="text-2xl text-slate-900 font-semibold tracking-tight">1원을 보냈어요</h1>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                <span className="text-primary font-semibold">{bankName}</span> 계좌의 거래내역에서<br />
+                입금자명 <span className="text-primary font-bold">POCO</span> 뒤 숫자 4자리를 입력해주세요.
               </p>
-            </div>
+            </header>
 
-            <div>
-              <label className="text-sm font-medium text-foreground mb-2 block">
-                인증번호 4자리
-              </label>
-              <input
-                type="text"
-                value={code}
-                onChange={(e) =>
-                  setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))
-                }
-                placeholder={MSG.PLACEHOLDER.CODE_4}
-                className="w-full h-14 rounded-xl bg-secondary border border-transparent focus:border-primary focus:bg-white outline-none px-4 text-lg tracking-widest text-center transition-colors"
-              />
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-[11px] text-slate-400 uppercase tracking-widest ml-1">
+                  인증번호 4자리
+                </label>
+                <input
+                  type="text"
+                  value={code}
+                  onChange={(e) =>
+                    setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))
+                  }
+                  placeholder={MSG.PLACEHOLDER.CODE_4}
+                  className={`${inputBaseClasses} text-lg tracking-widest text-center`}
+                />
+              </div>
             </div>
           </div>
         )}

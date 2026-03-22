@@ -41,6 +41,9 @@
   body {
     @apply bg-background text-foreground antialiased font-sans;
   }
+  h1 {
+    @apply font-semibold;
+  }
 }
 
 @layer components {

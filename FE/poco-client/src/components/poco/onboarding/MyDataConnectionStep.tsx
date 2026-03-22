@@ -37,7 +37,7 @@ export const MyDataConnectionStep = () => {
 
         <div
           onClick={() => setTermsAgreed(!termsAgreed)}
-          className="flex items-center gap-3 p-4 bg-secondary rounded-xl mb-4 cursor-pointer hover:opacity-90 active:scale-[0.99] transition-all"
+          className="flex items-center gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl mb-4 cursor-pointer hover:opacity-90 active:scale-[0.99] transition-all"
         >
           <div
             className={`w-6 h-6 rounded-full flex items-center justify-center ${termsAgreed ? "bg-primary" : "bg-muted-foreground/30"}`}
@@ -87,13 +87,6 @@ export const MyDataConnectionStep = () => {
         >
           {loading ? MSG.BTN.LOADING_CONNECT : MSG.BTN.MYDATA}
         </BottomCTA>
-        <button
-          className="mt-6 text-muted-foreground text-sm underline hover:text-foreground transition-colors"
-          onClick={() => setStep("BUDGET_SETUP")}
-          disabled={loading}
-        >
-          {MSG.BTN.SKIP}
-        </button>
       </div>
     </div>
   );

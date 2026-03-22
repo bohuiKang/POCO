@@ -105,5 +105,6 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         user.updateOnboardingStatus(status);
+        userRepository.save(user); // 명시적 저장
     }
 }

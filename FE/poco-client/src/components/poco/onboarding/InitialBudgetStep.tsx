@@ -29,11 +29,18 @@ export const InitialBudgetStep = () => {
     try {
       setLoading(true);
       const today = new Date();
-      const yearMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+      // 연월 형식 변경 (yyyy-MM -> yyyyMM)
+      const yearMonth = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}`;
 
       await onboardingService.setupInitialBudget(userId, {
         yearMonth,
-        amount: Number(amount),
+        totalBudgetAmount: Number(amount),
+        budgetItems: [
+          {
+            mainCategoryId: 1, // 기본 카테고리 (기타/생활 등)
+            allocatedAmount: Number(amount),
+          },
+        ],
       });
 
       // alert(MSG.ALERT.BUDGET_SUCCESS); // 깔끔한 UI 전환을 위해 생략 가능
@@ -71,9 +78,9 @@ export const InitialBudgetStep = () => {
             </p>
           </div>
           <p className="text-[10px] text-slate-400 font-medium tracking-tight bg-white/50 p-2 rounded-lg border border-slate-100 leading-relaxed">
-            * 입력하신 금액을 기준으로 소비 리포트와 예산 관리 서비스가
-            제공됩니다. 편안한 관리를 위해 실제 필요한 만큼 예상해서
-            입력해주세요!
+            입력하신 금액을 기준으로 소비 리포트와 예산 관리 서비스가
+            제공됩니다. <br />
+            편안한 관리를 위해 실제 필요한 만큼 예상해서 입력해주세요!
           </p>
         </div>
 
@@ -95,10 +102,10 @@ export const InitialBudgetStep = () => {
                       : ""
                 }
                 onChange={(e) => handleAmountChange(e.target.value)}
-                className="w-full text-3xl bg-transparent border-b-2 border-slate-100 focus:border-primary transition-colors pb-3 outline-none"
+                className="w-full text-2xl font-semibold bg-transparent border-b-2 border-slate-100 focus:border-primary transition-colors pb-3 outline-none"
                 placeholder={MSG.PLACEHOLDER.BUDGET}
               />
-              <span className="absolute right-0 bottom-3 text-xl text-slate-300">
+              <span className="absolute right-0 bottom-3 text-xl text-slate-300 font-medium font-sans">
                 원
               </span>
             </div>

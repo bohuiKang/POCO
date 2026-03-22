@@ -1,6 +1,7 @@
 export interface IdentityVerificationRequest {
   name: string;
   phoneNumber: string;
+  browserToken?: string;
 }
 
 export interface IdentityVerificationResponse {
@@ -9,6 +10,8 @@ export interface IdentityVerificationResponse {
   nextAction: string;
   accessToken?: string;
   refreshToken?: string;
+  onboardingStatus?: string;
+  browserToken?: string;
 }
 
 export interface SubmitIdentityVerificationRequest {
