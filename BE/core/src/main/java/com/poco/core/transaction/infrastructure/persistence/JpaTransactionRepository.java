@@ -12,4 +12,5 @@ public interface JpaTransactionRepository extends JpaRepository<Transaction, Lon
     List<Transaction> findAllByUserIdOrderByTransactionAtDesc(Long userId);
     List<Transaction> findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(Long userId, java.time.LocalDateTime start, java.time.LocalDateTime end);
     List<Transaction> findAllByAccountIdOrderByTransactionAtDesc(Long accountId);
+    List<Transaction> findAllByCardIdOrderByTransactionAtDesc(Long cardId);
 }
