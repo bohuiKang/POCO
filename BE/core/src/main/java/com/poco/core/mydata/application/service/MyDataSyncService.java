@@ -94,12 +94,15 @@ public class MyDataSyncService {
                 Object afterBalanceObj = finTx.get("transactionAfterBalance");
                 BigDecimal afterBalance = (afterBalanceObj != null) ? new BigDecimal(afterBalanceObj.toString()) : BigDecimal.ZERO;
 
+                String txDateStr = (String) finTx.get("transactionDate");
+                String txTimeStr = (String) finTx.get("transactionTime");
+
                 TransactionSyncDto txDto = TransactionSyncDto.builder()
                         .accountId(internalAccountId)
                         .finTransactionId(finTxId)
                         .transactionUniqueNo((String) finTx.get("transactionUniqueNo"))
-                        .transactionDate(LocalDate.parse((String) finTx.get("transactionDate")))
-                        .transactionTime(LocalTime.parse((String) finTx.get("transactionTime")))
+                        .transactionDate(txDateStr != null ? LocalDate.parse(txDateStr) : LocalDate.now())
+                        .transactionTime(txTimeStr != null ? LocalTime.parse(txTimeStr) : LocalTime.now())
                         .transactionType((String) finTx.get("transactionType"))
                         .transactionTypeName((String) finTx.get("transactionTypeName"))
                         .transactionAccountNo((String) finTx.get("transactionAccountNo"))
@@ -130,12 +133,14 @@ public class MyDataSyncService {
                 Object linkedAccObj = finCard.get("linkedAccountId");
                 Long linkedAccountId = (linkedAccObj != null) ? ((Number) linkedAccObj).longValue() : null;
 
+                String expiryDateStr = (String) finCard.get("cardExpiryDate");
+
                 CardSyncDto cardDto = CardSyncDto.builder()
                         .bankUserId(bankUserId)
                         .finCardId(finCardId)
                         .linkedAccountId(linkedAccountId)
                         .cardNo((String) finCard.get("cardNo"))
-                        .cardExpiryDate(LocalDate.parse((String) finCard.get("cardExpiryDate")))
+                        .cardExpiryDate(expiryDateStr != null ? LocalDate.parse(expiryDateStr) : LocalDate.now().plusYears(5))
                         .status((String) finCard.get("status"))
                         .build();
 
@@ -164,6 +169,9 @@ public class MyDataSyncService {
                 Object balanceObj = finTx.get("transactionBalance");
                 BigDecimal balance = (balanceObj != null) ? new BigDecimal(balanceObj.toString()) : BigDecimal.ZERO;
 
+                String txDateStr = (String) finTx.get("transactionDate");
+                String txTimeStr = (String) finTx.get("transactionTime");
+
                 CardTransactionSyncDto txDto = CardTransactionSyncDto.builder()
                         .cardId(internalCardId)
                         .finCardTransactionId(finTxId)
@@ -173,8 +181,8 @@ public class MyDataSyncService {
                         .merchantId(finTx.get("merchantId") != null ? ((Number) finTx.get("merchantId")).longValue() : null)
                         .merchantName((String) finTx.get("merchantName"))
                         .bankUserId(bankUserId)
-                        .transactionDate(LocalDate.parse((String) finTx.get("transactionDate")))
-                        .transactionTime(LocalTime.parse((String) finTx.get("transactionTime")))
+                        .transactionDate(txDateStr != null ? LocalDate.parse(txDateStr) : LocalDate.now())
+                        .transactionTime(txTimeStr != null ? LocalTime.parse(txTimeStr) : LocalTime.now())
                         .transactionBalance(balance)
                         .cardStatus((String) finTx.get("cardStatus"))
                         .build();

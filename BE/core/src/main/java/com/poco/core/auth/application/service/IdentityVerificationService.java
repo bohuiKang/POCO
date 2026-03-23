@@ -132,10 +132,9 @@ public class IdentityVerificationService {
         }
 
         // 인증 성공 여부 및 유저 존재 여부 확인을 위한 로직 시작
-        String storedCode = status;
         if (!"VERIFIED".equals(status)) {
             // 2. 인증번호 일치 여부 확인
-            if (!storedCode.equals(code)) {
+            if (!status.equals(code)) {
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "인증번호가 일치하지 않습니다.");
             }
             // 3. 검증 성공 시 상태 변경: PENDING → VERIFIED (Redis & RDS)
@@ -162,7 +161,7 @@ public class IdentityVerificationService {
             User existingUser = user.get();
             accessToken = jwtTokenProvider.createLevel2AccessToken(existingUser.getUserId());
             refreshToken = jwtTokenProvider.createRefreshToken(existingUser.getUserId());
-            onboardingStatus = existingUser.getOnboardingStatus().name();
+            onboardingStatus = existingUser.getOnboardingStatus() != null ? existingUser.getOnboardingStatus().name() : null;
             
             // 신뢰 브라우저로 자동 등록하고 생성된 토큰을 클라이언트에 전달
             browserToken = trustedBrowserCommandFacade.registerTrustedBrowser(existingUser.getUserId(), "POCO Web Browser");
