@@ -47,12 +47,12 @@ public class SmsClient {
         message.setTo(to);
         message.setText(text);
 
-        try {
-            log.info("[SMS] 인증번호 발송: {}", code);
-            this.messageService.send(message);
-        } catch (Exception e) {
-            log.error("[SMS 발송 실패 상세 사유]: {}", e.getMessage());
-            throw new CustomException(ErrorCode.AUTH_CODE_SEND_FAILED);
-        }
+        // try {
+        //     log.info("[SMS] 인증번호 발송: {}", code);
+        //     this.messageService.send(message);
+        // } catch (Exception e) {
+        //     log.error("[SMS 발송 실패 상세 사유]: {}", e.getMessage());
+        //     throw new CustomException(ErrorCode.AUTH_CODE_SEND_FAILED);
+        // }
     }
 }
