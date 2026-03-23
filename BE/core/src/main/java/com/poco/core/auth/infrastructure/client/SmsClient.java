@@ -46,6 +46,7 @@ public class SmsClient {
         message.setFrom(senderPhone);
         message.setTo(to);
         message.setText(text);
+        log.info("[SMS] 인증번호 발송: {}", code);
 
         // try {
         //     log.info("[SMS] 인증번호 발송: {}", code);
