@@ -35,8 +35,9 @@ export interface IssueCertificateRequest {
 }
 
 export interface MyDataConnectionRequest {
-  institutionCode: string;
-  // ... other required fields for MyData
+  institutionIds: string[];
+  pin: string;
+  connectionType: 'MY_DATA';
 }
 
 export interface BudgetConfig {

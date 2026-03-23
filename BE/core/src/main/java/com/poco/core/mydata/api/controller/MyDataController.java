@@ -48,7 +48,7 @@ public class MyDataController {
     }
 
     @Operation(summary = "✨ 마이데이터 연동", description = "선택한 금융사들을 마이데이터로 연동합니다.")
-    @PostMapping("/my-data-connections")
+    @PostMapping("/mydata-connections")
     public ResponseEntity<BaseResponse<MyDataConnectionResponse>> connectMyData(
             @Parameter(hidden = true) @LoginUser Long userId,
             @Valid @RequestBody ConnectMyDataRequest request) {
@@ -56,7 +56,7 @@ public class MyDataController {
         MyDataConnectionResponse response = myDataService.connectMyData(userId, request);
         
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/api/v1/my-data-connections/{id}")
+                .path("/api/v1/mydata-connections/{id}")
                 .buildAndExpand(response.getMyDataConnectionId())
                 .toUri();
         
@@ -65,7 +65,7 @@ public class MyDataController {
 
     @Operation(summary = "사용자 마이데이터 연동 정보 조회", description = "현재 사용자의 마이데이터 연동 상태를 조회합니다.")
     @PreAuthorize("#userId == authentication.principal")
-    @GetMapping("/users/{userId}/my-data-connections")
+    @GetMapping("/users/{userId}/mydata-connections")
     public PaginationResponse<MyDataConnectionResponse> getUsersMyDataConnections(
             @PathVariable Long userId,
             @Parameter(hidden = true) @LoginUser Long loginUserId) {
@@ -85,7 +85,7 @@ public class MyDataController {
     }
 
     @Operation(summary = "마이데이터 연동 식별자로 조회", description = "특정 연동 ID로 연동 상태를 조회합니다.")
-    @GetMapping("/my-data-connections/{myDataConnectionId}")
+    @GetMapping("/mydata-connections/{myDataConnectionId}")
     public BaseResponse<MyDataConnectionResponse> getMyDataConnectionById(
             @Parameter(hidden = true) @LoginUser Long userId,
             @PathVariable Long myDataConnectionId) {
@@ -93,7 +93,7 @@ public class MyDataController {
     }
 
     @Operation(summary = "마이데이터 연동 정보 갱신", description = "특정 연동 ID의 정보를 갱신합니다.")
-    @PatchMapping("/my-data-connections/{myDataConnectionId}")
+    @PatchMapping("/mydata-connections/{myDataConnectionId}")
     public BaseResponse<MyDataConnectionResponse> patchMyDataConnection(
             @Parameter(hidden = true) @LoginUser Long userId,
             @PathVariable Long myDataConnectionId,
@@ -102,7 +102,7 @@ public class MyDataController {
     }
 
     @Operation(summary = "마이데이터 연동 해제", description = "활성화된 마이데이터 연동을 해제합니다.")
-    @DeleteMapping("/my-data-connections/{myDataConnectionId}")
+    @DeleteMapping("/mydata-connections/{myDataConnectionId}")
     public BaseResponse<Void> disconnectMyData(
             @Parameter(hidden = true) @LoginUser Long userId,
             @PathVariable Long myDataConnectionId) {

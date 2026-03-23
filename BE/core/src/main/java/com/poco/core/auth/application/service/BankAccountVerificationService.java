@@ -5,7 +5,9 @@ import com.poco.core.auth.api.request.SubmitBankAccountVerificationRequest;
 import com.poco.core.auth.api.response.BankAccountVerificationResponse;
 import com.poco.core.auth.api.response.BankAccountVerificationSubmitResponse;
 import com.poco.core.auth.domain.model.BankAccountVerification;
+import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.BankAccountVerificationRepository;
+import com.poco.core.auth.domain.repository.UserRepository;
 import com.poco.core.auth.infrastructure.client.FinAccountAuthClient;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
@@ -25,6 +27,7 @@ import java.util.Map;
 public class BankAccountVerificationService {
 
     private final BankAccountVerificationRepository bankAccountVerificationRepository;
+    private final UserRepository userRepository;
     private final FinAccountAuthClient finAccountAuthClient;
     private final StringRedisTemplate redisTemplate;
 
@@ -94,13 +97,21 @@ public class BankAccountVerificationService {
                     .build();
         }
 
-        // 금융망 API를 통해 검증 수행
-        finAccountAuthClient.verifyAccountAuth(verification.getFinAccountAuthId(), "POCO_AUTH", request.getVerificationCode());
-        
+        // 금융망 API를 통해 검증 수행 및 은행 사용자 ID 획득
+        Map<String, Object> finVerifyResponse = finAccountAuthClient.verifyAccountAuth(verification.getFinAccountAuthId(), "POCO_AUTH", request.getVerificationCode());
+        Long bankUserId = ((Number) finVerifyResponse.get("userId")).longValue();
+
         // 4. 상태 변경: PENDING → COMPLETED (Redis & RDS)
         redisTemplate.opsForValue().set(redisKey, "COMPLETED", Duration.ofHours(1)); // 완료 상태는 잠시 유지
         
         verification.complete();
+
+        // 5. 사용자와 은행 계정 연동 (bankUserId 저장)
+        userRepository.findByBankAccountVerificationId(bankAccountVerificationId).ifPresent(user -> {
+            user.linkBankUser(bankUserId);
+            userRepository.save(user);
+        });
+
         LocalDateTime verifiedAt = LocalDateTime.now();
 
         return BankAccountVerificationSubmitResponse.builder()

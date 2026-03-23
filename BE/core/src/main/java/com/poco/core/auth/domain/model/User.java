@@ -81,4 +81,8 @@ public class User {
             }
         }
     }
+
+    public void linkBankUser(Long bankUserId) {
+        this.bankUserId = bankUserId;
+    }
 }

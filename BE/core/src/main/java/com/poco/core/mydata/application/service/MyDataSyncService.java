@@ -75,7 +75,7 @@ public class MyDataSyncService {
     }
 
     private void syncAccountTransactions(Long internalAccountId, Long finAccountId, Long bankUserId) {
-        List<Map<String, Object>> finTransactions = finAccountClient.getTransactions(finAccountId, null, null);
+        List<Map<String, Object>> finTransactions = finAccountClient.getTransactionsByAccountId(finAccountId, null, null);
         if (finTransactions == null) return;
 
         for (Map<String, Object> finTx : finTransactions) {
@@ -153,7 +153,7 @@ public class MyDataSyncService {
     }
 
     private void syncCardTransactions(Long internalCardId, Long finCardId, Long bankUserId) {
-        List<Map<String, Object>> finTxList = finCardClient.getTransactions(finCardId, null, null);
+        List<Map<String, Object>> finTxList = finCardClient.getTransactionsByCardId(finCardId, null, null);
         if (finTxList == null) return;
 
         for (Map<String, Object> finTx : finTxList) {

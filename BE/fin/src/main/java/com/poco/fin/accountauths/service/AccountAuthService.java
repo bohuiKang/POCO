@@ -65,7 +65,7 @@ public class AccountAuthService {
         accountTransactionRepository.save(tx);
 
         AccountAuth auth = AccountAuth.builder()
-                .userId(request.userId())
+                .userId(account.getUserId())
                 .accountNo(request.accountNo())
                 .authText(request.authText())
                 .authCode(authCode)

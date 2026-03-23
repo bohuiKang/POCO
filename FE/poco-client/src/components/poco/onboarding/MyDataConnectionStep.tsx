@@ -2,22 +2,29 @@ import { useState } from "react";
 import { onboardingService } from "@/services/onboardingService";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight, X } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
+import PinPad from "@/components/common/PinPad";
 
 export const MyDataConnectionStep = () => {
   const { setStep } = useOnboardingStore();
   const [loading, setLoading] = useState(false);
   const [termsAgreed, setTermsAgreed] = useState(false);
+  const [isPinPadOpen, setIsPinPadOpen] = useState(false);
 
-  const handleConnectMyData = async () => {
+  const handleConnectMyData = async (pin: string) => {
     try {
       setLoading(true);
+      setIsPinPadOpen(false);
+      
+      // 시뮬레이션을 위해 유효한 금융사 ID 목록을 전송 (실제로는 API 조회가 정석)
       await onboardingService.connectMyData({
-        institutionCode: "ALL",
+        institutionIds: ["sh-bank", "kb-bank", "nh-bank"], 
+        pin: pin,
+        connectionType: "MY_DATA",
       });
-      // 성공 알림 생략 후 자연스러운 전환
-      setStep("BUDGET_SETUP");
+      
+      setStep("SALARY_SETUP"); // BUDGET_SETUP 이전에 소득 설정 단계가 있으므로 수정
     } catch (e) {
       alert(MSG.ALERT.MYDATA_FAIL);
     } finally {
@@ -82,12 +89,27 @@ export const MyDataConnectionStep = () => {
 
       <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
         <BottomCTA
-          onClick={handleConnectMyData}
+          onClick={() => setIsPinPadOpen(true)}
           disabled={!termsAgreed || loading}
         >
           {loading ? MSG.BTN.LOADING_CONNECT : MSG.BTN.MYDATA}
         </BottomCTA>
       </div>
+
+      {/* PIN 입력을 위한 오버레이 */}
+      {isPinPadOpen && (
+        <div className="fixed inset-0 z-50 bg-background animate-in slide-in-from-bottom duration-300">
+          <div className="flex items-center justify-between p-6 border-b border-border">
+            <h2 className="text-lg font-bold">인증 PIN 입력</h2>
+            <button onClick={() => setIsPinPadOpen(false)} className="p-2">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+          <div className="flex-1">
+            <PinPad mode="verify" onComplete={handleConnectMyData} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

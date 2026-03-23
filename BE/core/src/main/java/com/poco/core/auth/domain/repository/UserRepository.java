@@ -8,6 +8,7 @@ public interface UserRepository {
     User save(User user);
     Optional<User> findById(Long id);
     Optional<User> findByBankUserId(Long bankUserId);
+    Optional<User> findByBankAccountVerificationId(Long bankAccountVerificationId);
     boolean existsByPhoneNumber(String phoneNumber);
     Optional<User> findByPhoneNumber(String phoneNumber);
 }
