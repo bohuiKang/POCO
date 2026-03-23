@@ -51,34 +51,36 @@ public class BudgetService {
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
         // 1. AI 서버에 추천 요청 (동기 방식)
-        // AI 서버는 직접 DB를 조회하여 사용자의 소비 패턴을 분석한다고 가정합니다.
-        var aiResponse = aiAnalysisClient.recommendBudget(
-                userId, 
-                user.getSalaryAmount(), 
-                user.getSalaryDay()
-        );
+        // AI 서버는 user_id + year_month 만 받고 DB를 직접 조회하여 분석
+        List<com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem> aiItems =
+                aiAnalysisClient.recommendBudget(userId, yearMonth);
 
-        // 2. 추천안 마스터 생성
+        // 2. 추천 총액 계산 (AI 응답 아이템 합산)
+        java.math.BigDecimal totalAmount = aiItems.stream()
+                .map(item -> java.math.BigDecimal.valueOf(item.getRecommendedAmount()))
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+
+        // 3. 추천안 마스터 생성
         BudgetRecommendation recommendation = BudgetRecommendation.builder()
                 .userId(userId)
                 .yearMonth(yearMonth)
                 .scope("initial")
-                .recommendedTotalBudgetAmount(aiResponse.getTotalRecommendedAmount())
+                .recommendedTotalBudgetAmount(totalAmount)
                 .build();
 
-        // 3. 추천 항목(Items) 상세 생성 및 연동
-        aiResponse.getItems().forEach(item -> {
-            com.poco.core.budget.domain.model.BudgetRecommendationItem recItem = 
+        // 4. 추천 항목(Items) 상세 생성 및 연동
+        aiItems.forEach(item -> {
+            com.poco.core.budget.domain.model.BudgetRecommendationItem recItem =
                 com.poco.core.budget.domain.model.BudgetRecommendationItem.builder()
                     .mainCategoryId(item.getMainCategoryId())
-                    .recommendedAmount(item.getAmount())
+                    .recommendedAmount(java.math.BigDecimal.valueOf(item.getRecommendedAmount()))
                     .build();
             recommendation.addItem(recItem);
         });
 
-        // 4. 온보딩 상태 변경 (예산안 제안 완료)
+        // 5. 온보딩 상태 변경 (예산안 제안 완료)
         user.updateOnboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.BUDGET_PROPOSED);
-        
+
         return recommendationRepository.save(recommendation);
     }
 
@@ -134,6 +136,7 @@ public class BudgetService {
                 .map(item -> Budget.builder()
                         .userId(userId)
                         .budgetYearMonth(rec.getYearMonth())
+                        .yearMonth(rec.getYearMonth())
                         .mainCategoryId(item.getMainCategoryId())
                         .targetAmount(item.getRecommendedAmount())
                         .build())
@@ -237,6 +240,7 @@ public class BudgetService {
                     .map(item -> Budget.builder()
                             .userId(userId)
                             .budgetYearMonth(yearMonth)
+                            .yearMonth(yearMonth) // backup 브랜치의 필수 매핑 유지
                             .mainCategoryId(item.getMainCategoryId())
                             .targetAmount(item.getAllocatedAmount())
                             .build())

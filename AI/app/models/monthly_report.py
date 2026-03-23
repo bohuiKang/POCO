@@ -45,4 +45,4 @@ class MonthlyReportResponse(BaseModel):
     insights: List[str] = Field(description="핵심 소비 패턴 설명 3~5개")
     risks: List[str] = Field(description="예산 초과나 소비 위험 포인트 1~3개")
     actions: List[str] = Field(description="다음 달에 실행할 수 있는 제안 2~3개")
-    tone: str = Field(description="전체 리포트의 상태값 (positive / neutral / warning)")
+    tone: str = Field(description="(Optional) 리포트의 말투 (예: 전문가, 친근한 등, e.g., FRIENDLY_EXPERT)")

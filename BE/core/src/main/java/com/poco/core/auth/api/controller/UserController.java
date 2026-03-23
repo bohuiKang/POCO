@@ -19,6 +19,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 
@@ -47,7 +48,7 @@ public class UserController {
     @GetMapping("/{userId}")
     public BaseResponse<UserBasicInfoResponse> getUserBasicInfo(
             @PathVariable Long userId,
-            @LoginUser Long loginUserId) {
+            @Parameter(hidden = true) @LoginUser Long loginUserId) {
 
         if (!userId.equals(loginUserId)) {
             throw new CustomException(ErrorCode.FORBIDDEN);
@@ -60,7 +61,7 @@ public class UserController {
     @PatchMapping("/{userId}")
     public BaseResponse<UpdateUserResponse> updateUser(
             @PathVariable Long userId,
-            @LoginUser Long loginUserId,
+            @Parameter(hidden = true) @LoginUser Long loginUserId,
             @RequestBody UpdateUserRequest request) {
 
         if (!userId.equals(loginUserId)) {

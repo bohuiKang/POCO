@@ -1,16 +1,31 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.connection import get_db
 from app.routes import router
 from app.monthly_report_routes import router as monthly_report_router
 from app.budget_recommend_routes import router as budget_recommend_router
+import logging
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Card Benefit Simulation AI Agent API",
     description="사용자 소비 패턴 기반 카드 혜택 시뮬레이션 및 추천 설명 API",
     version="1.0.0"
 )
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    body = await request.body()
+    logger.error("[422 Validation Error] body: %s", body.decode())
+    logger.error("[422 Validation Error] errors: %s", exc.errors())
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors(), "body_received": body.decode()}
+    )
 
 app.include_router(router)
 app.include_router(monthly_report_router)

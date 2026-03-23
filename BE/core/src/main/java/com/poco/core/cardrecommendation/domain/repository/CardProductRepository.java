@@ -11,5 +11,5 @@ public interface CardProductRepository extends JpaRepository<CardProduct, Long> 
     @Query("SELECT cp FROM CardProduct cp JOIN FETCH cp.benefits")
     List<CardProduct> findAllWithBenefits();
 
-    Page<CardProduct> findAllByBenefitsMainCategoryId(Long categoryId, Pageable pageable);
+    Page<CardProduct> findAllByBenefitsBenefitCategoryNameContaining(String categoryName, Pageable pageable);
 }

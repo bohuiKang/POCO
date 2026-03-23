@@ -10,6 +10,9 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 public class JwtTokenProvider {
 
@@ -72,17 +75,22 @@ public class JwtTokenProvider {
     }
 
     public Claims getClaimsFromToken(String token) {
-        return Jwts.parser()
+        Claims claims = Jwts.parser()
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+        log.info("Parsed JWT Claims: {}", claims);
+        return claims;
     }
 
     public boolean isPinVerified(String token) {
         try {
-            return getClaimsFromToken(token).get("pinVerified", Boolean.class);
+            Object value = getClaimsFromToken(token).get("pinVerified");
+            if (value == null) return false;
+            return Boolean.parseBoolean(value.toString());
         } catch (Exception e) {
+            e.printStackTrace();
             return false;
         }
     }

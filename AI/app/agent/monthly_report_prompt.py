@@ -24,7 +24,7 @@ MONTHLY_REPORT_SYSTEM_PROMPT = """너는 사용자의 월간 소비 데이터를
   "actions": [
     "다음 달에 사용자가 무리없이 실행 가능한 가벼운 행동 제안 2~3개 (예: 배달 음식 주문을 주 2회로 줄여보는 것은 어떨까요?)"
   ],
-  "tone": "positive 또는 neutral 또는 warning 중 택 1"
+  "tone": "리포트의 전반적인 말투 (예: FRIENDLY_EXPERT, WARM_COACH 등)"
 }}
 
 **입력 데이터 설명**
