@@ -89,12 +89,11 @@ export const useInvestStore = create<InvestState>((set, get) => ({
     try {
       // 0. bank_integration 마이데이터 계좌 중 증권계좌가 있는지 확인
       const myAccountsRes = await onboardingService.getAccounts(userId);
-      const accountsList = myAccountsRes?.data?.accounts || [];
+      const accountsList = myAccountsRes?.items || myAccountsRes?.data?.items || [];
       const hasSecuritiesAccount = accountsList.some(
         (acc: any) =>
           acc.bankCode === 'SANDBOX' ||
           acc.accountTypeName?.includes('증권') ||
-          acc.accountTypeName?.includes('S') ||
           acc.accountTypeCode === 'S'
       );
 
