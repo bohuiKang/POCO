@@ -5,23 +5,28 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
 import BottomCTA from "@/components/common/BottomCTA";
 
-// 카테고리명 → mainCategoryId 매핑 (category_dummy_data.sql 기준)
+// 카테고리명 → mainCategoryId 매핑 (poco_core.main_categories 기준)
+// 1:FOOD, 2:LIVING, 3:TRANSPORT, 4:FIXED, 5:LEISURE, 6:HEALTH, 7:SAVING, 8:MAIN
 const CATEGORY_ID_MAP: Record<string, number> = {
   "식비": 1,
-  "쇼핑/패션": 2,
-  "생활비": 3,
-  "교통": 4,
-  "의료/건강": 5,
-  "금융": 6,
-  "여가/취미": 7,
-  "교육": 8,
-  "기타": 9,
+  "생활비": 2,
+  "교통": 3,
+  "주거/고정비": 4,
+  "쇼핑/여가": 5,
+  "의료/건강": 6,
+  "저축": 7,
+  "주거래": 8,
 };
 
 const CATEGORY_ICONS: Record<string, string> = {
-  "식비": "🍱", "생활비": "🏠", "쇼핑/패션": "🛍️",
-  "교통": "🚗", "의료/건강": "💊", "금융": "💰",
-  "여가/취미": "🎬", "교육": "📚", "기타": "📦",
+  "식비": "🍱",
+  "생활비": "🏠",
+  "교통": "🚗",
+  "주거/고정비": "🏢",
+  "쇼핑/여가": "🎬",
+  "의료/건강": "💊",
+  "저축": "💰",
+  "주거래": "🏦",
 };
 
 const ALL_CATEGORIES = Object.keys(CATEGORY_ID_MAP).map((name) => ({
@@ -32,11 +37,11 @@ const ALL_CATEGORIES = Object.keys(CATEGORY_ID_MAP).map((name) => ({
 // 급여 기반 AI 추천 비중
 const getRecommendations = (total: number) => [
   { category: "식비", amount: Math.round(total * 0.30) },
-  { category: "생활비", amount: Math.round(total * 0.15) },
+  { category: "생활비", amount: Math.round(total * 0.20) },
   { category: "교통", amount: Math.round(total * 0.10) },
-  { category: "여가/취미", amount: Math.round(total * 0.10) },
-  { category: "쇼핑/패션", amount: Math.round(total * 0.10) },
-  { category: "기타", amount: Math.round(total * 0.25) },
+  { category: "주거/고정비", amount: Math.round(total * 0.15) },
+  { category: "쇼핑/여가", amount: Math.round(total * 0.10) },
+  { category: "주거래", amount: Math.round(total * 0.15) },
 ];
 
 interface BudgetItem {
