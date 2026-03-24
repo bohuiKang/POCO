@@ -1,4 +1,5 @@
 import apiClient from '@/lib/apiClient';
+import type { StockHistory } from '@/types/invest';
 
 // ─── 타입 정의 ───────────────────────────────────────────────────────────────
 
@@ -118,4 +119,11 @@ export const investService = {
     );
     return res.data;
   },
+};
+
+// ─── 종목 히스토리 조회 (Python 서버) ───────────────────────────
+export const fetchStockHistory = async (stockCode: string): Promise<StockHistory> => {
+  const res = await fetch(`/invest-api/history/${stockCode}`);
+  if (!res.ok) throw new Error(`히스토리 조회 실패: ${stockCode}`);
+  return res.json();
 };

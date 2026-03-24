@@ -19,6 +19,11 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_DEV_API_TARGET || "http://127.0.0.1:8080",
           changeOrigin: true,
         },
+        "/invest-api": {
+          target: "http://127.0.0.1:8000",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/invest-api/, ""),
+        },
       },
     },
     preview: {

@@ -86,7 +86,7 @@ def update_current_candle(stock_code: str, current_price: float, timestamp: str)
     return candle
 
 
-def calculate_indicators(stock_code: str, current_price: float, timestamp: str) -> dict:
+def calculate_indicators(stock_code: str, stock_name: str, current_price: float, timestamp: str) -> dict:
     """
     MA/RSI 계산 메인 함수
     진행 중인 분봉에 현재가를 즉시 반영해서 계산
@@ -111,5 +111,8 @@ def calculate_indicators(stock_code: str, current_price: float, timestamp: str) 
 
     # Redis 저장
     # save_indicators(stock_code, result)
+    result["stockName"] = stock_name  # 추가
+    print(f"[DEBUG] save_indicators 시작: {stock_code}")
     save_indicators(stock_code, result, current_price, current_candle) 
+    print(f"[DEBUG] save_indicators 완료: {stock_code}")
     return result
