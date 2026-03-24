@@ -24,20 +24,24 @@ public class InvestmentOrderService {
     private final com.poco.core.certificate.application.service.VerificationTokenService verificationTokenService;
 
     public void createConnection(Long userId, com.poco.core.invest.api.request.InvestmentAccountConnectionRequest request) {
-        // 0. 단기 인증 토큰 검증 및 즉시 소진 (Action-Bound 1회용 티켓)
+        // 0. 단기 인증 토큰 검증 및 즉시 소진
         verificationTokenService.verifyAndConsumeToken(userId, request.getVerificationToken(), "INVEST_CONNECTION");
 
         var user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
-        // 1. Sync user with invest server
-        var investUser = investInternalClient.getInvestmentUser(userId);
-        if (investUser == null) {
-            investUser = investInternalClient.registerUser(userId, user.getName(), user.getPhoneNumber());
+        try {
+            // 1. Sync user with invest server
+            var investUser = investInternalClient.getInvestmentUser(userId);
+            if (investUser == null) {
+                investUser = investInternalClient.registerUser(userId, user.getName(), user.getPhoneNumber());
+            }
+
+            // 2. Create account connection in invest server
+            investInternalClient.createAccountConnection(investUser.investmentUserId());
+        } catch (Exception e) {
+            throw new CustomException(ErrorCode.EXTERNAL_SERVER_ERROR, "증권 서버 연동에 실패했습니다. 잠시 후 다시 시도해주세요.");
         }
-
-        // 2. Create account connection in invest server
-        investInternalClient.createAccountConnection(investUser.investmentUserId());
     }
     public PaginationResponse<InvestmentAccountConnectionResponse> getConnectionStatus(Long userId, Pageable pageable) {
         var investUser = investInternalClient.getInvestmentUser(userId);
@@ -154,13 +158,27 @@ public class InvestmentOrderService {
 
     public List<InvestmentHoldingResponse> getHoldings(Long userId, Long investmentAccountId) {
         validateAccountOwnership(userId, investmentAccountId);
+
+        // 보유 ETF 목록에 productName을 함께 반환하기 위해 상품 목록을 Map으로 조회
+        java.util.Map<Long, InvestInternalClient.ProductResponse> productMap =
+                investInternalClient.getAllProducts().stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                InvestInternalClient.ProductResponse::etfProductId,
+                                p -> p
+                        ));
+
         return investInternalClient.getHoldings(investmentAccountId).stream()
-                .map(h -> InvestmentHoldingResponse.builder()
-                        .holdingId(h.holdingId())
-                        .etfProductId(h.etfProductId())
-                        .quantity(h.quantity().intValue())
-                        .averageBuyPrice(h.averagePrice())
-                        .build())
+                .map(h -> {
+                    InvestInternalClient.ProductResponse product = productMap.get(h.etfProductId());
+                    return InvestmentHoldingResponse.builder()
+                            .holdingId(h.holdingId())
+                            .etfProductId(h.etfProductId())
+                            .ticker(h.ticker())
+                            .productName(product != null ? product.productName() : h.ticker())
+                            .quantity(h.quantity().intValue())
+                            .averageBuyPrice(h.averagePrice())
+                            .build();
+                })
                 .collect(Collectors.toList());
     }
 

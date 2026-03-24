@@ -3,6 +3,8 @@ package com.poco.core.invest.infrastructure.client;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
@@ -19,25 +21,41 @@ public class InvestInternalClient {
     private String baseUrl;
 
     public InvestmentUserResponse registerUser(Long pocoUserId, String name, String phoneNumber) {
-        String url = baseUrl + "/internal/api/v1/investment-users";
-        InvestmentUserRequest request = new InvestmentUserRequest(pocoUserId, name, phoneNumber);
-        return restTemplate.postForObject(url, request, InvestmentUserResponse.class);
+        try {
+            String url = baseUrl + "/internal/api/v1/investment-users";
+            InvestmentUserRequest request = new InvestmentUserRequest(pocoUserId, name, phoneNumber);
+            return restTemplate.postForObject(url, request, InvestmentUserResponse.class);
+        } catch (HttpClientErrorException | HttpServerErrorException e) {
+            throw new RuntimeException("invest-server registerUser failed: " + e.getStatusCode() + " " + e.getResponseBodyAsString(), e);
+        }
     }
 
     public InvestmentUserResponse getInvestmentUser(Long userId) {
-        String url = baseUrl + "/internal/api/v1/investment-users?pocoUserId=" + userId;
-        return restTemplate.getForObject(url, InvestmentUserResponse.class);
+        try {
+            String url = baseUrl + "/internal/api/v1/investment-users?pocoUserId=" + userId;
+            return restTemplate.getForObject(url, InvestmentUserResponse.class);
+        } catch (HttpClientErrorException | HttpServerErrorException e) {
+            return null;
+        }
     }
 
     public AccountConnectionResponse createAccountConnection(Long investmentUserId) {
-        String url = baseUrl + "/internal/api/v1/investment-account-connections";
-        AccountConnectionRequest request = new AccountConnectionRequest(investmentUserId);
-        return restTemplate.postForObject(url, request, AccountConnectionResponse.class);
+        try {
+            String url = baseUrl + "/internal/api/v1/investment-account-connections";
+            AccountConnectionRequest request = new AccountConnectionRequest(investmentUserId);
+            return restTemplate.postForObject(url, request, AccountConnectionResponse.class);
+        } catch (HttpClientErrorException | HttpServerErrorException e) {
+            throw new RuntimeException("invest-server createAccountConnection failed: " + e.getStatusCode() + " " + e.getResponseBodyAsString(), e);
+        }
     }
 
     public AccountConnectionResponse getConnection(Long investmentUserId) {
-        String url = baseUrl + "/internal/api/v1/investment-account-connections?investmentUserId=" + investmentUserId;
-        return restTemplate.getForObject(url, AccountConnectionResponse.class);
+        try {
+            String url = baseUrl + "/internal/api/v1/investment-account-connections?investmentUserId=" + investmentUserId;
+            return restTemplate.getForObject(url, AccountConnectionResponse.class);
+        } catch (HttpClientErrorException | HttpServerErrorException e) {
+            return null;
+        }
     }
 
     public OrderResponse placeOrder(Long investmentAccountId, Long etfProductId, String orderType, Long quantity) {
@@ -86,8 +104,12 @@ public class InvestInternalClient {
     }
 
     public AccountConnectionResponse getConnectionById(Long connectionId) {
-        String url = baseUrl + "/internal/api/v1/investment-account-connections/" + connectionId;
-        return restTemplate.getForObject(url, AccountConnectionResponse.class);
+        try {
+            String url = baseUrl + "/internal/api/v1/investment-account-connections/" + connectionId;
+            return restTemplate.getForObject(url, AccountConnectionResponse.class);
+        } catch (HttpClientErrorException | HttpServerErrorException e) {
+            return null;
+        }
     }
 
     public void updateConnection(Long connectionId, String status, String accountAlias) {
