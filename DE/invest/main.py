@@ -47,7 +47,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_methods=["GET"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
@@ -59,16 +59,16 @@ def health_check():
 
 @app.get("/history/{stock_code}")
 def get_stock_history(stock_code: str):
-    from services.redis_service import get_candle_history, get_current_candle, get_indicators
-
+    from services.redis_service import get_candle_history, get_current_candle, get_indicators, get_stock_name
+    from services.indicator_service import calculate_moving_average
+    
     candle_history = get_candle_history(stock_code)
     current_candle = get_current_candle(stock_code)
+    stock_name = get_stock_name(stock_code)
 
     if not candle_history and current_candle is None:
-        raise HTTPException(status_code=404, detail=f"{stock_code} 종목의 히스토리 데이터가 없습니다.")
+        return {"stockCode": stock_code, "stockName": stock_name, "history": []}
 
-    # 확정된 분봉 종가 리스트로 MA 재계산
-    from services.indicator_service import calculate_moving_average
     prices = [c["closePrice"] for c in candle_history]
 
     result = []
@@ -99,7 +99,11 @@ def get_stock_history(stock_code: str):
             "MA60":  float(indicators["MA60"]) if indicators.get("MA60") else None,
         })
 
-    return {"stockCode": stock_code, "history": result}
+    return {
+        "stockCode": stock_code, 
+        "stockName": stock_name,
+        "history": result
+    }
 
 
 @app.get("/price/{stock_code}")
