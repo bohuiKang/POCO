@@ -168,6 +168,29 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: poco-kafka:29092
     restart: unless-stopped
 
+  poco-frontend:
+    build: ./FE
+    container_name: poco-frontend
+    expose:
+      - "4173"
+    restart: always
+
+  poco-nginx:
+    build: ./nginx
+    container_name: poco-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - poco-frontend
+      - poco-core
+      - poco-fin
+      - poco-invest-java
+      - poco-invest-python
+    restart: always
+
 volumes:
   zookeeper-data:
   zookeeper-log:
