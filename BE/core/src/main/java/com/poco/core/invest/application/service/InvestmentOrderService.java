@@ -11,7 +11,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,22 +22,36 @@ public class InvestmentOrderService {
     private final InvestInternalClient investInternalClient;
     private final com.poco.core.auth.domain.repository.UserRepository userRepository;
     private final com.poco.core.certificate.application.service.VerificationTokenService verificationTokenService;
+    private final com.poco.core.account.domain.repository.AccountRepository accountRepository;
 
     public void createConnection(Long userId, com.poco.core.invest.api.request.InvestmentAccountConnectionRequest request) {
-        // 0. 단기 인증 토큰 검증 및 즉시 소진 (Action-Bound 1회용 티켓)
+        // 0. 단기 인증 토큰 검증 및 즉시 소진
         verificationTokenService.verifyAndConsumeToken(userId, request.getVerificationToken(), "INVEST_CONNECTION");
 
         var user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
-        // 1. Sync user with invest server
-        var investUser = investInternalClient.getInvestmentUser(userId);
-        if (investUser == null) {
-            investUser = investInternalClient.registerUser(userId, user.getName(), user.getPhoneNumber());
+        try {
+            // 1. Sync user with invest server
+            var investUser = investInternalClient.getInvestmentUser(userId);
+            if (investUser == null) {
+                investUser = investInternalClient.registerUser(userId, user.getName(), user.getPhoneNumber());
+            }
+
+            // 2. 미래에셋 증권 계좌번호 조회 (bankCode=238)
+            String finAccountNo = null;
+            if (user.getBankUserId() != null) {
+                finAccountNo = accountRepository
+                        .findFirstByBankUserIdAndBankCode(user.getBankUserId(), "238")
+                        .map(acc -> acc.getAccountNo())
+                        .orElse(null);
+            }
+
+            // 3. Create account connection in invest server
+            investInternalClient.createAccountConnection(investUser.investmentUserId(), "238", finAccountNo);
+        } catch (Exception e) {
+            throw new CustomException(ErrorCode.EXTERNAL_SERVER_ERROR, "증권 서버 연동에 실패했습니다. 잠시 후 다시 시도해주세요.");
         }
-
-        // 2. Create account connection in invest server
-        investInternalClient.createAccountConnection(investUser.investmentUserId());
     }
     public PaginationResponse<InvestmentAccountConnectionResponse> getConnectionStatus(Long userId, Pageable pageable) {
         var investUser = investInternalClient.getInvestmentUser(userId);
@@ -54,7 +68,7 @@ public class InvestmentOrderService {
                 .investmentAccountConnectionId(connection.investmentAccountConnectionId())
                 .brokerCode(connection.brokerCode())
                 .connectionStatus(connection.connectionStatus())
-                .connectedAt(OffsetDateTime.parse(connection.connectedAt()).toLocalDateTime())
+                .connectedAt(connection.connectedAt() != null ? LocalDateTime.parse(connection.connectedAt()) : null)
                 .build();
 
         return PaginationResponse.from(new PageImpl<>(List.of(response), pageable, 1));
@@ -69,7 +83,7 @@ public class InvestmentOrderService {
                 .investmentAccountConnectionId(connection.investmentAccountConnectionId())
                 .brokerCode(connection.brokerCode())
                 .connectionStatus(connection.connectionStatus())
-                .connectedAt(connection.connectedAt() != null ? OffsetDateTime.parse(connection.connectedAt()).toLocalDateTime() : null)
+                .connectedAt(connection.connectedAt() != null ? LocalDateTime.parse(connection.connectedAt()) : null)
                 .build();
     }
 
@@ -154,13 +168,27 @@ public class InvestmentOrderService {
 
     public List<InvestmentHoldingResponse> getHoldings(Long userId, Long investmentAccountId) {
         validateAccountOwnership(userId, investmentAccountId);
+
+        // 보유 ETF 목록에 productName을 함께 반환하기 위해 상품 목록을 Map으로 조회
+        java.util.Map<Long, InvestInternalClient.ProductResponse> productMap =
+                investInternalClient.getAllProducts().stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                InvestInternalClient.ProductResponse::etfProductId,
+                                p -> p
+                        ));
+
         return investInternalClient.getHoldings(investmentAccountId).stream()
-                .map(h -> InvestmentHoldingResponse.builder()
-                        .holdingId(h.holdingId())
-                        .etfProductId(h.etfProductId())
-                        .quantity(h.quantity().intValue())
-                        .averageBuyPrice(h.averagePrice())
-                        .build())
+                .map(h -> {
+                    InvestInternalClient.ProductResponse product = productMap.get(h.etfProductId());
+                    return InvestmentHoldingResponse.builder()
+                            .holdingId(h.holdingId())
+                            .etfProductId(h.etfProductId())
+                            .ticker(h.ticker())
+                            .productName(product != null ? product.productName() : h.ticker())
+                            .quantity(h.quantity().intValue())
+                            .averageBuyPrice(h.averagePrice())
+                            .build();
+                })
                 .collect(Collectors.toList());
     }
 
@@ -247,7 +275,7 @@ public class InvestmentOrderService {
                 .price(order.price())
                 .totalAmount(order.totalAmount())
                 .orderStatus(com.poco.core.invest.domain.model.InvestmentOrder.OrderStatus.valueOf(order.status()))
-                .orderedAt(OffsetDateTime.parse(order.orderedAt()).toLocalDateTime())
+                .orderedAt(order.orderedAt() != null ? LocalDateTime.parse(order.orderedAt()) : null)
                 .build();
     }
 }

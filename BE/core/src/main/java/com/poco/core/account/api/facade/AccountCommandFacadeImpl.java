@@ -4,6 +4,7 @@ import com.poco.core.account.domain.model.Account;
 import com.poco.core.account.domain.repository.AccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
@@ -13,7 +14,7 @@ public class AccountCommandFacadeImpl implements AccountCommandFacade {
     private final AccountRepository accountRepository;
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Long upsertAccount(AccountSyncDto dto) {
         Account account = accountRepository.findByFinAccountIdAndBankUserId(dto.getFinAccountId(), dto.getBankUserId())
                 .orElseGet(() -> Account.builder()
@@ -29,6 +30,6 @@ public class AccountCommandFacadeImpl implements AccountCommandFacade {
                         .build());
 
         account.updateBalance(dto.getAccountBalance());
-        return accountRepository.save(account).getAccountId();
+        return accountRepository.saveAndFlush(account).getAccountId();
     }
 }

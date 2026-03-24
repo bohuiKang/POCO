@@ -11,6 +11,7 @@ public enum ErrorCode {
     INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "H1001", "입력값이 올바르지 않습니다."),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "H1002", "지원하지 않는 HTTP 메서드입니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "G1000", "서버 내부 오류가 발생했습니다."),
+    EXTERNAL_SERVER_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "G1001", "외부 서버와의 통신에 실패했습니다."),
 
     // 인증/인가 에러 (E 대역)
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "E1001", "인증 정보가 없거나 유효하지 않습니다."),

@@ -13,7 +13,7 @@ export default function BottomNav() {
   const navItems = [
     { name: '홈', path: PATHS.HOME, icon: Home },
     { name: '리포트', path: PATHS.REPORT, icon: PieChart },
-    { name: '증권', path: PATHS.INVEST, icon: TrendingUp },
+    { name: '증권', path: PATHS.INVEST.ROOT, icon: TrendingUp },
     { name: 'MY', path: PATHS.MY, icon: User },
   ];
 

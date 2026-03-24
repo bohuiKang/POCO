@@ -24,6 +24,12 @@ public class InvestmentAccount {
     @Column(nullable = false, unique = true)
     private String accountNo;
 
+    @Column(name = "account_name")
+    private String accountName;  // 계좌 별칭
+
+    @Column(name = "fin_account_no")
+    private String finAccountNo;  // 금융망 미래에셋 계좌번호
+
     private String status;
 
     private BigDecimal cashBalance;

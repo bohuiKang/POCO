@@ -3,7 +3,10 @@ import { PATHS } from './paths';
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage';
 import PrivateRoute from './PrivateRoute';
 import DefaultLayout from '@/components/layouts/DefaultLayout';
+import InvestPage from '@/pages/invest/InvestPage';
 import StockDashboardPage from '@/pages/invest/StockDashboardPage';
+import ReportPage from '@/pages/report/ReportPage';
+import MyPage from '@/pages/my/MyPage';
 
 // 임시 페이지 컴포넌트 (나중에 실제 컴포넌트로 교체)
 const DummyPage = ({ name }: { name: string }) => (
@@ -44,10 +47,9 @@ export const router = createBrowserRouter([
           { path: PATHS.HOME, element: <DummyPage name="Home" /> },
           { path: PATHS.ASSET.ROOT, element: <DummyPage name="Asset" /> },
           { path: PATHS.BUDGET, element: <DummyPage name="Budget" /> },
-          { path: PATHS.REPORT, element: <DummyPage name="Report" /> },
-          // { path: PATHS.INVEST, element: <DummyPage name="Invest" /> },
-          { path: PATHS.INVEST.ROOT, element: <DummyPage name="Invest" /> },
-          { path: PATHS.MY, element: <DummyPage name="My" /> },
+          { path: PATHS.REPORT, element: <ReportPage /> },
+          { path: PATHS.INVEST.ROOT, element: <InvestPage /> },
+          { path: PATHS.MY, element: <MyPage /> },
         ],
       },
     ],
@@ -59,4 +61,3 @@ export const router = createBrowserRouter([
     element: <Navigate to={PATHS.ONBOARDING} replace />,
   },
 ]);
-
