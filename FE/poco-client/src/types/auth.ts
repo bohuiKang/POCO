@@ -34,9 +34,10 @@ export interface UserResponse {
 }
 
 export interface LoginRequest {
-  userId?: number; // Depending on login method
-  pin?: string;
-  // If password login is supported, add fields here
+  phoneNumber: string;  // POST /api/v1/sessions
+  pin: string;
+  identityVerificationId?: number;  // 본인인증 진행한 경우
+  browserToken?: string;            // 신뢰 브라우저 토큰
 }
 
 export interface TokenResponse {
@@ -54,4 +55,6 @@ export interface JwtPayload {
 
 export interface VerifyPinRequest {
   pin: string;
+  targetAction: string; // MyData/OpenBanking 권한 부여용 ("LOGIN" 아님)
 }
+

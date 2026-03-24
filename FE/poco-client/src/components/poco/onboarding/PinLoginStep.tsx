@@ -10,8 +10,13 @@ import PinPad from "@/components/common/PinPad";
 const MAX_FAIL_COUNT = 5;
 
 export const PinLoginStep = () => {
-  const { pendingOnboardingStatus, setStep } = useOnboardingStore();
-  const { userId, setToken, clearAuth } = useAuthStore();
+  const {
+    pendingOnboardingStatus,
+    identityVerificationId,
+    tempUser,
+    setStep,
+  } = useOnboardingStore();
+  const { clearAuth, setToken } = useAuthStore();
   const navigate = useNavigate();
   const [failCount, setFailCount] = useState(0);
   const [padKey, setPadKey] = useState(0); // 증가 시 PinPad 리마운트 → 입력값 초기화
@@ -38,14 +43,22 @@ export const PinLoginStep = () => {
   };
 
   const handlePinComplete = async (pin: string) => {
-    if (!userId) {
+    if (!tempUser.phoneNumber) {
+      // 전화번호 없는 비정상 상태 → 처음부터 재시작
       clearAuth();
       setStep("IDENTITY_VERIFICATION");
       return;
     }
 
     try {
-      const res = await authService.verifyPin(userId, { pin });
+      // PIN 로그인 = POST /api/v1/sessions (phoneNumber + pin + identityVerificationId)
+      // verifyPin 엔드포인트는 MyData/OpenBanking 권한 부여용으로 별도 사용
+      const res = await authService.login({
+        phoneNumber: tempUser.phoneNumber,
+        pin,
+        identityVerificationId: identityVerificationId ?? undefined,
+      });
+
       if (res.accessToken) {
         setToken(res.accessToken);
       }
@@ -71,4 +84,3 @@ export const PinLoginStep = () => {
     </div>
   );
 };
-
