@@ -1,6 +1,17 @@
 version: '3.8'
 
 services:
+  # 로컬 Redis (Upstash 대체)
+  poco-redis:
+    image: redis:7-alpine
+    container_name: poco-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: always
+
   # Kafka 실행을 위한 코디네이터
   poco-zookeeper:
     image: confluentinc/cp-zookeeper:7.5.12
@@ -75,6 +86,8 @@ services:
     depends_on:
       poco-kafka:
         condition: service_healthy
+      poco-redis:
+        condition: service_started
     ports:
       - "8080:8080"
     env_file: .env
@@ -85,9 +98,9 @@ services:
       - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
       - SPRING_FLYWAY_BASELINE_ON_MIGRATE=true
       - SPRING_FLYWAY_BASELINE_VERSION=0
-      - REDIS_HOST=${REDIS_HOST}
-      - REDIS_PORT=${REDIS_PORT}
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_HOST=poco-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
       - SOLAPI_API_KEY=${SOLAPI_API_KEY}
       - SOLAPI_SECRET_KEY=${SOLAPI_SECRET_KEY}
       - SOLAPI_SENDER_PHONE=${SOLAPI_SENDER_PHONE}
@@ -119,6 +132,8 @@ services:
     depends_on:
       poco-kafka:
         condition: service_healthy
+      poco-redis:
+        condition: service_started
     ports:
       - "8082:8080"
     env_file: .env
@@ -130,9 +145,9 @@ services:
       - SPRING_FLYWAY_ENABLED=false
       - SPRING_FLYWAY_BASELINE_ON_MIGRATE=true
       - SPRING_FLYWAY_BASELINE_VERSION=0
-      - REDIS_HOST=${REDIS_HOST}
-      - REDIS_PORT=${REDIS_PORT}
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_HOST=poco-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
       - KIS_APP_KEY=${KIS_APP_KEY}
       - KIS_APP_SECRET=${KIS_APP_SECRET}
       - KIS_BASE_URL=${KIS_BASE_URL}
@@ -157,3 +172,4 @@ volumes:
   zookeeper-data:
   zookeeper-log:
   kafka-data:
+  redis-data:
