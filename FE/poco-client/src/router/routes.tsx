@@ -3,6 +3,7 @@ import { PATHS } from './paths';
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage';
 import PrivateRoute from './PrivateRoute';
 import DefaultLayout from '@/components/layouts/DefaultLayout';
+import StockDashboardPage from '@/pages/invest/StockDashboardPage';
 
 // 임시 페이지 컴포넌트 (나중에 실제 컴포넌트로 교체)
 const DummyPage = ({ name }: { name: string }) => (
@@ -26,6 +27,10 @@ export const router = createBrowserRouter([
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
   },
+  {
+    path: `${PATHS.INVEST.ROOT}/:stockCode`,
+    element: <StockDashboardPage />,
+  },
 
   // 보호 라우트 (인증 필요)
   // PrivateRoute → DefaultLayout → 각 페이지
@@ -40,7 +45,8 @@ export const router = createBrowserRouter([
           { path: PATHS.ASSET.ROOT, element: <DummyPage name="Asset" /> },
           { path: PATHS.BUDGET, element: <DummyPage name="Budget" /> },
           { path: PATHS.REPORT, element: <DummyPage name="Report" /> },
-          { path: PATHS.INVEST, element: <DummyPage name="Invest" /> },
+          // { path: PATHS.INVEST, element: <DummyPage name="Invest" /> },
+          { path: PATHS.INVEST.ROOT, element: <DummyPage name="Invest" /> },
           { path: PATHS.MY, element: <DummyPage name="My" /> },
         ],
       },

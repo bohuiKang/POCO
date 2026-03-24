@@ -161,11 +161,16 @@ services:
     depends_on:
       poco-kafka:
         condition: service_healthy
+      poco-redis:
+        condition: service_started
     ports:
       - "8000:8000"
     env_file: .env
     environment:
       KAFKA_BOOTSTRAP_SERVERS: poco-kafka:29092
+      REDIS_HOST: poco-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD:
     restart: unless-stopped
 
   poco-frontend:
@@ -173,6 +178,8 @@ services:
     container_name: poco-frontend
     expose:
       - "4173"
+    ports:
+    - "4173:4173"  # 추가
     restart: always
 
   poco-nginx:
