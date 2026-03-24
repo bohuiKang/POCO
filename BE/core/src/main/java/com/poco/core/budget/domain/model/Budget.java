@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public class Budget {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "budget_id")
     private Long budgetId;
 
     @Column(nullable = false)
@@ -21,6 +22,9 @@ public class Budget {
 
     @Column(nullable = false, length = 6) // YYYYMM (Schema format)
     private String budgetYearMonth;
+
+    @Column(name = "year_month", nullable = false, length = 6)
+    private String yearMonth;
 
     @Column(nullable = false)
     private Long mainCategoryId;

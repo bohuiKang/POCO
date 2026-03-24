@@ -20,7 +20,8 @@ public class UserConsent {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "user_consent_id")
+    private Long userConsentId;
 
     @Column(nullable = false)
     private Long userId;

@@ -14,6 +14,9 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.net.URI;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
@@ -22,6 +25,8 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) 
             throws IOException, ServletException {
+        
+        log.error("AuthenticationEntryPoint - Unauthorized request to URI: {}. AuthException: {}", request.getRequestURI(), authException.getMessage());
         
         ErrorCode errorCode = ErrorCode.UNAUTHORIZED;
         

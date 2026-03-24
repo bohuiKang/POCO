@@ -21,7 +21,7 @@ public class SubCategoryPriorityMapping {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "sub_category_priority_mapping_id")
-    private Long id;
+    private Long subCategoryPriorityMappingId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sub_category_id", nullable = false)

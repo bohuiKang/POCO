@@ -1,5 +1,6 @@
 package com.poco.core.budget.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -15,8 +16,10 @@ public class BudgetRecommendationItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "budget_recommendation_item_id")
     private Long budgetRecommendationItemId;
 
+    @JsonIgnore  // BudgetRecommendation → Item → BudgetRecommendation 순환 참조 방지
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "budget_recommendation_id")
     private BudgetRecommendation budgetRecommendation;

@@ -23,7 +23,7 @@ public class MainCategory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "main_category_id")
-    private Long id;
+    private Long mainCategoryId;
 
     @Column(nullable = false, length = 100, unique = true)
     private String categoryName;

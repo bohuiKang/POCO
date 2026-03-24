@@ -42,97 +42,154 @@ public class MyDataSyncService {
     @Transactional
     public void syncAccounts(Long bankUserId) {
         List<Map<String, Object>> finAccounts = finAccountClient.getAccountsByUserId(bankUserId);
-        for (Map<String, Object> finAcc : finAccounts) {
-            Long finAccountId = ((Number) finAcc.get("accountId")).longValue();
-            
-            AccountSyncDto accountDto = AccountSyncDto.builder()
-                    .bankUserId(bankUserId)
-                    .finAccountId(finAccountId)
-                    .bankCode((String) finAcc.get("bankCode"))
-                    .bankName((String) finAcc.get("bankName"))
-                    .accountNo((String) finAcc.get("accountNo"))
-                    .accountName((String) finAcc.get("accountName"))
-                    .accountTypeCode((String) finAcc.get("accountTypeCode"))
-                    .accountTypeName((String) finAcc.get("accountTypeName"))
-                    .currency((String) finAcc.get("currency"))
-                    .accountBalance(new BigDecimal(finAcc.get("accountBalance").toString()))
-                    .build();
+        if (finAccounts == null) return;
 
-            Long internalAccountId = accountCommandFacade.upsertAccount(accountDto);
-            syncAccountTransactions(internalAccountId, finAccountId, bankUserId);
+        for (Map<String, Object> finAcc : finAccounts) {
+            try {
+                Object accountIdObj = finAcc.get("accountId");
+                if (accountIdObj == null) continue;
+                Long finAccountId = ((Number) accountIdObj).longValue();
+                
+                Object balanceObj = finAcc.get("accountBalance");
+                BigDecimal balance = (balanceObj != null) ? new BigDecimal(balanceObj.toString()) : BigDecimal.ZERO;
+
+                AccountSyncDto accountDto = AccountSyncDto.builder()
+                        .bankUserId(bankUserId)
+                        .finAccountId(finAccountId)
+                        .bankCode((String) finAcc.get("bankCode"))
+                        .bankName((String) finAcc.get("bankName"))
+                        .accountNo((String) finAcc.get("accountNo"))
+                        .accountName((String) finAcc.get("accountName"))
+                        .accountTypeCode((String) finAcc.get("accountTypeCode"))
+                        .accountTypeName((String) finAcc.get("accountTypeName"))
+                        .currency((String) finAcc.get("currency"))
+                        .accountBalance(balance)
+                        .build();
+
+                Long internalAccountId = accountCommandFacade.upsertAccount(accountDto);
+                syncAccountTransactions(internalAccountId, finAccountId, bankUserId);
+            } catch (Exception e) {
+                log.error("Failed to sync account item: {}", finAcc, e);
+            }
         }
     }
 
     private void syncAccountTransactions(Long internalAccountId, Long finAccountId, Long bankUserId) {
-        List<Map<String, Object>> finTransactions = finAccountClient.getTransactions(finAccountId, null, null);
-        for (Map<String, Object> finTx : finTransactions) {
-            Long finTxId = ((Number) finTx.get("accountTransactionId")).longValue();
-            if (transactionCommandFacade.existsByFinTransactionId(finTxId)) {
-                continue;
-            }
+        List<Map<String, Object>> finTransactions = finAccountClient.getTransactionsByAccountId(finAccountId, null, null);
+        if (finTransactions == null) return;
 
-            TransactionSyncDto txDto = TransactionSyncDto.builder()
-                    .accountId(internalAccountId)
-                    .finTransactionId(finTxId)
-                    .transactionUniqueNo((String) finTx.get("transactionUniqueNo"))
-                    .transactionDate(LocalDate.parse((String) finTx.get("transactionDate")))
-                    .transactionTime(LocalTime.parse((String) finTx.get("transactionTime")))
-                    .transactionType((String) finTx.get("transactionType"))
-                    .transactionTypeName((String) finTx.get("transactionTypeName"))
-                    .transactionAccountNo((String) finTx.get("transactionAccountNo"))
-                    .bankUserId(bankUserId) // bankUserId 추가
-                    .transactionBalance(new BigDecimal(finTx.get("transactionBalance").toString()))
-                    .transactionAfterBalance(new BigDecimal(finTx.get("transactionAfterBalance").toString()))
-                    .transactionSummary((String) finTx.get("transactionSummary"))
-                    .transactionMemo((String) finTx.get("transactionMemo"))
-                    .build();
-            transactionCommandFacade.saveTransaction(txDto);
+        for (Map<String, Object> finTx : finTransactions) {
+            try {
+                Object txIdObj = finTx.get("accountTransactionId");
+                if (txIdObj == null) continue;
+                Long finTxId = ((Number) txIdObj).longValue();
+
+                if (transactionCommandFacade.existsByFinTransactionId(finTxId)) {
+                    continue;
+                }
+
+                Object balanceObj = finTx.get("transactionBalance");
+                BigDecimal balance = (balanceObj != null) ? new BigDecimal(balanceObj.toString()) : BigDecimal.ZERO;
+                
+                Object afterBalanceObj = finTx.get("transactionAfterBalance");
+                BigDecimal afterBalance = (afterBalanceObj != null) ? new BigDecimal(afterBalanceObj.toString()) : BigDecimal.ZERO;
+
+                String txDateStr = (String) finTx.get("transactionDate");
+                String txTimeStr = (String) finTx.get("transactionTime");
+
+                TransactionSyncDto txDto = TransactionSyncDto.builder()
+                        .accountId(internalAccountId)
+                        .finTransactionId(finTxId)
+                        .transactionUniqueNo((String) finTx.get("transactionUniqueNo"))
+                        .transactionDate(txDateStr != null ? LocalDate.parse(txDateStr) : LocalDate.now())
+                        .transactionTime(txTimeStr != null ? LocalTime.parse(txTimeStr) : LocalTime.now())
+                        .transactionType((String) finTx.get("transactionType"))
+                        .transactionTypeName((String) finTx.get("transactionTypeName"))
+                        .transactionAccountNo((String) finTx.get("transactionAccountNo"))
+                        .bankUserId(bankUserId)
+                        .transactionBalance(balance)
+                        .transactionAfterBalance(afterBalance)
+                        .transactionSummary((String) finTx.get("transactionSummary"))
+                        .transactionMemo((String) finTx.get("transactionMemo"))
+                        .build();
+                transactionCommandFacade.saveTransaction(txDto);
+            } catch (Exception e) {
+                log.error("Failed to sync account transaction item: {}", finTx, e);
+            }
         }
     }
 
     @Transactional
     public void syncCards(Long bankUserId) {
         List<Map<String, Object>> finCards = finCardClient.getCardsByUserId(bankUserId);
-        for (Map<String, Object> finCard : finCards) {
-            Long finCardId = ((Number) finCard.get("cardId")).longValue();
-            
-            CardSyncDto cardDto = CardSyncDto.builder()
-                    .bankUserId(bankUserId)
-                    .finCardId(finCardId)
-                    .linkedAccountId(((Number) finCard.get("linkedAccountId")).longValue())
-                    .cardNo((String) finCard.get("cardNo"))
-                    .cardExpiryDate(LocalDate.parse((String) finCard.get("cardExpiryDate")))
-                    .status((String) finCard.get("status"))
-                    .build();
+        if (finCards == null) return;
 
-            Long internalCardId = cardCommandFacade.upsertCard(cardDto);
-            syncCardTransactions(internalCardId, finCardId, bankUserId);
+        for (Map<String, Object> finCard : finCards) {
+            try {
+                Object cardIdObj = finCard.get("cardId");
+                if (cardIdObj == null) continue;
+                Long finCardId = ((Number) cardIdObj).longValue();
+                
+                Object linkedAccObj = finCard.get("linkedAccountId");
+                Long linkedAccountId = (linkedAccObj != null) ? ((Number) linkedAccObj).longValue() : null;
+
+                String expiryDateStr = (String) finCard.get("cardExpiryDate");
+
+                CardSyncDto cardDto = CardSyncDto.builder()
+                        .bankUserId(bankUserId)
+                        .finCardId(finCardId)
+                        .linkedAccountId(linkedAccountId)
+                        .cardNo((String) finCard.get("cardNo"))
+                        .cardExpiryDate(expiryDateStr != null ? LocalDate.parse(expiryDateStr) : LocalDate.now().plusYears(5))
+                        .status((String) finCard.get("status"))
+                        .build();
+
+                Long internalCardId = cardCommandFacade.upsertCard(cardDto);
+                syncCardTransactions(internalCardId, finCardId, bankUserId);
+            } catch (Exception e) {
+                log.error("Failed to sync card item: {}", finCard, e);
+            }
         }
     }
 
     private void syncCardTransactions(Long internalCardId, Long finCardId, Long bankUserId) {
-        List<Map<String, Object>> finTxList = finCardClient.getTransactions(finCardId, null, null);
-        for (Map<String, Object> finTx : finTxList) {
-            Long finTxId = ((Number) finTx.get("cardTransactionId")).longValue();
-            if (cardCommandFacade.existsByFinCardTransactionId(finTxId)) {
-                continue;
-            }
+        List<Map<String, Object>> finTxList = finCardClient.getTransactionsByCardId(finCardId, null, null);
+        if (finTxList == null) return;
 
-            CardTransactionSyncDto txDto = CardTransactionSyncDto.builder()
-                    .cardId(internalCardId)
-                    .finCardTransactionId(finTxId)
-                    .transactionUniqueNo((String) finTx.get("transactionUniqueNo"))
-                    .categoryId(finTx.get("categoryId") != null ? ((Number) finTx.get("categoryId")).longValue() : null)
-                    .categoryName((String) finTx.get("categoryName"))
-                    .merchantId(finTx.get("merchantId") != null ? ((Number) finTx.get("merchantId")).longValue() : null)
-                    .merchantName((String) finTx.get("merchantName"))
-                    .bankUserId(bankUserId) // bankUserId 추가
-                    .transactionDate(LocalDate.parse((String) finTx.get("transactionDate")))
-                    .transactionTime(LocalTime.parse((String) finTx.get("transactionTime")))
-                    .transactionBalance(new BigDecimal(finTx.get("transactionBalance").toString()))
-                    .cardStatus((String) finTx.get("cardStatus"))
-                    .build();
-            cardCommandFacade.saveCardTransaction(txDto);
+        for (Map<String, Object> finTx : finTxList) {
+            try {
+                Object txIdObj = finTx.get("cardTransactionId");
+                if (txIdObj == null) continue;
+                Long finTxId = ((Number) txIdObj).longValue();
+
+                if (cardCommandFacade.existsByFinCardTransactionId(finTxId)) {
+                    continue;
+                }
+
+                Object balanceObj = finTx.get("transactionBalance");
+                BigDecimal balance = (balanceObj != null) ? new BigDecimal(balanceObj.toString()) : BigDecimal.ZERO;
+
+                String txDateStr = (String) finTx.get("transactionDate");
+                String txTimeStr = (String) finTx.get("transactionTime");
+
+                CardTransactionSyncDto txDto = CardTransactionSyncDto.builder()
+                        .cardId(internalCardId)
+                        .finCardTransactionId(finTxId)
+                        .transactionUniqueNo((String) finTx.get("transactionUniqueNo"))
+                        .categoryId(finTx.get("categoryId") != null ? ((Number) finTx.get("categoryId")).longValue() : null)
+                        .categoryName((String) finTx.get("categoryName"))
+                        .merchantId(finTx.get("merchantId") != null ? ((Number) finTx.get("merchantId")).longValue() : null)
+                        .merchantName((String) finTx.get("merchantName"))
+                        .bankUserId(bankUserId)
+                        .transactionDate(txDateStr != null ? LocalDate.parse(txDateStr) : LocalDate.now())
+                        .transactionTime(txTimeStr != null ? LocalTime.parse(txTimeStr) : LocalTime.now())
+                        .transactionBalance(balance)
+                        .cardStatus((String) finTx.get("cardStatus"))
+                        .build();
+                cardCommandFacade.saveCardTransaction(txDto);
+            } catch (Exception e) {
+                log.error("Failed to sync card transaction item: {}", finTx, e);
+            }
         }
     }
 }

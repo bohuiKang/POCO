@@ -25,9 +25,9 @@ public class CardProductController {
     @Operation(summary = "카드 상품 목록 조회", description = "시스템 내 보관 중인 전체 카드 상품 목록을 조회합니다.")
     @GetMapping
     public BaseResponse<PaginationResponse<CardProductSummaryResponse>> getCardProducts(
-            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String categoryName,
             Pageable pageable) {
-        return BaseResponse.ok(cardRecommendationService.getCardProducts(categoryId, pageable));
+        return BaseResponse.ok(cardRecommendationService.getCardProducts(categoryName, pageable));
     }
 
     @Operation(summary = "카드 상품 상세 조회", description = "특정 카드 상품의 기본 상세 정보를 조회합니다.")

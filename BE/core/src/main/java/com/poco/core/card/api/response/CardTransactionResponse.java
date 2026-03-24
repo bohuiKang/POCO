@@ -1,6 +1,6 @@
 package com.poco.core.card.api.response;
 
-import com.poco.core.card.domain.model.CardTransaction;
+import com.poco.core.transaction.domain.model.Transaction;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -17,14 +17,14 @@ public class CardTransactionResponse {
     private String merchantName;
     private String mainCategoryName;
 
-    public static CardTransactionResponse from(CardTransaction tx) {
+    public static CardTransactionResponse from(Transaction tx, String mainCategoryName) {
         return CardTransactionResponse.builder()
-                .transactionId(tx.getCardTransactionId())
+                .transactionId(tx.getTransactionId())
                 .cardId(tx.getCardId())
-                .transactionAt(LocalDateTime.of(tx.getTransactionDate(), tx.getTransactionTime()))
-                .transactionAmount(tx.getTransactionBalance()) // Assuming transactionBalance is the amount in this context? Wait, checking CardTransaction model.
+                .transactionAt(tx.getTransactionAt())
+                .transactionAmount(tx.getTransactionAmount())
                 .merchantName(tx.getMerchantName())
-                .mainCategoryName(tx.getCategoryName())
+                .mainCategoryName(mainCategoryName)
                 .build();
     }
 }

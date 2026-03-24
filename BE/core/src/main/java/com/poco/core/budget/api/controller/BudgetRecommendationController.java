@@ -1,5 +1,6 @@
 package com.poco.core.budget.api.controller;
 
+import com.poco.core.budget.api.request.BudgetRecommendationRequest;
 import com.poco.core.budget.application.service.BudgetService;
 import com.poco.core.budget.domain.model.BudgetRecommendation;
 import com.poco.core.global.response.BaseResponse;
@@ -30,17 +31,15 @@ public class BudgetRecommendationController {
     @PostMapping("/api/v1/budget-recommendations")
     public ResponseEntity<BaseResponse<BudgetRecommendation>> createRecommendation(
             @LoginUser Long userId,
-            @RequestBody Map<String, Object> body) {
-        String yearMonth = (String) body.get("yearMonth");
-        
+            @RequestBody BudgetRecommendationRequest dto) {
         // AI 기반의 정교한 예산 추천 프로세스 시작 (동기식)
-        BudgetRecommendation rec = budgetService.createAiRecommendation(userId, yearMonth);
-        
+        BudgetRecommendation rec = budgetService.createAiRecommendation(userId, dto.getYearMonth());
+
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(rec.getBudgetRecommendationId())
                 .toUri();
-        
+
         return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(rec));
     }
 

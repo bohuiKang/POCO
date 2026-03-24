@@ -18,7 +18,8 @@ public class TrustedBrowser {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "trusted_browser_id")
+    private Long trustedBrowserId;
 
     @Column(nullable = false)
     private Long userId;

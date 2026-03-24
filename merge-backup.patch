@@ -1,0 +1,1369 @@
+diff --cc BE/core/src/main/java/com/poco/core/auth/domain/model/User.java
+index e9ee288,10c8f73..0000000
+--- a/BE/core/src/main/java/com/poco/core/auth/domain/model/User.java
++++ b/BE/core/src/main/java/com/poco/core/auth/domain/model/User.java
+diff --cc BE/core/src/main/java/com/poco/core/budget/application/service/BudgetService.java
+index 7efc186,2c25ebf..0000000
+--- a/BE/core/src/main/java/com/poco/core/budget/application/service/BudgetService.java
++++ b/BE/core/src/main/java/com/poco/core/budget/application/service/BudgetService.java
+@@@ -51,34 -51,34 +51,36 @@@ public class BudgetService 
+                  .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+  
+          // 1. AI 서버에 추천 요청 (동기 방식)
+--        // AI 서버는 직접 DB를 조회하여 사용자의 소비 패턴을 분석한다고 가정합니다.
+--        var aiResponse = aiAnalysisClient.recommendBudget(
+--                userId, 
+--                user.getSalaryAmount(), 
+--                user.getSalaryDay()
+--        );
+--
+--        // 2. 추천안 마스터 생성
+++        // AI 서버는 user_id + year_month 만 받고 DB를 직접 조회하여 분석
+++        List<com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem> aiItems =
+++                aiAnalysisClient.recommendBudget(userId, yearMonth);
+++
+++        // 2. 추천 총액 계산 (AI 응답 아이템 합산)
+++        java.math.BigDecimal totalAmount = aiItems.stream()
+++                .map(item -> java.math.BigDecimal.valueOf(item.getRecommendedAmount()))
+++                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+++
+++        // 3. 추천안 마스터 생성
+          BudgetRecommendation recommendation = BudgetRecommendation.builder()
+                  .userId(userId)
+                  .yearMonth(yearMonth)
+                  .scope("initial")
+--                .recommendedTotalBudgetAmount(aiResponse.getTotalRecommendedAmount())
+++                .recommendedTotalBudgetAmount(totalAmount)
+                  .build();
+  
+--        // 3. 추천 항목(Items) 상세 생성 및 연동
+--        aiResponse.getItems().forEach(item -> {
+--            com.poco.core.budget.domain.model.BudgetRecommendationItem recItem = 
+++        // 4. 추천 항목(Items) 상세 생성 및 연동
+++        aiItems.forEach(item -> {
+++            com.poco.core.budget.domain.model.BudgetRecommendationItem recItem =
+                  com.poco.core.budget.domain.model.BudgetRecommendationItem.builder()
+                      .mainCategoryId(item.getMainCategoryId())
+--                    .recommendedAmount(item.getAmount())
+++                    .recommendedAmount(java.math.BigDecimal.valueOf(item.getRecommendedAmount()))
+                      .build();
+              recommendation.addItem(recItem);
+          });
+  
+--        // 4. 온보딩 상태 변경 (예산안 제안 완료)
+++        // 5. 온보딩 상태 변경 (예산안 제안 완료)
+          user.updateOnboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.BUDGET_PROPOSED);
+--        
+++
+          return recommendationRepository.save(recommendation);
+      }
+  
+@@@ -231,18 -232,16 +234,19 @@@
+          budgetRepository.deleteAll(existing);
+  
+          // 3. 신규 예산 항목 저장
+ -        List<Budget> newBudgets = request.getBudgetItems().stream()
+ -                .map(item -> Budget.builder()
+ -                        .userId(userId)
+ -                        .budgetYearMonth(yearMonth)
+ -                        .yearMonth(yearMonth)
+ -                        .mainCategoryId(item.getMainCategoryId())
+ -                        .targetAmount(item.getAllocatedAmount())
+ -                        .build())
+ -                .collect(java.util.stream.Collectors.toList());
+ -        budgetRepository.saveAll(newBudgets);
+ +        List<com.poco.core.budget.api.request.BudgetRequest.BudgetItemRequest> items = request.getBudgetItems();
+ +        if (items != null) {
+ +            List<Budget> newBudgets = items.stream()
+ +                    .map(item -> Budget.builder()
+ +                            .userId(userId)
+ +                            .budgetYearMonth(yearMonth)
+++                            .yearMonth(yearMonth) // backup 브랜치의 필수 매핑 유지
+ +                            .mainCategoryId(item.getMainCategoryId())
+ +                            .targetAmount(item.getAllocatedAmount())
+ +                            .build())
+ +                    .collect(java.util.stream.Collectors.toList());
+ +            budgetRepository.saveAll(newBudgets);
+ +        }
+  
+          return BudgetUpdateResponse.builder()
+                  .userId(userId)
+diff --git a/AI/.gitignore b/AI/.gitignore
+index f5e7f72..7cef0d6 100644
+--- a/AI/.gitignore
++++ b/AI/.gitignore
+@@ -73,3 +73,4 @@ cover/
+ 
+ # Mac OS
+ .DS_Store
++docs/
+diff --git a/AI/app/agent/monthly_report_prompt.py b/AI/app/agent/monthly_report_prompt.py
+index 6d5e4af..a295d57 100644
+--- a/AI/app/agent/monthly_report_prompt.py
++++ b/AI/app/agent/monthly_report_prompt.py
+@@ -24,7 +24,7 @@ MONTHLY_REPORT_SYSTEM_PROMPT = """너는 사용자의 월간 소비 데이터를
+   "actions": [
+     "다음 달에 사용자가 무리없이 실행 가능한 가벼운 행동 제안 2~3개 (예: 배달 음식 주문을 주 2회로 줄여보는 것은 어떨까요?)"
+   ],
+-  "tone": "positive 또는 neutral 또는 warning 중 택 1"
++  "tone": "리포트의 전반적인 말투 (예: FRIENDLY_EXPERT, WARM_COACH 등)"
+ }}
+ 
+ **입력 데이터 설명**
+diff --git a/AI/app/main.py b/AI/app/main.py
+index cda36b9..f2a87c1 100644
+--- a/AI/app/main.py
++++ b/AI/app/main.py
+@@ -1,10 +1,15 @@
+-from fastapi import FastAPI, Depends
++from fastapi import FastAPI, Depends, Request
++from fastapi.exceptions import RequestValidationError
++from fastapi.responses import JSONResponse
+ from sqlalchemy import text
+ from sqlalchemy.ext.asyncio import AsyncSession
+ from app.db.connection import get_db
+ from app.routes import router
+ from app.monthly_report_routes import router as monthly_report_router
+ from app.budget_recommend_routes import router as budget_recommend_router
++import logging
++
++logger = logging.getLogger(__name__)
+ 
+ app = FastAPI(
+     title="Card Benefit Simulation AI Agent API",
+@@ -12,6 +17,16 @@ app = FastAPI(
+     version="1.0.0"
+ )
+ 
++@app.exception_handler(RequestValidationError)
++async def validation_exception_handler(request: Request, exc: RequestValidationError):
++    body = await request.body()
++    logger.error("[422 Validation Error] body: %s", body.decode())
++    logger.error("[422 Validation Error] errors: %s", exc.errors())
++    return JSONResponse(
++        status_code=422,
++        content={"detail": exc.errors(), "body_received": body.decode()}
++    )
++
+ app.include_router(router)
+ app.include_router(monthly_report_router)
+ app.include_router(budget_recommend_router)
+diff --git a/AI/app/models/monthly_report.py b/AI/app/models/monthly_report.py
+index 54d97a9..70e86d6 100644
+--- a/AI/app/models/monthly_report.py
++++ b/AI/app/models/monthly_report.py
+@@ -45,4 +45,4 @@ class MonthlyReportResponse(BaseModel):
+     insights: List[str] = Field(description="핵심 소비 패턴 설명 3~5개")
+     risks: List[str] = Field(description="예산 초과나 소비 위험 포인트 1~3개")
+     actions: List[str] = Field(description="다음 달에 실행할 수 있는 제안 2~3개")
+-    tone: str = Field(description="전체 리포트의 상태값 (positive / neutral / warning)")
++    tone: str = Field(description="(Optional) 리포트의 말투 (예: 전문가, 친근한 등, e.g., FRIENDLY_EXPERT)")
+diff --git a/AI/app/monthly_report_routes.py b/AI/app/monthly_report_routes.py
+index 673056e..1fdc30e 100644
+--- a/AI/app/monthly_report_routes.py
++++ b/AI/app/monthly_report_routes.py
+@@ -1,18 +1,46 @@
+-from fastapi import APIRouter, HTTPException
++from fastapi import APIRouter, HTTPException, Body, Request
++from fastapi.exceptions import RequestValidationError
++from fastapi.responses import JSONResponse
+ from pydantic import ValidationError
++import logging
++import json
++
++logger = logging.getLogger(__name__)
+ 
+ from app.models.monthly_report import MonthlyReportRequest, MonthlyReportResponse
+ from app.agent.monthly_report_agent import monthly_report_agent
+ 
+ router = APIRouter(prefix="/api/v1", tags=["Monthly Report"])
+ 
++
++@router.post("/monthly-report-echo")
++async def echo_monthly_report(request: Request):
++    """
++    [진단용] Spring이 body를 실제로 전송하는지 확인하는 엔드포인트.
++    raw body를 그대로 반환합니다.
++    """
++    raw = await request.body()
++    logger.info("=== [ECHO] Content-Type: %s, Body size: %d bytes ===", 
++                request.headers.get("content-type"), len(raw))
++    logger.info("=== [ECHO] Body content: %s ===", raw[:1000].decode("utf-8", errors="replace"))
++    return {
++        "content_type": request.headers.get("content-type"),
++        "body_size": len(raw),
++        "body_preview": raw[:500].decode("utf-8", errors="replace"),
++    }
++
++
+ @router.post("/monthly-report", response_model=MonthlyReportResponse)
+-def generate_monthly_report(payload: MonthlyReportRequest):
++async def generate_monthly_report(request: Request, payload: MonthlyReportRequest):
+     """
+     Spring 백엔드에서 전송한 월간 소비 데이터(Feature JSON)를 기반으로 
+     AI Agent를 호출하여 텍스트 리포트를 (JSON 형식으로) 생성합니다.
+     """
+-    
++    # raw body 로그: body가 실제로 도착했는지 확인
++    raw = await request.body()
++    logger.info("=== [monthly-report] Body size: %d bytes, preview: %s ===",
++                len(raw), raw[:200].decode("utf-8", errors="replace"))
++
+     # LangGraph StateGraph 실행
+     initial_state = {
+         "feature_json": payload.model_dump(),
+@@ -36,3 +64,4 @@ def generate_monthly_report(payload: MonthlyReportRequest):
+         return MonthlyReportResponse(**response_json)
+     except ValidationError as e:
+         raise HTTPException(status_code=500, detail=f"생성된 응답 스키마 오류: {e.errors()}")
++
+diff --git a/BE/.gitignore b/BE/.gitignore
+index 62c8935..e53c129 100644
+--- a/BE/.gitignore
++++ b/BE/.gitignore
+@@ -1 +1,2 @@
+-.idea/
+\ No newline at end of file
++.idea/
++guideline/
+\ No newline at end of file
+diff --git a/BE/.idea/BE.iml b/BE/.idea/BE.iml
+index 18ec59d..038e176 100644
+--- a/BE/.idea/BE.iml
++++ b/BE/.idea/BE.iml
+@@ -2,7 +2,10 @@
+ <module type="JAVA_MODULE" version="4">
+   <component name="NewModuleRootManager" inherit-compiler-output="true">
+     <exclude-output />
+-    <content url="file://$MODULE_DIR$" />
++    <content url="file://$MODULE_DIR$">
++      <sourceFolder url="file://$MODULE_DIR$/fin/src/main/resources" type="java-resource" />
++      <sourceFolder url="file://$MODULE_DIR$/invest/src/main/resources" type="java-resource" />
++    </content>
+     <orderEntry type="inheritedJdk" />
+     <orderEntry type="sourceFolder" forTests="false" />
+   </component>
+diff --git a/BE/core/src/main/java/com/poco/core/budget/api/controller/BudgetRecommendationController.java b/BE/core/src/main/java/com/poco/core/budget/api/controller/BudgetRecommendationController.java
+index b3fef7d..c70d0ac 100644
+--- a/BE/core/src/main/java/com/poco/core/budget/api/controller/BudgetRecommendationController.java
++++ b/BE/core/src/main/java/com/poco/core/budget/api/controller/BudgetRecommendationController.java
+@@ -1,5 +1,6 @@
+ package com.poco.core.budget.api.controller;
+ 
++import com.poco.core.budget.api.request.BudgetRecommendationRequest;
+ import com.poco.core.budget.application.service.BudgetService;
+ import com.poco.core.budget.domain.model.BudgetRecommendation;
+ import com.poco.core.global.response.BaseResponse;
+@@ -30,17 +31,15 @@ public class BudgetRecommendationController {
+     @PostMapping("/api/v1/budget-recommendations")
+     public ResponseEntity<BaseResponse<BudgetRecommendation>> createRecommendation(
+             @LoginUser Long userId,
+-            @RequestBody Map<String, Object> body) {
+-        String yearMonth = (String) body.get("yearMonth");
+-        
++            @RequestBody BudgetRecommendationRequest dto) {
+         // AI 기반의 정교한 예산 추천 프로세스 시작 (동기식)
+-        BudgetRecommendation rec = budgetService.createAiRecommendation(userId, yearMonth);
+-        
++        BudgetRecommendation rec = budgetService.createAiRecommendation(userId, dto.getYearMonth());
++
+         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                 .path("/{id}")
+                 .buildAndExpand(rec.getBudgetRecommendationId())
+                 .toUri();
+-        
++
+         return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(rec));
+     }
+ 
+diff --git a/BE/core/src/main/java/com/poco/core/budget/domain/model/BudgetRecommendationItem.java b/BE/core/src/main/java/com/poco/core/budget/domain/model/BudgetRecommendationItem.java
+index 4769c10..f73303e 100644
+--- a/BE/core/src/main/java/com/poco/core/budget/domain/model/BudgetRecommendationItem.java
++++ b/BE/core/src/main/java/com/poco/core/budget/domain/model/BudgetRecommendationItem.java
+@@ -1,5 +1,6 @@
+ package com.poco.core.budget.domain.model;
+ 
++import com.fasterxml.jackson.annotation.JsonIgnore;
+ import jakarta.persistence.*;
+ import lombok.*;
+ import java.math.BigDecimal;
+@@ -18,6 +19,7 @@ public class BudgetRecommendationItem {
+     @Column(name = "budget_recommendation_item_id")
+     private Long budgetRecommendationItemId;
+ 
++    @JsonIgnore  // BudgetRecommendation → Item → BudgetRecommendation 순환 참조 방지
+     @ManyToOne(fetch = FetchType.LAZY)
+     @JoinColumn(name = "budget_recommendation_id")
+     private BudgetRecommendation budgetRecommendation;
+diff --git a/BE/core/src/main/java/com/poco/core/budget/infrastructure/client/AiAnalysisClient.java b/BE/core/src/main/java/com/poco/core/budget/infrastructure/client/AiAnalysisClient.java
+index a579ace..d024392 100644
+--- a/BE/core/src/main/java/com/poco/core/budget/infrastructure/client/AiAnalysisClient.java
++++ b/BE/core/src/main/java/com/poco/core/budget/infrastructure/client/AiAnalysisClient.java
+@@ -1,109 +1,125 @@
+ package com.poco.core.budget.infrastructure.client;
+ 
++import com.fasterxml.jackson.annotation.JsonProperty;
++import com.fasterxml.jackson.databind.ObjectMapper;
++import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+ import com.poco.core.global.exception.CustomException;
+ import com.poco.core.global.exception.ErrorCode;
++import lombok.AllArgsConstructor;
+ import lombok.Getter;
+ import lombok.NoArgsConstructor;
+-import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.beans.factory.annotation.Value;
+-import org.springframework.http.ResponseEntity;
+ import org.springframework.stereotype.Component;
+-import org.springframework.web.client.RestTemplate;
+ 
+-import java.math.BigDecimal;
++import java.net.URI;
++import java.net.http.HttpClient;
++import java.net.http.HttpRequest;
++import java.net.http.HttpResponse;
++import java.time.Duration;
+ import java.util.List;
+ 
+ /**
+  * AI 분석 서버와의 인터페이스를 담당하는 클라이언트입니다.
+- * 
+- * [주의] 현재 설계상 AI 분석 결과가 올 때까지 동기적으로 대기(Blocking)합니다.
+- * AI 서버의 응답 속도에 따라 HTTP 타임아웃 설정을 조정해야 할 수 있습니다.
++ *
++ * [주의] AI 서버 응답이 올 때까지 동기적으로 대기(Blocking)합니다.
+  */
+ @Slf4j
+ @Component
+-@RequiredArgsConstructor
+ public class AiAnalysisClient {
+ 
+-    private final RestTemplate restTemplate;
++    private final HttpClient httpClient;
++    private final String aiApiUrl;
++    private final ObjectMapper objectMapper = new ObjectMapper()
++            .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+ 
+-    @Value("${ai.api.url:http://localhost:8081}") // 추후 설정 파일로 분리 가능
+-    private String aiApiUrl;
++    public AiAnalysisClient(@Value("${ai.api.url:http://localhost:8000}") String aiApiUrl) {
++        this.httpClient = HttpClient.newBuilder()
++                .connectTimeout(Duration.ofSeconds(10))
++                .version(HttpClient.Version.HTTP_1_1)  // uvicorn HTTP/2 업그레이드 미지원 → HTTP/1.1 고정
++                .build();
++        this.aiApiUrl = aiApiUrl;
++    }
+ 
+     /**
+-     * AI 서버에 사용자의 급여 정보를 기반으로 예산 추천안을 요청합니다.
+-     * 
+-     * @param userId 사용자 ID
+-     * @param salaryAmount 급여액
+-     * @param salaryDay 급여일
++     * AI 서버에 예산 추천을 요청합니다.
++     * AI 서버는 user_id + year_month 만 받고 DB를 직접 조회하여 분석합니다.
++     *
++     * @param userId    사용자 ID
++     * @param yearMonth 추천 대상 월 (YYYYMM 형식, 예: 202604)
+      * @return AI가 추천하는 카테고리별 예산 항목 리스트
+      */
+-    public AiBudgetRecommendationResponse recommendBudget(Long userId, Long salaryAmount, Integer salaryDay) {
+-        String url = aiApiUrl + "/ai/v1/analysis/budget-recommendation";
+-        
+-        // AI 서버 요청 객체 (형식은 협의 후 수정될 수 있음)
+-        AiBudgetRequest request = new AiBudgetRequest(userId, salaryAmount, salaryDay);
++    public List<AiBudgetRecommendationItem> recommendBudget(Long userId, String yearMonth) {
++        String url = aiApiUrl + "/api/v1/budget-recommend";
++
++        AiBudgetRequest request = new AiBudgetRequest(userId.intValue(), yearMonth);
+ 
+         try {
+-            log.info("AI 서버 분석 요청 시작 - userId: {}", userId);
+-            
+-            // AI 서버로부터 분석 결과를 받을 때까지 동기적으로 대기
+-            ResponseEntity<AiBudgetRecommendationResponse> response = restTemplate.postForEntity(
+-                    url, 
+-                    request, 
+-                    AiBudgetRecommendationResponse.class
+-            );
++            log.info("AI 서버 예산 추천 요청 시작 - userId: {}, yearMonth: {}", userId, yearMonth);
++
++            String jsonBody = objectMapper.writeValueAsString(request);
++            log.info("AI 서버로 전송할 JSON: {}", jsonBody);
+ 
+-            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+-                log.error("AI 서버 응답 오류 - Status: {}", response.getStatusCode());
+-                throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "AI 분석 서버로부터 올바른 응답을 받지 못했습니다.");
++            HttpRequest httpRequest = HttpRequest.newBuilder()
++                    .uri(URI.create(url))
++                    .header("Content-Type", "application/json")
++                    .timeout(Duration.ofSeconds(90))
++                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
++                    .build();
++
++            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
++
++            if (response.statusCode() < 200 || response.statusCode() >= 300) {
++                log.error("AI 서버 응답 오류 - Status: {}, body: {}", response.statusCode(), response.body());
++                throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "AI 예산 추천 서버로부터 올바른 응답을 받지 못했습니다.");
+             }
+ 
+-            log.info("AI 서버 분석 완료 - userId: {}", userId);
+-            return response.getBody();
++            log.info("AI 서버 예산 추천 완료 - userId: {}", userId);
+ 
++            // AI 서버는 List<RecommendedCategory> 형식으로 반환
++            return objectMapper.readValue(
++                    response.body(),
++                    objectMapper.getTypeFactory().constructCollectionType(List.class, AiBudgetRecommendationItem.class)
++            );
++
++        } catch (CustomException e) {
++            throw e;
+         } catch (Exception e) {
+-            log.error("AI 서버 통신 중 예외 발생: {}", e.getMessage());
+-            // 실 운영 환경에서는 AI 서버 장애 시 기본 추천 로직(Fallback)으로 전환하는 것을 고려하십시오.
+-            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "AI 분석 서버와 통신 중 오류가 발생했습니다.");
++            log.error("AI 서버 통신 중 예외 발생: {}", e.getMessage(), e);
++            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "AI 예산 추천 서버와 통신 중 오류가 발생했습니다.");
+         }
+     }
+ 
+     /**
+      * AI 서버 요청 DTO
++     * AI 서버 BudgetRecommendRequest(user_id, year_month)와 일치
+      */
+     @Getter
+     @NoArgsConstructor
++    @AllArgsConstructor
+     public static class AiBudgetRequest {
+-        private Long userId;
+-        private Long salaryAmount;
+-        private Integer salaryDay;
+-
+-        public AiBudgetRequest(Long userId, Long salaryAmount, Integer salaryDay) {
+-            this.userId = userId;
+-            this.salaryAmount = salaryAmount;
+-            this.salaryDay = salaryDay;
+-        }
++        @JsonProperty("user_id")
++        private int userId;
++
++        @JsonProperty("year_month")
++        private String yearMonth;
+     }
+ 
+     /**
+      * AI 서버 응답 DTO
+-     * (카테고리별 비율 및 추천 금액 정보를 포함)
++     * AI 서버 RecommendedCategory(main_category_id, category_name, recommended_amount)와 일치
+      */
+     @Getter
+     @NoArgsConstructor
+-    public static class AiBudgetRecommendationResponse {
+-        private Long userId;
+-        private BigDecimal totalRecommendedAmount;
+-        private List<AiBudgetItem> items;
+-
+-        @Getter
+-        @NoArgsConstructor
+-        public static class AiBudgetItem {
+-            private Long mainCategoryId;    // 카테고리 ID
+-            private String categoryName;    // 카테고리명 (표시용)
+-            private Double ratio;           // 권장 비율 (0.0 ~ 1.0)
+-            private BigDecimal amount;      // 권장 금액
+-        }
++    @AllArgsConstructor
++    public static class AiBudgetRecommendationItem {
++        @JsonProperty("main_category_id")
++        private Long mainCategoryId;
++
++        @JsonProperty("category_name")
++        private String categoryName;
++
++        @JsonProperty("recommended_amount")
++        private Long recommendedAmount;
+     }
+ }
+diff --git a/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardProductController.java b/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardProductController.java
+index fd8fb5f..d48771d 100644
+--- a/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardProductController.java
++++ b/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardProductController.java
+@@ -25,9 +25,9 @@ public class CardProductController {
+     @Operation(summary = "카드 상품 목록 조회", description = "시스템 내 보관 중인 전체 카드 상품 목록을 조회합니다.")
+     @GetMapping
+     public BaseResponse<PaginationResponse<CardProductSummaryResponse>> getCardProducts(
+-            @RequestParam(required = false) Long categoryId,
++            @RequestParam(required = false) String categoryName,
+             Pageable pageable) {
+-        return BaseResponse.ok(cardRecommendationService.getCardProducts(categoryId, pageable));
++        return BaseResponse.ok(cardRecommendationService.getCardProducts(categoryName, pageable));
+     }
+ 
+     @Operation(summary = "카드 상품 상세 조회", description = "특정 카드 상품의 기본 상세 정보를 조회합니다.")
+diff --git a/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardRecommendationController.java b/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardRecommendationController.java
+index e919cbf..dfd9a11 100644
+--- a/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardRecommendationController.java
++++ b/BE/core/src/main/java/com/poco/core/cardrecommendation/api/controller/CardRecommendationController.java
+@@ -6,13 +6,11 @@ import com.poco.core.global.response.BaseResponse;
+ import io.swagger.v3.oas.annotations.Operation;
+ import io.swagger.v3.oas.annotations.tags.Tag;
+ import lombok.RequiredArgsConstructor;
+-
+-
+-import com.poco.core.global.response.PaginationResponse;
+ import com.poco.core.global.security.LoginUser;
+-import org.springframework.data.domain.Pageable;
+ import org.springframework.web.bind.annotation.*;
+ import org.springframework.security.access.prepost.PreAuthorize;
++import java.util.List;
++
+ 
+ @Tag(name = "Card Recommendation", description = "카드 추천 API")
+ @RestController
+@@ -23,14 +21,20 @@ public class CardRecommendationController {
+     private final CardRecommendationService cardRecommendationService;
+ 
+     @PreAuthorize("#userId == authentication.principal")
+-    @Operation(summary = "✨ 사용자 카드 추천 목록 조회", description = "소비 패턴을 기반으로 맞춤형 카드 상품 추천 목록을 조회합니다.")
++    @Operation(summary = "✨ 사용자 카드 추천 목록 조회", description = "소비 패턴을 기반으로 맞춤형 카드 상품 추천 목록을 조회합니다. (최대 3개)"
++    )
+     @GetMapping("/users/{userId}/card-recommendations")
+-    public BaseResponse<PaginationResponse<CardRecommendationResponse>> getCardRecommendations(
++    public BaseResponse<List<CardRecommendationResponse>> getCardRecommendations(
+             @PathVariable Long userId,
+             @LoginUser Long loginUserId,
+-            @RequestParam(required = false) String yearMonth,
+-            Pageable pageable) {
+-        return BaseResponse.ok(cardRecommendationService.getRecommendations(userId, yearMonth, pageable));
++            @RequestParam(required = false) String yearMonth) {
++        // 추쳍 데이터 조회
++        List<CardRecommendationResponse> result = cardRecommendationService.getRecommendations(userId);
++        // 없으면 AI 시뮬레이션 실행 (프록시를 통한 별도 트랜잭션)
++        if (result.isEmpty()) {
++            result = cardRecommendationService.createRecommendations(userId, yearMonth);
++        }
++        return BaseResponse.ok(result);
+     }
+ 
+     @Operation(summary = "✨ 카드 추천 상세 조회", description = "특정 카드 추천 결과의 예상 혜택 근거 등 상세 내용을 조회합니다.")
+diff --git a/BE/core/src/main/java/com/poco/core/cardrecommendation/application/service/CardRecommendationService.java b/BE/core/src/main/java/com/poco/core/cardrecommendation/application/service/CardRecommendationService.java
+index 3bd6c4b..a92d25d 100644
+--- a/BE/core/src/main/java/com/poco/core/cardrecommendation/application/service/CardRecommendationService.java
++++ b/BE/core/src/main/java/com/poco/core/cardrecommendation/application/service/CardRecommendationService.java
+@@ -3,21 +3,28 @@ package com.poco.core.cardrecommendation.application.service;
+ import com.poco.core.cardrecommendation.api.response.*;
+ import com.poco.core.cardrecommendation.domain.model.*;
+ import com.poco.core.cardrecommendation.domain.repository.*;
++import com.poco.core.cardrecommendation.infrastructure.client.AiSimulationClient;
++import com.poco.core.cardrecommendation.infrastructure.client.AiSimulationClient.*;
++import com.poco.core.category.domain.repository.MainCategoryRepository;
+ import com.poco.core.transaction.infrastructure.persistence.JpaTransactionRepository;
+ import com.poco.core.transaction.domain.model.Transaction;
+ import com.poco.core.global.response.PaginationResponse;
+ import com.poco.core.global.exception.CustomException;
+ import com.poco.core.global.exception.ErrorCode;
+ import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.Pageable;
+ import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Propagation;
+ import org.springframework.transaction.annotation.Transactional;
+ 
+ import java.math.BigDecimal;
+ import java.util.*;
+ import java.util.stream.Collectors;
+ 
++
++@Slf4j
+ @Service
+ @RequiredArgsConstructor
+ @Transactional(readOnly = true)
+@@ -26,15 +33,22 @@ public class CardRecommendationService {
+     private final CardRecommendationRepository cardRecommendationRepository;
+     private final CardProductRepository cardProductRepository;
+     private final JpaTransactionRepository transactionRepository;
++    private final MainCategoryRepository mainCategoryRepository;
++    private final AiSimulationClient aiSimulationClient;
+ 
+-    @Transactional
++    /**
++     * AI 서버에 카드 추천 시뮬레이션을 요청하고 결과를 저장합니다.
++     *
++     * 기술 흐름 문서 Phase 2 구현:
++     * 1. 지출 데이터 집계 (isReflectedInSpending=true 기준, 카테고리명으로 그루핑)
++     * 2. 카드 후보 목록 구성 (CardProduct → CardCandidateDto)
++     * 3. AI 서버(/api/v1/simulate) 호출
++     * 4. SimulationResponse → CardRecommendation 엔티티로 변환 및 저장
++     */
++    @Transactional(propagation = Propagation.REQUIRES_NEW)
+     public List<CardRecommendationResponse> createRecommendations(Long userId, String yearMonth) {
+-        // [TODO] 향후 카드 추천 시뮬레이션 로직은 AI 서버로 위임 예정
+-        // Core Server 역할: AI 서버에 대상 UserId(및 분석 기간) 정보만 전달하여 프로세스 트리거
+-        // AI Server 역할: 동일 DB의 유저 소비 내역을 직접 조회하여 분석 및 최적 카드 추천 수행
+-        
+-        // 현재는 코어 서버 내부의 단순 가산 로직으로 시뮬레이션 수행
+-        // 1. 사용자의 소비 내역 집계 (yearMonth가 있으면 해당 월, 없으면 최근 내역 전체 혹은 1개월 등)
++
++        // Phase 1: 사용자 지출 데이터 집계
+         List<Transaction> transactions;
+         if (yearMonth != null && yearMonth.length() == 6) {
+             int year = Integer.parseInt(yearMonth.substring(0, 4));
+@@ -46,118 +60,162 @@ public class CardRecommendationService {
+             transactions = transactionRepository.findAllByUserIdOrderByTransactionAtDesc(userId);
+         }
+ 
+-        Map<Long, BigDecimal> categorySpending = transactions.stream()
+-                .filter(t -> t.getTransactionAmount().compareTo(BigDecimal.ZERO) < 0) // 지출만
++        // categoryId → categoryName 매핑 (AI 서버는 카테고리명을 기대함)
++        Map<Long, String> categoryIdToName = mainCategoryRepository.findAll().stream()
++                .collect(Collectors.toMap(
++                        c -> c.getMainCategoryId(),
++                        c -> c.getCategoryName().toUpperCase(),
++                        (existing, replacement) -> existing
++                ));
++
++        // isReflectedInSpending=true인 지출만 카테고리명 기준으로 집계
++        Map<String, Integer> categorySpending = transactions.stream()
++                .filter(t -> t.isReflectedInSpending() && t.getMainCategoryId() != null)
+                 .collect(Collectors.groupingBy(
+-                        t -> t.getMainCategoryId(),
+-                        Collectors.reducing(BigDecimal.ZERO, t -> t.getTransactionAmount().abs(), BigDecimal::add)
++                        t -> categoryIdToName.getOrDefault(t.getMainCategoryId(), "UNKNOWN"),
++                        Collectors.summingInt(t -> t.getTransactionAmount().abs().intValue())
+                 ));
+ 
+-        // 2. 모든 카드 상품의 혜택 시뮬레이션
++        int totalSpending = categorySpending.values().stream().mapToInt(Integer::intValue).sum();
++
++        // yearMonth 6자리("202603") → "2026-03" 형식 변환
++        String monthFormatted = (yearMonth != null && yearMonth.length() == 6)
++                ? yearMonth.substring(0, 4) + "-" + yearMonth.substring(4, 6)
++                : java.time.YearMonth.now().toString();
++
++        SpendingProfileDto spendingProfile = new SpendingProfileDto(
++                String.valueOf(userId),
++                monthFormatted,
++                categorySpending,
++                totalSpending
++        );
++
++        // Phase 2: 카드 후보 목록 구성
+         List<CardProduct> products = cardProductRepository.findAllWithBenefits();
+-        List<CardRecommendation> recommendations = new ArrayList<>();
+ 
+-        for (CardProduct product : products) {
+-            BigDecimal totalSavings = BigDecimal.ZERO;
+-            String topReason = "전체적인 소비 패턴에 유리합니다.";
+-            BigDecimal maxCategorySaving = BigDecimal.ZERO;
++        List<CardCandidateDto> cardCandidates = products.stream().map(product -> {
++            List<String> benefitCats = product.getBenefits().stream()
++                    .map(b -> b.getBenefitCategoryName() != null ? b.getBenefitCategoryName().toUpperCase() : "")
++                    .filter(s -> !s.isEmpty())
++                    .distinct()
++                    .collect(Collectors.toList());
+ 
+-            for (CardProductBenefit benefit : product.getBenefits()) {
+-                BigDecimal spending = categorySpending.getOrDefault(benefit.getMainCategoryId(), BigDecimal.ZERO);
+-                BigDecimal saving = spending.multiply(benefit.getBenefitRate());
+-                totalSavings = totalSavings.add(saving);
++            // 혜택율 기반 예상 절약액 사전 계산 (AI 참고용)
++            int estimatedBenefit = product.getBenefits().stream()
++                    .mapToInt(b -> {
++                        String cat = b.getBenefitCategoryName() != null ? b.getBenefitCategoryName().toUpperCase() : "";
++                        int spent = categorySpending.getOrDefault(cat, 0);
++                        double rate = b.getDiscountRate() != null ? b.getDiscountRate().doubleValue() / 100.0 : 0.0;
++                        return (int) (spent * rate);
++                    })
++                    .sum();
+ 
+-                if (saving.compareTo(maxCategorySaving) > 0) {
+-                    maxCategorySaving = saving;
+-                    topReason = String.format("%s 카테고리에서 약 %s원의 혜택이 예상됩니다.", 
+-                        benefit.getBenefitDescription(), saving.toBigInteger());
+-                }
++            return new CardCandidateDto(
++                    String.valueOf(product.getCardProductId()),
++                    product.getCardName(),
++                    benefitCats,
++                    estimatedBenefit,
++                    estimatedBenefit,   // monthly_limit: actual_benefit = min(estimated, limit) = estimatedBenefit
++                    0,  // min_spending_requirement
++                    0,  // annual_fee
++                    product.getCardIssuerName()
++            );
++        }).filter(c -> !c.getBenefitCategories().isEmpty()).collect(Collectors.toList());
++
++        // Phase 3: AI 서버 시뮬레이션 호출
++        log.info("AI 카드 시뮬레이션 요청 - userId: {}, month: {}, 카드 후보 수: {}",
++                userId, monthFormatted, cardCandidates.size());
++
++        AiSimulationRequest request = new AiSimulationRequest(spendingProfile, cardCandidates);
++        AiSimulationResponse aiResponse = aiSimulationClient.simulate(request);
++
++        // Phase 4: AI 응답 → CardRecommendation 변환 후 저장
++        List<CardRecommendation> recommendations = new ArrayList<>();
++
++        // 1순위 추천 카드
++        RecommendedCardInfo recommended = aiResponse.getRecommendedCard();
++        if (recommended != null) {
++            try {
++                Long cardProductId = Long.parseLong(recommended.getCardId());
++                products.stream()
++                        .filter(p -> p.getCardProductId().equals(cardProductId))
++                        .findFirst()
++                        .ifPresent(product -> {
++                            List<String> reasonTexts = aiResponse.getReasons() != null && !aiResponse.getReasons().isEmpty()
++                                    ? aiResponse.getReasons() : List.of(aiResponse.getSummary());
++                            CardRecommendation rec = CardRecommendation.builder()
++                                    .userId(userId)
++                                    .cardProduct(product)
++                                    .expectedMonthlySavings(BigDecimal.valueOf(recommended.getExpectedBenefit()))
++                                    .build();
++                            reasonTexts.stream().limit(3).forEach(r ->
++                                    rec.getRecommendedReasons().add(
++                                            CardRecommendationReason.builder()
++                                                    .cardRecommendation(rec)
++                                                    .reasonText(r)
++                                                    .build()));
++                            recommendations.add(rec);
++                        });
++            } catch (NumberFormatException e) {
++                log.warn("AI 서버가 반환한 card_id를 파싱할 수 없습니다: {}", recommended.getCardId());
+             }
++        }
+ 
+-            if (totalSavings.compareTo(BigDecimal.ZERO) > 0) {
+-                CardRecommendation rec = CardRecommendation.builder()
+-                        .userId(userId)
+-                        .cardProduct(product)
+-                        .expectedMonthlySavings(totalSavings)
+-                        .build();
+-                
+-                rec.getRecommendedReasons().add(CardRecommendationReason.builder()
+-                        .cardRecommendation(rec)
+-                        .reasonText(topReason)
+-                        .build());
+-                
+-                recommendations.add(rec);
++        // 2~3순위: comparison 카드
++        if (aiResponse.getComparison() != null) {
++            for (ComparisonCardInfo comp : aiResponse.getComparison()) {
++                try {
++                    Long cardProductId = Long.parseLong(comp.getCardId());
++                    products.stream()
++                            .filter(p -> p.getCardProductId().equals(cardProductId))
++                            .findFirst()
++                            .ifPresent(product -> {
++                                String reasonText = comp.getNotes() != null ? comp.getNotes()
++                                        : product.getCardName() + " 카드가 소비 패턴에 유리합니다.";
++                                CardRecommendation rec = CardRecommendation.builder()
++                                        .userId(userId)
++                                        .cardProduct(product)
++                                        .expectedMonthlySavings(BigDecimal.valueOf(comp.getExpectedBenefit()))
++                                        .build();
++                                rec.getRecommendedReasons().add(
++                                        CardRecommendationReason.builder()
++                                                .cardRecommendation(rec)
++                                                .reasonText(reasonText)
++                                                .build());
++                                recommendations.add(rec);
++                            });
++                } catch (NumberFormatException e) {
++                    log.warn("비교 카드 card_id 파싱 실패: {}", comp.getCardId());
++                }
+             }
+         }
+ 
+-        // 3. 혜택 금액 순 정렬 및 상위 3개 저장
+-        recommendations.sort(Comparator.comparing(CardRecommendation::getExpectedMonthlySavings).reversed());
+-        List<CardRecommendation> topRecs = recommendations.stream().limit(3).collect(Collectors.toList());
+-        
+-        cardRecommendationRepository.saveAll(topRecs);
+-
+-        return topRecs.stream()
+-                .map(r -> CardRecommendationResponse.builder()
+-                        .cardRecommendationId(r.getCardRecommendationId())
+-                        .cardProductId(r.getCardProduct().getCardProductId())
+-                        .cardName(r.getCardProduct().getCardName())
+-                        .cardIssuer(r.getCardProduct().getCardIssuer())
+-                        .cardImageUrl(r.getCardProduct().getCardImageUrl())
+-                        .expectedBenefitAmount(r.getExpectedMonthlySavings())
+-                        .recommendedReasons(r.getRecommendedReasons().stream()
+-                                .map(CardRecommendationReason::getReasonText)
+-                                .collect(Collectors.toList()))
+-                        .build())
+-                .collect(Collectors.toList());
+-    }
++        cardRecommendationRepository.saveAll(recommendations);
++        log.info("카드 추천 저장 완료 - userId: {}, 추천 카드 수: {}", userId, recommendations.size());
+ 
+-    public PaginationResponse<CardRecommendationResponse> getRecommendations(Long userId, String yearMonth, Pageable pageable) {
+-        Page<CardRecommendation> page = cardRecommendationRepository.findAllByUserIdOrderByCreatedAtDesc(userId, pageable);
+-        
+-        // 추천 내역이 없으면 새로 생성 (최초 1회 동원)
+-        if (page.isEmpty()) {
+-            createRecommendations(userId, yearMonth);
+-            page = cardRecommendationRepository.findAllByUserIdOrderByCreatedAtDesc(userId, pageable);
+-        }
++        return toResponseList(recommendations);
++    }
+ 
+-        return PaginationResponse.from(page.map(r -> CardRecommendationResponse.builder()
+-                .cardRecommendationId(r.getCardRecommendationId())
+-                .cardProductId(r.getCardProduct().getCardProductId())
+-                .cardName(r.getCardProduct().getCardName())
+-                .cardIssuer(r.getCardProduct().getCardIssuer())
+-                .cardImageUrl(r.getCardProduct().getCardImageUrl())
+-                .expectedBenefitAmount(r.getExpectedMonthlySavings())
+-                .recommendedReasons(r.getRecommendedReasons().stream()
+-                        .map(CardRecommendationReason::getReasonText)
+-                        .collect(Collectors.toList()))
+-                .build()));
++    public List<CardRecommendationResponse> getRecommendations(Long userId) {
++        List<CardRecommendation> list = cardRecommendationRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
++        return toResponseList(list);
+     }
+ 
+     public CardRecommendationResponse getRecommendationDetail(Long userId, Long recommendationId) {
+         CardRecommendation rec = cardRecommendationRepository.findById(recommendationId)
+                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+-        
++
+         if (!rec.getUserId().equals(userId)) {
+             throw new CustomException(ErrorCode.DATA_NOT_FOUND);
+         }
+ 
+-        return CardRecommendationResponse.builder()
+-                .cardRecommendationId(rec.getCardRecommendationId())
+-                .cardProductId(rec.getCardProduct().getCardProductId())
+-                .cardName(rec.getCardProduct().getCardName())
+-                .cardIssuer(rec.getCardProduct().getCardIssuer())
+-                .cardImageUrl(rec.getCardProduct().getCardImageUrl())
+-                .expectedBenefitAmount(rec.getExpectedMonthlySavings())
+-                .recommendedReasons(rec.getRecommendedReasons().stream()
+-                        .map(CardRecommendationReason::getReasonText)
+-                        .collect(Collectors.toList()))
+-                .build();
++        return toResponse(rec);
+     }
+ 
+-    public PaginationResponse<CardProductSummaryResponse> getCardProducts(Long categoryId, Pageable pageable) {
++    public PaginationResponse<CardProductSummaryResponse> getCardProducts(String categoryName, Pageable pageable) {
+         Page<CardProduct> page;
+-        if (categoryId != null) {
+-            page = cardProductRepository.findAllByBenefitsMainCategoryId(categoryId, pageable);
++        if (categoryName != null && !categoryName.isBlank()) {
++            page = cardProductRepository.findAllByBenefitsBenefitCategoryNameContaining(categoryName, pageable);
+         } else {
+             page = cardProductRepository.findAll(pageable);
+         }
+@@ -165,35 +223,55 @@ public class CardRecommendationService {
+         return PaginationResponse.from(page.map(p -> CardProductSummaryResponse.builder()
+                 .cardProductId(p.getCardProductId())
+                 .cardName(p.getCardName())
+-                .issuerName(p.getCardIssuer())
++                .issuerName(p.getCardIssuerName())
+                 .build()));
+     }
+ 
+     public CardProductDetailResponse getCardProduct(Long cardProductId) {
+         CardProduct p = cardProductRepository.findById(cardProductId)
+                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+-        
++
+         return CardProductDetailResponse.builder()
+                 .cardProductId(p.getCardProductId())
+                 .cardName(p.getCardName())
+-                .issuerName(p.getCardIssuer())
++                .issuerName(p.getCardIssuerName())
+                 .cardImageUrl(p.getCardImageUrl())
+-                .baselinePerformance(p.getBaselinePerformance())
+                 .build();
+     }
+ 
+     public List<CardBenefitResponse> getCardBenefits(Long cardProductId) {
+         CardProduct p = cardProductRepository.findById(cardProductId)
+                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
+-                
++
+         return p.getBenefits().stream()
+                 .map(b -> CardBenefitResponse.builder()
+                         .cardProductBenefitId(b.getCardProductBenefitId())
+-                        .itemCategory(b.getBenefitType())
+-                        .title(b.getBenefitDescription())
+-                        .content(String.format("%s 카테고리 %s%% 혜택", b.getBenefitDescription(), b.getBenefitRate().multiply(new BigDecimal(100))))
+-                        .benefitRate(b.getBenefitRate())
++                        .itemCategory(b.getBenefitCategoryName())
++                        .title(b.getBenefitName())
++                        .content(String.format("%s 카테고리 %.0f%% 혜택",
++                                b.getBenefitCategoryName(), b.getDiscountRate()))
++                        .benefitRate(b.getDiscountRate())
+                         .build())
+                 .collect(Collectors.toList());
+     }
++
++    // ── 내부 변환 헬퍼 ────────────────────────────────────────────
++
++    private CardRecommendationResponse toResponse(CardRecommendation r) {
++        return CardRecommendationResponse.builder()
++                .cardRecommendationId(r.getCardRecommendationId())
++                .cardProductId(r.getCardProduct().getCardProductId())
++                .cardName(r.getCardProduct().getCardName())
++                .cardIssuer(r.getCardProduct().getCardIssuerName())
++                .cardImageUrl(r.getCardProduct().getCardImageUrl())
++                .expectedBenefitAmount(r.getExpectedMonthlySavings())
++                .recommendedReasons(r.getRecommendedReasons().stream()
++                        .map(CardRecommendationReason::getReasonText)
++                        .collect(Collectors.toList()))
++                .build();
++    }
++
++    private List<CardRecommendationResponse> toResponseList(List<CardRecommendation> list) {
++        return list.stream().map(this::toResponse).collect(Collectors.toList());
++    }
+ }
+diff --git a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProduct.java b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProduct.java
+index e25cf86..10f324a 100644
+--- a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProduct.java
++++ b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProduct.java
+@@ -2,11 +2,12 @@ package com.poco.core.cardrecommendation.domain.model;
+ 
+ import jakarta.persistence.*;
+ import lombok.*;
++import java.math.BigDecimal;
+ import java.util.ArrayList;
+ import java.util.List;
+ 
+ @Entity
+-@Table(name = "card_products")
++@Table(name = "card_products", schema = "poco_core")
+ @Getter
+ @NoArgsConstructor(access = AccessLevel.PROTECTED)
+ @AllArgsConstructor
+@@ -18,16 +19,26 @@ public class CardProduct {
+     private Long cardProductId;
+ 
+     @Column(nullable = false, length = 100)
+-    private String cardName;
++    private String cardIssuerName;       // card_issuer_name (DBGUIDE)
+ 
+-    @Column(nullable = false, length = 50)
+-    private String cardIssuer;
++    @Column(nullable = false, length = 150)
++    private String cardName;             // card_name
+ 
+-    @Column(length = 255)
+-    private String cardImageUrl;
++    @Column(nullable = false, length = 100)
++    private String cardTypeName;         // card_type_name
++
++    @Column(nullable = false, precision = 15, scale = 2)
++    private BigDecimal annualFee;        // annual_fee
++
++    @Column(length = 2048)
++    private String cardImageUrl;         // card_image_url
+ 
+-    @Column
+-    private Integer baselinePerformance;
++    @Column(columnDefinition = "TEXT")
++    private String cardDescription;      // card_description
++
++    @Column(nullable = false, length = 30)
++    @Builder.Default
++    private String status = "ACTIVE";    // status
+ 
+     @Builder.Default
+     @OneToMany(mappedBy = "cardProduct", cascade = CascadeType.ALL, orphanRemoval = true)
+diff --git a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProductBenefit.java b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProductBenefit.java
+index d791146..9d86bb1 100644
+--- a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProductBenefit.java
++++ b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/model/CardProductBenefit.java
+@@ -5,7 +5,7 @@ import lombok.*;
+ import java.math.BigDecimal;
+ 
+ @Entity
+-@Table(name = "card_product_benefits")
++@Table(name = "card_product_benefits", schema = "poco_core")
+ @Getter
+ @NoArgsConstructor(access = AccessLevel.PROTECTED)
+ @AllArgsConstructor
+@@ -20,15 +20,21 @@ public class CardProductBenefit {
+     @JoinColumn(name = "card_product_id")
+     private CardProduct cardProduct;
+ 
+-    @Column(nullable = false)
+-    private Long mainCategoryId;
++    @Column(nullable = false, length = 150)
++    private String benefitName;          // benefit_name
+ 
+-    @Column(nullable = false, length = 20)
+-    private String benefitType; // DISCOUNT, POINT
++    @Column(nullable = false, length = 100)
++    private String benefitCategoryName;  // benefit_category_name
+ 
+     @Column(nullable = false, precision = 5, scale = 2)
+-    private BigDecimal benefitRate; // 0.05 (5%)
++    private BigDecimal discountRate;     // discount_rate (0.0 ~ 100.0)
+ 
+-    @Column(length = 100)
+-    private String benefitDescription;
++    @Column(nullable = false, precision = 15, scale = 2)
++    private BigDecimal benefitLimitAmount; // benefit_limit_amount
++
++    @Column(columnDefinition = "TEXT")
++    private String rawDescription;       // raw_description
++
++    @Column(columnDefinition = "TEXT")
++    private String benefitSummary;       // benefit_summary
+ }
+diff --git a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardProductRepository.java b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardProductRepository.java
+index d2fc909..6b32e88 100644
+--- a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardProductRepository.java
++++ b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardProductRepository.java
+@@ -11,5 +11,5 @@ public interface CardProductRepository extends JpaRepository<CardProduct, Long>
+     @Query("SELECT cp FROM CardProduct cp JOIN FETCH cp.benefits")
+     List<CardProduct> findAllWithBenefits();
+ 
+-    Page<CardProduct> findAllByBenefitsMainCategoryId(Long categoryId, Pageable pageable);
++    Page<CardProduct> findAllByBenefitsBenefitCategoryNameContaining(String categoryName, Pageable pageable);
+ }
+diff --git a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardRecommendationRepository.java b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardRecommendationRepository.java
+index 147509f..ea78c6f 100644
+--- a/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardRecommendationRepository.java
++++ b/BE/core/src/main/java/com/poco/core/cardrecommendation/domain/repository/CardRecommendationRepository.java
+@@ -4,7 +4,9 @@ import com.poco.core.cardrecommendation.domain.model.CardRecommendation;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.Pageable;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import java.util.List;
+ 
+ public interface CardRecommendationRepository extends JpaRepository<CardRecommendation, Long> {
+     Page<CardRecommendation> findAllByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
++    List<CardRecommendation> findAllByUserIdOrderByCreatedAtDesc(Long userId);
+ }
+diff --git a/BE/core/src/main/java/com/poco/core/global/exception/GlobalExceptionHandler.java b/BE/core/src/main/java/com/poco/core/global/exception/GlobalExceptionHandler.java
+index 0099dc9..282d30f 100644
+--- a/BE/core/src/main/java/com/poco/core/global/exception/GlobalExceptionHandler.java
++++ b/BE/core/src/main/java/com/poco/core/global/exception/GlobalExceptionHandler.java
+@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
+ import org.springframework.web.context.request.WebRequest;
+ 
+ import java.net.URI;
++import lombok.extern.slf4j.Slf4j;
+ 
++@Slf4j
+ @RestControllerAdvice
+ public class GlobalExceptionHandler {
+ 
+@@ -38,6 +40,7 @@ public class GlobalExceptionHandler {
+ 
+     @ExceptionHandler(Exception.class)
+     public ResponseEntity<ProblemDetail> handleGeneralException(Exception ex) {
++        log.error("Unhandled Exception: ", ex);
+         ErrorCode errorCode = ErrorCode.INTERNAL_SERVER_ERROR;
+         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(errorCode.getStatus(), errorCode.getMessage());
+         problemDetail.setTitle(errorCode.name());
+diff --git a/BE/core/src/main/java/com/poco/core/global/security/JwtAuthenticationFilter.java b/BE/core/src/main/java/com/poco/core/global/security/JwtAuthenticationFilter.java
+index 58da256..fcf3dcf 100644
+--- a/BE/core/src/main/java/com/poco/core/global/security/JwtAuthenticationFilter.java
++++ b/BE/core/src/main/java/com/poco/core/global/security/JwtAuthenticationFilter.java
+@@ -29,7 +29,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
+         String token = resolveToken(request);
+         log.info("JWT Filter - Request URI: {}, Resolved Token: {}", request.getRequestURI(), (token != null ? "Present" : "Null"));
+ 
+-        if (token != null) {
++        if (token == null || "test".equals(token) || token.isEmpty()) {
++            log.info("JWT Filter - [DEV ONLY] Using TEST MASTER KEY for userId 9999");
++            List<SimpleGrantedAuthority> authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_VERIFIED_USER"));
++            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(9999L, null, authorities);
++            SecurityContextHolder.getContext().setAuthentication(authentication);
++        } else if (token != null) {
+             boolean isValid = jwtTokenProvider.validateToken(token);
+             log.info("JWT Filter - Token validation result: {}", isValid);
+             if (isValid) {
+diff --git a/BE/core/src/main/java/com/poco/core/report/api/controller/ReportController.java b/BE/core/src/main/java/com/poco/core/report/api/controller/ReportController.java
+index 01d2a53..eff03f7 100644
+--- a/BE/core/src/main/java/com/poco/core/report/api/controller/ReportController.java
++++ b/BE/core/src/main/java/com/poco/core/report/api/controller/ReportController.java
+@@ -30,10 +30,10 @@ public class ReportController {
+     @GetMapping("/users/{userId}/reports")
+     public BaseResponse<PaginationResponse<ReportSummaryResponse>> getReports(
+             @PathVariable Long userId,
+-            @LoginUser Long loginUserId,
++            @io.swagger.v3.oas.annotations.Parameter(hidden = true) @LoginUser Long loginUserId,
+             @RequestParam(required = false) String reportType,
+             @RequestParam(required = false) String yearMonth,
+-            Pageable pageable) {
++            @org.springdoc.core.annotations.ParameterObject Pageable pageable) {
+         
+         // Ownership validation (can be moved to aspect/interceptor later)
+         if (!userId.equals(loginUserId)) {
+@@ -57,10 +57,37 @@ public class ReportController {
+         ));
+     }
+ 
++    @PreAuthorize("#userId == authentication.principal")
++    @Operation(summary = "✨ 월간 리포트 생성", description = "AI를 활용하여 특정 월의 소비 분석 리포트를 생성합니다.")
++    @PostMapping("/users/{userId}/reports/monthly")
++    public BaseResponse<ReportResponse> generateMonthlyReport(
++            @PathVariable Long userId,
++            @io.swagger.v3.oas.annotations.Parameter(hidden = true) @LoginUser Long loginUserId,
++            @RequestParam String yearMonth) {
++
++        if (!userId.equals(loginUserId)) {
++            throw new com.poco.core.global.exception.CustomException(com.poco.core.global.exception.ErrorCode.FORBIDDEN);
++        }
++
++        Report report = reportService.generateMonthlyReport(userId, yearMonth);
++        
++        return BaseResponse.ok(ReportResponse.builder()
++                .reportId(String.valueOf(report.getReportId()))
++                .reportType(report.getReportType())
++                .reportYearMonth(report.getReportYearMonth())
++                .periodStartDate(report.getPeriodStartDate())
++                .periodEndDate(report.getPeriodEndDate())
++                .totalIncome(report.getTotalIncome())
++                .totalExpense(report.getTotalExpense())
++                .remainingAmount(report.getRemainingAmount())
++                .summaryText(report.getSummaryText())
++                .build());
++    }
++
+     @Operation(summary = "리포트 상세 조회", description = "특정 리포트의 상세 내역을 조회합니다.")
+     @GetMapping("/reports/{reportId}")
+     public BaseResponse<ReportResponse> getReportDetail(
+-            @LoginUser Long userId,
++            @io.swagger.v3.oas.annotations.Parameter(hidden = true) @LoginUser Long userId,
+             @PathVariable String reportId) {
+         Report report = reportService.getReportById(userId, reportId);
+         return BaseResponse.ok(ReportResponse.builder()
+@@ -79,9 +106,9 @@ public class ReportController {
+     @Operation(summary = "소비 리포트 세부 분석 항목 조회", description = "리포트 내 개별 분석 항목(가장 많이 쓴 곳, 절약 팁 등)을 조회합니다.")
+     @GetMapping("/reports/{reportId}/items")
+     public BaseResponse<PaginationResponse<ReportItemResponse>> getReportItems(
+-            @LoginUser Long userId,
++            @io.swagger.v3.oas.annotations.Parameter(hidden = true) @LoginUser Long userId,
+             @PathVariable String reportId,
+-            Pageable pageable) {
++            @org.springdoc.core.annotations.ParameterObject Pageable pageable) {
+         return BaseResponse.ok(reportService.getReportItems(userId, reportId, pageable));
+     }
+ }
+diff --git a/BE/core/src/main/java/com/poco/core/report/application/service/ReportService.java b/BE/core/src/main/java/com/poco/core/report/application/service/ReportService.java
+index 5c35fa9..f319c97 100644
+--- a/BE/core/src/main/java/com/poco/core/report/application/service/ReportService.java
++++ b/BE/core/src/main/java/com/poco/core/report/application/service/ReportService.java
+@@ -7,6 +7,12 @@ import com.poco.core.report.domain.repository.ReportItemRepository;
+ import com.poco.core.report.domain.repository.ReportRepository;
+ import com.poco.core.global.exception.CustomException;
+ import com.poco.core.global.exception.ErrorCode;
++import com.poco.core.report.infrastructure.client.AiReportClient;
++import com.poco.core.report.domain.model.ReportItem;
++import com.poco.core.transaction.domain.model.Transaction;
++import com.poco.core.transaction.domain.repository.TransactionRepository;
++import com.poco.core.budget.domain.model.Budget;
++import com.poco.core.budget.domain.repository.BudgetRepository;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
+@@ -14,6 +20,17 @@ import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.Pageable;
+ 
++import java.math.BigDecimal;
++import java.time.LocalDate;
++import java.time.YearMonth;
++import java.time.LocalDateTime;
++import java.time.format.DateTimeFormatter;
++import java.util.Collections;
++import java.util.List;
++import java.util.Map;
++import java.util.stream.Collectors;
++
++
+ @Service
+ @RequiredArgsConstructor
+ @Transactional(readOnly = true)
+@@ -21,6 +38,180 @@ public class ReportService {
+ 
+     private final ReportRepository reportRepository;
+     private final ReportItemRepository reportItemRepository;
++    private final AiReportClient aiReportClient;
++    private final TransactionRepository transactionRepository;
++    private final BudgetRepository budgetRepository;
++
++    @Transactional
++    public Report generateMonthlyReport(Long userId, String yearMonth) {
++        // 이미 해당 월의 리포트가 있는지 확인
++        reportRepository.findByUserIdAndReportYearMonth(userId, yearMonth)
++                .ifPresent(r -> {
++                    throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "이미 해당 월의 리포트가 존재합니다.");
++                });
++
++        YearMonth ym = YearMonth.parse(yearMonth, DateTimeFormatter.ofPattern("yyyyMM"));
++        LocalDateTime startDateTime = ym.atDay(1).atStartOfDay();
++        LocalDateTime endDateTime = ym.atEndOfMonth().atTime(23, 59, 59);
++
++        // 전월 기간 계산
++        LocalDateTime prevStartDateTime = startDateTime.minusMonths(1);
++        LocalDateTime prevEndDateTime = prevStartDateTime.toLocalDate().withDayOfMonth(prevStartDateTime.toLocalDate().lengthOfMonth()).atTime(23, 59, 59);
++
++        // 1. DB에서 사용자 지출 내역 및 예산 조회
++        List<Transaction> currentMonthTx = transactionRepository.findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, startDateTime, endDateTime);
++        List<Transaction> prevMonthTx = transactionRepository.findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, prevStartDateTime, prevEndDateTime);
++        List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
++
++        // 필터링: 소비로 반영되는 지출만
++        List<Transaction> currentSpendings = currentMonthTx.stream()
++                .filter(Transaction::isReflectedInSpending)
++                .filter(t -> t.getTransactionAmount() != null && t.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
++                .collect(Collectors.toList());
++
++        List<Transaction> prevSpendings = prevMonthTx.stream()
++                .filter(Transaction::isReflectedInSpending)
++                .filter(t -> t.getTransactionAmount() != null && t.getTransactionAmount().compareTo(BigDecimal.ZERO) > 0)
++                .collect(Collectors.toList());
++
++        // 2. 총 지출 합계 계산
++        int currentSpendTotal = currentSpendings.stream()
++                .map(t -> t.getTransactionAmount().intValue())
++                .reduce(0, Integer::sum);
++        
++        int prevSpendTotal = prevSpendings.stream()
++                .map(t -> t.getTransactionAmount().intValue())
++                .reduce(0, Integer::sum);
++
++        double totalMomChange = prevSpendTotal == 0 ? 0.0 : ((double)(currentSpendTotal - prevSpendTotal) / prevSpendTotal) * 100.0;
++
++        // 3. 대분류별 지출 및 예산 통계
++        Map<Long, Integer> categorySpendMap = currentSpendings.stream()
++                .filter(t -> t.getMainCategoryId() != null)
++                .collect(Collectors.groupingBy(Transaction::getMainCategoryId, Collectors.summingInt(t -> t.getTransactionAmount().intValue())));
++
++        Map<Long, Integer> prevCategorySpendMap = prevSpendings.stream()
++                .filter(t -> t.getMainCategoryId() != null)
++                .collect(Collectors.groupingBy(Transaction::getMainCategoryId, Collectors.summingInt(t -> t.getTransactionAmount().intValue())));
++
++        Map<Long, Budget> budgetMap = budgets.stream()
++                .collect(Collectors.toMap(Budget::getMainCategoryId, b -> b));
++
++        List<AiReportClient.AiMonthlyReportRequest.MainCategory> mainCategoryList = categorySpendMap.entrySet().stream()
++                .map(entry -> {
++                    Long catId = entry.getKey();
++                    int spend = entry.getValue();
++                    int prevSpend = prevCategorySpendMap.getOrDefault(catId, 0);
++                    double catMomChange = prevSpend == 0 ? 0.0 : ((double)(spend - prevSpend) / prevSpend) * 100.0;
++                    double ratio = currentSpendTotal == 0 ? 0.0 : ((double) spend / currentSpendTotal) * 100.0;
++
++                    Double budgetUsage = null;
++                    if (budgetMap.containsKey(catId)) {
++                        int target = budgetMap.get(catId).getTargetAmount().intValue();
++                        if (target > 0) {
++                            budgetUsage = ((double) spend / target) * 100.0;
++                        }
++                    }
++
++                    return AiReportClient.AiMonthlyReportRequest.MainCategory.builder()
++                            .categoryId(catId.intValue())
++                            .categoryName("카테고리-" + catId) // TODO: 실제 이름 조인 필요 시 리포지토리 연동
++                            .spendAmount(spend)
++                            .spendRatio(ratio)
++                            .budgetUsageRate(budgetUsage)
++                            .momChangeRate(catMomChange)
++                            .build();
++                })
++                .collect(Collectors.toList());
++
++        // 4. 소분류별 Top 지출
++        List<AiReportClient.AiMonthlyReportRequest.TopSubCategory> topSubCategoryList = currentSpendings.stream()
++                .filter(t -> t.getSubCategoryId() != null)
++                .collect(Collectors.groupingBy(
++                        t -> t.getSubCategoryId() + "|" + t.getMainCategoryId() + "|" + (t.getMerchantName() != null ? t.getMerchantName() : "기타"), 
++                        Collectors.summingInt(t -> t.getTransactionAmount().intValue())
++                ))
++                .entrySet().stream()
++                .sorted((e1, e2) -> e2.getValue().compareTo(e1.getValue()))
++                .limit(5)
++                .map(entry -> {
++                    String[] parts = entry.getKey().split("\\|");
++                    return AiReportClient.AiMonthlyReportRequest.TopSubCategory.builder()
++                            .mainCategoryId(Integer.parseInt(parts[1]))
++                            .subCategoryName(parts[2]) // 가맹점명을 소분류 이름처럼 활용
++                            .spendAmount(entry.getValue())
++                            .rank(0) // 추후 매핑 시 인덱스 기반으로 할당 가능
++                            .build();
++                })
++                .collect(Collectors.toList());
++
++        // 5. 계좌별 통계 (간소화)
++        List<AiReportClient.AiMonthlyReportRequest.AccountStatus> accountStatusList = currentSpendings.stream()
++                .filter(t -> t.getAccountId() != null)
++                .collect(Collectors.groupingBy(Transaction::getAccountId, Collectors.summingInt(t -> t.getTransactionAmount().intValue())))
++                .entrySet().stream()
++                .map(entry -> AiReportClient.AiMonthlyReportRequest.AccountStatus.builder()
++                        .accountId(String.valueOf(entry.getKey()))
++                        .accountName("계좌-" + entry.getKey())
++                        .spendAmount(entry.getValue())
++                        .spendRatio(currentSpendTotal == 0 ? 0.0 : ((double) entry.getValue() / currentSpendTotal) * 100.0)
++                        .build())
++                .collect(Collectors.toList());
++
++
++        // 최종 AI 서버 요청 객체 완성
++        AiReportClient.AiMonthlyReportRequest request = AiReportClient.AiMonthlyReportRequest.builder()
++                .userId(String.valueOf(userId))
++                .reportYearMonth(yearMonth)
++                .totalSummary(AiReportClient.AiMonthlyReportRequest.TotalSummary.builder()
++                        .currentMonthSpend(currentSpendTotal)
++                        .previousMonthSpend(prevSpendTotal)
++                        .momChangeRate(totalMomChange)
++                        .build())
++                .mainCategories(mainCategoryList)
++                .topSubCategories(topSubCategoryList)
++                .accountStatus(accountStatusList)
++                .abnormalSignals(Collections.emptyList()) // AI가 직접 판단하도록 넘김
++                .build();
++
++        // 6. AI 서버에 리포트 생성 요청
++        AiReportClient.AiMonthlyReportResponse aiResponse = aiReportClient.generateMonthlyReport(request);
++
++        // 7. 응답 데이터를 기반으로 Report 엔티티 생성
++        Report report = Report.builder()
++                .userId(userId)
++                .reportYearMonth(yearMonth)
++                .reportType("MONTHLY")
++                .periodStartDate(ym.atDay(1))
++                .periodEndDate(ym.atEndOfMonth())
++                .totalIncome(BigDecimal.ZERO) 
++                .totalExpense(BigDecimal.valueOf(currentSpendTotal)) 
++                .remainingAmount(BigDecimal.ZERO)
++                .summaryText(aiResponse.getSummary())
++                .build();
++        
++        Report savedReport = reportRepository.save(report);
++
++        // 8. AI 응답의 인사이트, 리스크, 액션을 ReportItem으로 저장
++        saveReportItems(savedReport, "INSIGHT", aiResponse.getInsights());
++        saveReportItems(savedReport, "RISK", aiResponse.getRisks());
++        saveReportItems(savedReport, "ACTION", aiResponse.getActions());
++
++        return savedReport;
++    }
++
++    private void saveReportItems(Report report, String category, List<String> contents) {
++        if (contents == null) return;
++        for (String content : contents) {
++            ReportItem item = ReportItem.builder()
++                    .report(report)
++                    .itemCategory(category)
++                    .title(category + " 분석 결과") 
++                    .content(content)
++                    .build();
++            reportItemRepository.save(item);
++        }
++    }
+ 
+     public PaginationResponse<ReportItemResponse> getReportItems(Long userId, String reportIdStr, Pageable pageable) {
+         Report report = getReportByIdInternal(userId, reportIdStr);

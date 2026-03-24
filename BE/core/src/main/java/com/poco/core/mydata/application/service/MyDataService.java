@@ -14,6 +14,7 @@ import com.poco.core.mydata.domain.model.MyDataConnection;
 import com.poco.core.mydata.domain.model.MyDataConnectionRepository;
 import com.poco.core.certificate.application.service.CertificateService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import com.poco.core.mydata.domain.repository.FinancialInstitutionRepository;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MyDataService {
@@ -64,6 +66,11 @@ public class MyDataService {
         }
 
         // 2. 다중 기관 연동 처리
+        if (request.getInstitutionIds() == null || request.getInstitutionIds().isEmpty()) {
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "연동할 금융사를 최소 하나 이상 선택해야 합니다.");
+        }
+
+        MyDataConnection lastSaved = null;
         for (String institutionId : request.getInstitutionIds()) {
             MyDataConnection connection = myDataConnectionRepository.findByBankUserIdAndInstitutionId(bankUserId, institutionId)
                     .orElseGet(() -> MyDataConnection.create(bankUserId, institutionId));
@@ -72,17 +79,20 @@ public class MyDataService {
                 connection.reconnect();
             }
 
-            myDataConnectionRepository.save(connection);
+            lastSaved = myDataConnectionRepository.save(connection);
         }
 
         // 3. 데이터 동기화 실행 (일괄 동기화)
-        myDataSyncService.syncAll(bankUserId);
+        try {
+            myDataSyncService.syncAll(bankUserId);
+        } catch (Exception e) {
+            log.error("Data sync failed for userId: {}", userId, e);
+            throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "데이터 동기화 중 오류가 발생했습니다: " + e.getMessage());
+        }
 
         // 4. 온보딩 상태 업데이트
         userCommandFacade.updateOnboardingStatus(userId, OnboardingStatus.MY_DATA_CONNECTED);
 
-        // 마지막 연동 결과 또는 통합 응답 (여기서는 첫 번째 기관 정보를 샘플로 반환하거나 별도 처리가 가능하나 기존 구조 유지)
-        MyDataConnection lastSaved = myDataConnectionRepository.findAllByBankUserId(bankUserId).get(0);
         return MyDataConnectionResponse.from(lastSaved, userId);
     }
 

@@ -11,6 +11,7 @@ public record AccountAuthResponse(
         String authText,
         String transactionUniqueNo,
         String status,
+        String authCode,
         OffsetDateTime expiresAt,
         OffsetDateTime verifiedAt,
         OffsetDateTime createdAt
@@ -19,7 +20,8 @@ public record AccountAuthResponse(
         return new AccountAuthResponse(
                 a.getAccountAuthId(), a.getUserId(), a.getAccountNo(),
                 a.getAuthText(), a.getTransactionUniqueNo(),
-                a.getStatus(), a.getExpiresAt(), a.getVerifiedAt(), a.getCreatedAt()
+                a.getStatus(), a.getAuthCode(),
+                a.getExpiresAt(), a.getVerifiedAt(), a.getCreatedAt()
         );
     }
 }

@@ -16,6 +16,7 @@ public class BudgetRecommendation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "budget_recommendation_id")
     private Long budgetRecommendationId;
 
     @Column(nullable = false)

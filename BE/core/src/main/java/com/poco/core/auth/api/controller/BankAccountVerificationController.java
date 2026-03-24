@@ -33,7 +33,7 @@ public class BankAccountVerificationController {
     }
 
     @Operation(summary = "✨ 송금 코드 확인")
-    @PatchMapping("/{bankAccountVerificationId}")
+    @PatchMapping("/{bankAccountVerificationId}/verify")
     public BaseResponse<BankAccountVerificationSubmitResponse> submitVerificationCode(
             @PathVariable Long bankAccountVerificationId,
             @Valid @RequestBody SubmitBankAccountVerificationRequest request) {

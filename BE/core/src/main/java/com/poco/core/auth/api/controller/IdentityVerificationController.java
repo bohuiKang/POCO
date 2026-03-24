@@ -47,10 +47,9 @@ public class IdentityVerificationController {
 
     @Operation(summary = "✨ 인증번호 확인")
     @PatchMapping("/{id}/verify")
-    public BaseResponse<Void> verifyIdentityVerification(
+    public BaseResponse<IdentityVerificationResponse> verifyIdentityVerification(
             @PathVariable Long id,
             @Valid @RequestBody SubmitIdentityVerificationRequest request) {
-        identityVerificationService.verifyIdentityVerification(id, request.getVerificationCode());
-        return BaseResponse.ok();
+        return BaseResponse.ok(identityVerificationService.verifyIdentityVerification(id, request.getVerificationCode()));
     }
 }

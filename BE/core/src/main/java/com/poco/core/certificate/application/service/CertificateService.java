@@ -42,16 +42,34 @@ public class CertificateService {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "1원 송금 인증 ID가 누락되었습니다.");
         }
         
-        boolean isBankVerified = bankAccountVerificationRepository.existsByIdAndVerificationStatus(
+        boolean isBankVerified = bankAccountVerificationRepository.existsByBankAccountVerificationIdAndVerificationStatus(
                 request.getBankAccountVerificationId(), BankAccountVerification.VerificationStatus.COMPLETED);
         
         if (!isBankVerified) {
             throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "1원 송금 인증이 완료되지 않았습니다.");
         }
 
-        // 3. 기존 인증서 존재 여부 체크
-        if (certificateRepository.existsByUserIdAndCertificateStatus(userId, Certificate.CertificateStatus.ISSUED)) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "해당 사용자에 대해 유효한 인증서가 이미 존재합니다.");
+        // 3. 기존 인증서 존재 여부 체크 (이미 존재한다면 상태 보정 후 성공 응답)
+        java.util.Optional<Certificate> existingCertificate = certificateRepository.findByUserIdAndCertificateStatus(userId, Certificate.CertificateStatus.ISSUED);
+        if (existingCertificate.isPresent()) {
+            Certificate certificate = existingCertificate.get();
+            // 사용자 온보딩 상태 자동 보정
+            userRepository.findById(userId).ifPresent(user -> {
+                user.updateOnboardingStatus(OnboardingStatus.CERTIFICATE_ISSUED);
+                userRepository.save(user);
+            });
+
+            String accessToken = jwtTokenProvider.createLevel2AccessToken(userId);
+            String refreshToken = jwtTokenProvider.createRefreshToken(userId);
+
+            return CertificateResponse.builder()
+                    .certificateId(certificate.getCertificateId())
+                    .certificateStatus(certificate.getCertificateStatus().name())
+                    .issuedAt(certificate.getIssuedAt())
+                    .lastAuthenticatedAt(certificate.getLastAuthenticatedAt())
+                    .accessToken(accessToken)
+                    .refreshToken(refreshToken)
+                    .build();
         }
 
         // 4. PIN 해싱 (BCrypt 활용)
@@ -68,6 +86,7 @@ public class CertificateService {
         // 5. 사용자 온보딩 상태 업데이트
         userRepository.findById(userId).ifPresent(user -> {
             user.updateOnboardingStatus(OnboardingStatus.CERTIFICATE_ISSUED);
+            userRepository.save(user); // 명시적 저장 추가
         });
 
         // 6. step-up 토큰 생성 (인증서 발급 직후는 PIN 인증된 상태이므로 Level 2 토큰 발급)
@@ -75,7 +94,7 @@ public class CertificateService {
         String refreshToken = jwtTokenProvider.createRefreshToken(userId);
 
         return CertificateResponse.builder()
-                .certificateId(saved.getId())
+                .certificateId(saved.getCertificateId())
                 .certificateStatus(saved.getCertificateStatus().name())
                 .issuedAt(saved.getIssuedAt())
                 .lastAuthenticatedAt(saved.getLastAuthenticatedAt())
@@ -88,7 +107,7 @@ public class CertificateService {
     public List<CertificateResponse> getCertificates(Long userId) {
         return certificateRepository.findAllByUserId(userId).stream()
                 .map(c -> CertificateResponse.builder()
-                        .certificateId(c.getId())
+                        .certificateId(c.getCertificateId())
                         .certificateStatus(c.getCertificateStatus().name())
                         .issuedAt(c.getIssuedAt())
                         .lastAuthenticatedAt(c.getLastAuthenticatedAt())
@@ -125,7 +144,7 @@ public class CertificateService {
         }
 
         return CertificateResponse.builder()
-                .certificateId(certificate.getId())
+                .certificateId(certificate.getCertificateId())
                 .certificateStatus(certificate.getCertificateStatus().name())
                 .issuedAt(certificate.getIssuedAt())
                 .lastAuthenticatedAt(certificate.getLastAuthenticatedAt())

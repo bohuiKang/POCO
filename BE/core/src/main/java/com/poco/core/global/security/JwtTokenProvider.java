@@ -10,6 +10,9 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 public class JwtTokenProvider {
 
@@ -44,6 +47,7 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject(userId.toString())
+                .claim("userId", userId)
                 .claim("pinVerified", pinVerified)
                 .issuedAt(now)
                 .expiration(validity)
@@ -65,23 +69,38 @@ public class JwtTokenProvider {
         try {
             Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
             return true;
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            log.error("JWT 토큰이 만료되었습니다: {}", e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.security.SignatureException e) {
+            log.error("JWT 서명이 유효하지 않습니다: {}", e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.MalformedJwtException e) {
+            log.error("JWT 토큰 형식이 잘못되었습니다: {}", e.getMessage());
+            return false;
         } catch (Exception e) {
+            log.error("JWT 토큰 검증 중 오류가 발생했습니다: {}", e.getMessage());
             return false;
         }
     }
 
     public Claims getClaimsFromToken(String token) {
-        return Jwts.parser()
+        Claims claims = Jwts.parser()
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
+        log.info("Parsed JWT Claims: {}", claims);
+        return claims;
     }
 
     public boolean isPinVerified(String token) {
         try {
-            return getClaimsFromToken(token).get("pinVerified", Boolean.class);
+            Object value = getClaimsFromToken(token).get("pinVerified");
+            if (value == null) return false;
+            return Boolean.parseBoolean(value.toString());
         } catch (Exception e) {
+            e.printStackTrace();
             return false;
         }
     }

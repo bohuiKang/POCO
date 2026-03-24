@@ -42,7 +42,7 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
                 .transactionSummary(dto.getTransactionSummary())
                 .transactionMemo(dto.getTransactionMemo())
                 .transactionAfterBalance(dto.getTransactionAfterBalance())
-                .userId(user.getId())
+                .userId(user.getUserId())
                 .mainCategoryId(classification.getMainCategoryId())
                 .subCategoryId(classification.getSubCategoryId())
                 .isReflectedInSpending(classification.isReflectedInSpending())

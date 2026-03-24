@@ -4,12 +4,14 @@ import com.poco.core.auth.api.facade.AuthQueryFacade;
 import com.poco.core.card.api.response.CardResponse;
 import com.poco.core.card.api.response.CardTransactionResponse;
 import com.poco.core.card.domain.model.Card;
-import com.poco.core.card.domain.model.CardTransaction;
 import com.poco.core.card.domain.repository.CardRepository;
-import com.poco.core.card.domain.repository.CardTransactionRepository;
+import com.poco.core.category.domain.model.MainCategory;
+import com.poco.core.category.domain.repository.MainCategoryRepository;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.global.response.PaginationResponse;
+import com.poco.core.transaction.domain.model.Transaction;
+import com.poco.core.transaction.domain.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,7 +25,8 @@ import java.util.stream.Collectors;
 public class CardService {
 
     private final CardRepository cardRepository;
-    private final CardTransactionRepository cardTransactionRepository;
+    private final TransactionRepository transactionRepository;
+    private final MainCategoryRepository mainCategoryRepository;
     private final AuthQueryFacade authQueryFacade;
 
     @Transactional(readOnly = true)
@@ -52,12 +55,16 @@ public class CardService {
 
     @Transactional(readOnly = true)
     public PaginationResponse<CardTransactionResponse> getTransactions(Long cardId, Pageable pageable) {
-        List<CardTransaction> allTransactions = cardTransactionRepository.findAllByCardIdOrderByTransactionDateDescTransactionTimeDesc(cardId);
+        List<Transaction> allTransactions = transactionRepository.findAllByCardIdOrderByTransactionAtDesc(cardId);
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), allTransactions.size());
         
         List<CardTransactionResponse> items = allTransactions.subList(Math.max(0, Math.min(start, allTransactions.size())), end).stream()
-                .map(CardTransactionResponse::from)
+                .map(tx -> {
+                    String mainName = tx.getMainCategoryId() != null ? 
+                            mainCategoryRepository.findById(tx.getMainCategoryId()).map(MainCategory::getCategoryName).orElse("-") : "-";
+                    return CardTransactionResponse.from(tx, mainName);
+                })
                 .collect(Collectors.toList());
         
         return PaginationResponse.of(items, pageable, allTransactions.size());
