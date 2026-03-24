@@ -2,36 +2,31 @@ import apiClient from '@/lib/apiClient';
 
 export interface MainAccountInfo {
   bankName: string;
-  accountName: string;
-  accountNo: string;
-  accountBalance: number;
+  balance: number;
 }
 
 export interface BudgetChipInfo {
-  mainCategoryId: number;
-  categoryName: string;
-  budgetAmount: number;
+  categoryName: string; // 영문 raw값: FOOD, LIVING, TRANSPORT 등
   spentAmount: number;
-  remainingAmount: number;
-  statusMessage: string;
+  budgetAmount: number;
+  color: string;
 }
 
 export interface RecentTransactionInfo {
   transactionId: number;
-  transactionAt: string;
-  merchantName: string;
-  amount: number;
-  transactionKind: string;
+  merchantName: string | null;
+  transactionAmount: number;
 }
 
 export interface DashboardSummary {
   mainAccount: MainAccountInfo | null;
   budgetChips: BudgetChipInfo[];
   recentTransactions: RecentTransactionInfo[];
-  spentAmount: number;
+  currentMonthSpentAmount: number;
   remainingAmount: number;
-  budgetAmount: number;
+  currentMonthBudgetAmount: number;
   overspendingRiskLevel: 'SAFE' | 'CAUTION' | 'WARNING' | 'DANGER';
+  onboardingStatus: string;
 }
 
 const today = new Date();
@@ -40,7 +35,7 @@ const currentYearMonth = `${today.getFullYear()}${String(today.getMonth() + 1).p
 export const dashboardService = {
   getDashboard: async (userId: number, yearMonth?: string) => {
     const ym = yearMonth ?? currentYearMonth;
-    const res = await apiClient.get<DashboardSummary>(`/v1/users/${userId}/dashboard-summaries`, {
+    const res = await apiClient.get(`/v1/users/${userId}/dashboard-summaries`, {
       params: { yearMonth: ym },
     });
     return res.data;

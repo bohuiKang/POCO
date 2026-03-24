@@ -52,13 +52,8 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   bankAccountVerificationId: null,
   tempUser: { name: '', phoneNumber: '' },
   salaryAmount: null,
-<<<<<<< Updated upstream
   budgetRecommendationId: null,
   pendingOnboardingStatus: null,
-=======
-  pendingOnboardingStatus: null,
-  budgetRecommendationId: null,
->>>>>>> Stashed changes
 
   setStep: (step) => set({ currentStep: step }),
   setIdentityVerificationId: (id) => set({ identityVerificationId: id }),
@@ -67,23 +62,14 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   setSalaryAmount: (amount) => set({ salaryAmount: amount }),
   setPendingOnboardingStatus: (status) => set({ pendingOnboardingStatus: status }),
   setBudgetRecommendationId: (id) => set({ budgetRecommendationId: id }),
-<<<<<<< Updated upstream
-  
-=======
 
->>>>>>> Stashed changes
   clearOnboarding: () => set({
     currentStep: 'TERMS_CONSENT',
     identityVerificationId: null,
     bankAccountVerificationId: null,
     tempUser: { name: '', phoneNumber: '' },
     salaryAmount: null,
-<<<<<<< Updated upstream
     budgetRecommendationId: null,
     pendingOnboardingStatus: null,
-=======
-    pendingOnboardingStatus: null,
-    budgetRecommendationId: null,
->>>>>>> Stashed changes
   })
 }));

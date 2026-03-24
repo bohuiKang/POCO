@@ -8,11 +8,16 @@ import {
   Shield, AlertTriangle, AlertCircle, Wallet
 } from 'lucide-react';
 
-const CATEGORY_ICONS: Record<number, string> = {
-  1: '🍱', 2: '🏠', 3: '🚗', 4: '🏢', 5: '💊', 6: '🎬', 7: '💰', 8: '🏦',
+// DB categoryName(영문) → 한글
+const CATEGORY_KO: Record<string, string> = {
+  FOOD: '식비', LIVING: '생활비', TRANSPORT: '교통',
+  FIXED: '고정지출', HEALTH: '건강', LEISURE: '여가',
+  SAVING: '저축', MAIN: '기타',
 };
-const CATEGORY_NAMES: Record<number, string> = {
-  1: '식비', 2: '생활비', 3: '교통', 4: '고정지출', 5: '건강', 6: '여가', 7: '저축', 8: '기타',
+const CATEGORY_ICON: Record<string, string> = {
+  FOOD: '🍱', LIVING: '🏠', TRANSPORT: '🚗',
+  FIXED: '🏢', HEALTH: '💊', LEISURE: '🎬',
+  SAVING: '💰', MAIN: '🏦',
 };
 
 const RISK_CONFIG = {
@@ -34,18 +39,8 @@ const getBankIcon = (bankName: string) => {
   return '🏦';
 };
 
-const txKindLabel = (kind: string) => {
-  const map: Record<string, string> = {
-    CHECK_CARD: '카드결제', ACCOUNT_TRANSFER: '이체',
-    ACCOUNT_WITHDRAWAL: '출금', ACCOUNT_DEPOSIT: '입금',
-  };
-  return map[kind] ?? kind;
-};
-
 function SkeletonCard() {
-  return (
-    <div className="animate-pulse bg-slate-100 rounded-3xl h-36" />
-  );
+  return <div className="animate-pulse bg-slate-100 rounded-3xl h-36" />;
 }
 
 export default function HomePage() {
@@ -58,16 +53,23 @@ export default function HomePage() {
     if (!userId) return;
     setLoading(true);
     dashboardService.getDashboard(userId)
-      .then((res) => setData((res as any)?.data ?? res))
+      .then((res) => {
+        // BaseResponse wrapper 대응
+        const d = (res as any)?.data ?? res;
+        setData(d);
+      })
       .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, [userId]);
 
-  const risk = RISK_CONFIG[data?.overspendingRiskLevel ?? 'SAFE'] ?? RISK_CONFIG['SAFE'];
+  const riskKey = data?.overspendingRiskLevel ?? 'SAFE';
+  const risk = RISK_CONFIG[riskKey] ?? RISK_CONFIG['SAFE'];
   const RiskIcon = risk.icon;
-  const usageRate = data && data.budgetAmount > 0
-    ? Math.min((data.spentAmount / data.budgetAmount) * 100, 100)
-    : 0;
+
+  const spent = data?.currentMonthSpentAmount ?? 0;
+  const budget = data?.currentMonthBudgetAmount ?? 0;
+  const remaining = data?.remainingAmount ?? 0;
+  const usageRate = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
 
   return (
     <div className="flex flex-col gap-5 pb-10 px-4 pt-4 min-h-screen bg-background">
@@ -95,14 +97,15 @@ export default function HomePage() {
             <span className="text-xs font-bold text-white/70">{data.mainAccount.bankName}</span>
             <span className="text-[9px] font-black text-white/50 bg-white/10 px-1.5 py-0.5 rounded-full ml-auto">주거래</span>
           </div>
-          <p className="text-xs text-white/60 mb-3 font-medium">{data.mainAccount.accountName} · {data.mainAccount.accountNo?.slice(-4)}</p>
-          <p className="text-3xl font-black text-white tracking-tight">
-            {data.mainAccount.accountBalance?.toLocaleString()}<span className="text-lg font-bold text-white/60 ml-1">원</span>
+          <p className="text-3xl font-black text-white tracking-tight mt-4">
+            {data.mainAccount.balance?.toLocaleString()}
+            <span className="text-lg font-bold text-white/60 ml-1">원</span>
           </p>
         </section>
       ) : (
         <section className="bg-slate-50 border-2 border-dashed border-slate-200 p-6 rounded-3xl flex items-center justify-center gap-2 text-muted-foreground text-sm">
-          <Wallet className="w-5 h-5" />연결된 주거래 계좌가 없습니다
+          <Wallet className="w-5 h-5" />
+          연결된 주거래 계좌가 없습니다
         </section>
       )}
 
@@ -116,34 +119,37 @@ export default function HomePage() {
               {risk.label}
             </div>
           </div>
-          {/* 프로그레스 바 */}
+
           <div className="mb-3">
             <div className="flex justify-between text-[11px] font-bold text-muted-foreground mb-1.5">
-              <span>지출 {data?.spentAmount?.toLocaleString() ?? 0}원</span>
-              <span>예산 {data?.budgetAmount?.toLocaleString() ?? 0}원</span>
+              <span>지출 {spent.toLocaleString()}원</span>
+              <span>예산 {budget.toLocaleString()}원</span>
             </div>
             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-700 ${usageRate > 85 ? 'bg-red-500' : usageRate > 60 ? 'bg-amber-400' : 'bg-primary'}`}
+                className={`h-full rounded-full transition-all duration-700 ${
+                  usageRate > 85 ? 'bg-red-500' : usageRate > 60 ? 'bg-amber-400' : 'bg-primary'
+                }`}
                 style={{ width: `${usageRate}%` }}
               />
             </div>
             <p className="text-[10px] text-muted-foreground mt-1.5 font-medium text-right">
-              잔여 <span className="font-black text-foreground">{data?.remainingAmount?.toLocaleString() ?? 0}원</span>
+              잔여 <span className="font-black text-foreground">{remaining.toLocaleString()}원</span>
             </p>
           </div>
 
           {/* 카테고리 칩 */}
           {data?.budgetChips && data.budgetChips.length > 0 && (
             <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-50">
-              {data.budgetChips.slice(0, 6).map((chip) => {
+              {data.budgetChips.slice(0, 6).map((chip, i) => {
                 const rate = chip.budgetAmount > 0 ? (chip.spentAmount / chip.budgetAmount) * 100 : 0;
                 const isOver = rate > 100;
+                const catKey = chip.categoryName?.toUpperCase();
                 return (
-                  <div key={chip.mainCategoryId} className="bg-slate-50 rounded-2xl p-2.5 text-center">
-                    <span className="text-lg">{CATEGORY_ICONS[chip.mainCategoryId] ?? '📦'}</span>
+                  <div key={i} className="bg-slate-50 rounded-2xl p-2.5 text-center">
+                    <span className="text-lg">{CATEGORY_ICON[catKey] ?? '📦'}</span>
                     <p className="text-[9px] font-bold text-slate-400 mt-0.5 truncate">
-                      {CATEGORY_NAMES[chip.mainCategoryId] ?? chip.categoryName}
+                      {CATEGORY_KO[catKey] ?? chip.categoryName}
                     </p>
                     <p className={`text-[10px] font-black ${isOver ? 'text-red-500' : 'text-foreground'}`}>
                       {Math.round(rate)}%
@@ -157,7 +163,7 @@ export default function HomePage() {
       )}
 
       {/* 최근 거래 내역 */}
-      {loading ? <SkeletonCard /> : data?.recentTransactions && data.recentTransactions.length > 0 && (
+      {!loading && data?.recentTransactions && data.recentTransactions.length > 0 && (
         <section className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-black text-foreground">최근 거래</h2>
@@ -169,31 +175,21 @@ export default function HomePage() {
             </button>
           </div>
           <div className="space-y-2">
-            {data.recentTransactions.map((tx) => {
-              const isDeposit = tx.transactionKind === 'ACCOUNT_DEPOSIT';
-              return (
-                <div key={tx.transactionId} className="flex items-center justify-between py-1.5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-slate-50 rounded-xl flex items-center justify-center">
-                      {isDeposit
-                        ? <TrendingUp className="w-4 h-4 text-emerald-500" />
-                        : <TrendingDown className="w-4 h-4 text-slate-400" />}
-                    </div>
-                    <div>
-                      <p className="text-[12px] font-bold text-foreground line-clamp-1">
-                        {tx.merchantName ?? txKindLabel(tx.transactionKind)}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {new Date(tx.transactionAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })}
-                      </p>
-                    </div>
+            {data.recentTransactions.map((tx) => (
+              <div key={tx.transactionId} className="flex items-center justify-between py-1.5">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-slate-50 rounded-xl flex items-center justify-center">
+                    <TrendingDown className="w-4 h-4 text-slate-400" />
                   </div>
-                  <p className={`text-[13px] font-black ${isDeposit ? 'text-emerald-500' : 'text-foreground'}`}>
-                    {isDeposit ? '+' : '-'}{tx.amount?.toLocaleString()}원
+                  <p className="text-[12px] font-bold text-foreground line-clamp-1">
+                    {tx.merchantName ?? '거래'}
                   </p>
                 </div>
-              );
-            })}
+                <p className="text-[13px] font-black text-foreground">
+                  -{tx.transactionAmount?.toLocaleString()}원
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       )}
