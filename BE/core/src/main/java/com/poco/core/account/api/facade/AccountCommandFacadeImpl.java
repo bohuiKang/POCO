@@ -15,7 +15,7 @@ public class AccountCommandFacadeImpl implements AccountCommandFacade {
     @Override
     @Transactional
     public Long upsertAccount(AccountSyncDto dto) {
-        Account account = accountRepository.findByFinAccountId(dto.getFinAccountId())
+        Account account = accountRepository.findByFinAccountIdAndBankUserId(dto.getFinAccountId(), dto.getBankUserId())
                 .orElseGet(() -> Account.builder()
                         .bankUserId(dto.getBankUserId())
                         .finAccountId(dto.getFinAccountId())

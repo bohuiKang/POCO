@@ -1,41 +1,31 @@
-export interface Account {
-  id: string;
+import { apiClient } from "@/lib/apiClient";
+
+// 실제 백엔드에서 오는 계좌 타입 (GET /api/v1/accounts/users/{userId}/accounts)
+export interface AccountItem {
+  id: number;
+  name: string;
+  status: string | null;
+  bankCode: string;
   bankName: string;
-  accountName: string;
-  accountNumberMasked: string;
-  balance: number;
-  isPrimary: boolean;
+  accountNo: string;
+  accountTypeName: string;
+  accountBalance: number;
+  currency: string;
+  main: boolean;
 }
 
-export const fetchMyAccounts = async (): Promise<Account[]> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve([
-        {
-          id: "acc_1",
-          bankName: "카카오뱅크",
-          accountName: "주거래통장(체크카드)",
-          accountNumberMasked: "1212-1212-1111",
-          balance: 55100,
-          isPrimary: true,
-        },
-        {
-          id: "acc_2",
-          bankName: "토스뱅크",
-          accountName: "모임 통장",
-          accountNumberMasked: "1000-0101-2222",
-          balance: 1250000,
-          isPrimary: false,
-        },
-        {
-          id: "acc_3",
-          bankName: "신한은행",
-          accountName: "청년 저축 통장",
-          accountNumberMasked: "110-123-456789",
-          balance: 4850000,
-          isPrimary: false,
-        },
-      ]);
-    }, 600);
-  });
+/** 실제 API: 사용자의 계좌 목록 조회 */
+export const fetchAccountsByUserId = async (userId: number): Promise<AccountItem[]> => {
+  const raw: any = await apiClient.get(`/v1/accounts/users/${userId}/accounts`);
+  // apiClient 인터셉터가 response.data를 반환하므로 raw = HTTP 응답 body
+  // body 구조: { "data": { "items": [...] } }
+  console.log("[accountService] raw (=body):", JSON.stringify(raw).slice(0, 300));
+  const items = raw?.data?.items;
+  console.log("[accountService] items:", items);
+  return Array.isArray(items) ? items : [];
+};
+
+/** 실제 API: 주거래 계좌 설정 */
+export const setMainAccount = async (userId: number, accountId: number): Promise<void> => {
+  await apiClient.patch(`/v1/accounts/users/${userId}/accounts/${accountId}/main`);
 };

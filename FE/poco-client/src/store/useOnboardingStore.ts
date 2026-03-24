@@ -6,6 +6,7 @@ export type OnboardingStep =
   | 'SIGNUP'
   | 'ACCOUNT_VERIFICATION'
   | 'PIN_SETUP'
+  | 'PIN_LOGIN'           // 기존 유저 PIN 입력 (케이스 2/3)
   | 'MYDATA_CONNECTION'
   | 'MYDATA_SYNCING'
   | 'ACCOUNT_SELECTION'
@@ -30,12 +31,16 @@ interface OnboardingState {
   };
   salaryAmount: number | null;
 
+  // 기존 유저 본인인증 후 PIN 확인 전 임시 온보딩 상태 보관
+  pendingOnboardingStatus: string | null;
+
   // Actions
   setStep: (step: OnboardingStep) => void;
   setIdentityVerificationId: (id: number) => void;
   setBankAccountVerificationId: (id: number) => void;
   setTempUser: (name: string, phoneNumber: string) => void;
   setSalaryAmount: (amount: number) => void;
+  setPendingOnboardingStatus: (status: string | null) => void;
   clearOnboarding: () => void;
 }
 
@@ -45,12 +50,14 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   bankAccountVerificationId: null,
   tempUser: { name: '', phoneNumber: '' },
   salaryAmount: null,
+  pendingOnboardingStatus: null,
 
   setStep: (step) => set({ currentStep: step }),
   setIdentityVerificationId: (id) => set({ identityVerificationId: id }),
   setBankAccountVerificationId: (id) => set({ bankAccountVerificationId: id }),
   setTempUser: (name, phoneNumber) => set((state) => ({ tempUser: { ...state.tempUser, name, phoneNumber } })),
   setSalaryAmount: (amount) => set({ salaryAmount: amount }),
+  setPendingOnboardingStatus: (status) => set({ pendingOnboardingStatus: status }),
   
   clearOnboarding: () => set({
     currentStep: 'TERMS_CONSENT',
@@ -58,5 +65,6 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     bankAccountVerificationId: null,
     tempUser: { name: '', phoneNumber: '' },
     salaryAmount: null,
+    pendingOnboardingStatus: null,
   })
 }));
