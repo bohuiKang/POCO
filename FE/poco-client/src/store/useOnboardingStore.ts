@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type OnboardingStep = 
+export type OnboardingStep =
   | 'TERMS_CONSENT'
   | 'IDENTITY_VERIFICATION'
   | 'SIGNUP'
@@ -18,12 +18,12 @@ export type OnboardingStep =
 
 interface OnboardingState {
   currentStep: OnboardingStep;
-  
+
   // 가입 시 필요한 본인인증 완료 식별자
   identityVerificationId: number | null;
   // 인증서(PIN) 발급 시 필요한 계좌인증 완료 식별자
   bankAccountVerificationId: number | null;
-  
+
   // 임시 데이터 (가입 폼 등에 사용)
   tempUser: {
     name: string;
@@ -52,8 +52,13 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   bankAccountVerificationId: null,
   tempUser: { name: '', phoneNumber: '' },
   salaryAmount: null,
+<<<<<<< Updated upstream
   budgetRecommendationId: null,
   pendingOnboardingStatus: null,
+=======
+  pendingOnboardingStatus: null,
+  budgetRecommendationId: null,
+>>>>>>> Stashed changes
 
   setStep: (step) => set({ currentStep: step }),
   setIdentityVerificationId: (id) => set({ identityVerificationId: id }),
@@ -62,14 +67,23 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   setSalaryAmount: (amount) => set({ salaryAmount: amount }),
   setPendingOnboardingStatus: (status) => set({ pendingOnboardingStatus: status }),
   setBudgetRecommendationId: (id) => set({ budgetRecommendationId: id }),
+<<<<<<< Updated upstream
   
+=======
+
+>>>>>>> Stashed changes
   clearOnboarding: () => set({
     currentStep: 'TERMS_CONSENT',
     identityVerificationId: null,
     bankAccountVerificationId: null,
     tempUser: { name: '', phoneNumber: '' },
     salaryAmount: null,
+<<<<<<< Updated upstream
     budgetRecommendationId: null,
     pendingOnboardingStatus: null,
+=======
+    pendingOnboardingStatus: null,
+    budgetRecommendationId: null,
+>>>>>>> Stashed changes
   })
 }));

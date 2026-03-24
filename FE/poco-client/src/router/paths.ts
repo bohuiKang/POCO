@@ -14,4 +14,7 @@ export const PATHS = {
   REPORT: '/report',
   INVEST: '/invest',
   MY: '/my',
+  TRANSACTION: '/transaction',
+  NOTIFICATION: '/notification',
+  CARD_RECOMMENDATION: '/card-recommendation',
 } as const;
