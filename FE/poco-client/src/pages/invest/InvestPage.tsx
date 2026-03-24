@@ -7,6 +7,7 @@ import { EtfCard } from '@/components/poco/invest/EtfCard';
 import { HoldingItem } from '@/components/poco/invest/HoldingItem';
 import { OrderSheet } from '@/components/poco/invest/OrderSheet';
 import type { EtfProduct, InvestmentHolding } from '@/services/investService';
+import { investService } from '@/services/investService';
 import PinPad from '@/components/common/PinPad';
 
 // ─── PIN 바텀시트 ────────────────────────────────────────────────────────────
@@ -165,7 +166,11 @@ export default function InvestPage() {
   } | null>(null);
 
   useEffect(() => {
-    if (userId) fetchInvestData();
+    if (!userId) return;
+    // 탭 진입 시마다 예수금 동기화 후 데이터 로드
+    investService.syncInvestmentBalance(userId).catch(() => {}).finally(() => {
+      fetchInvestData();
+    });
   }, [userId, fetchInvestData]);
 
   // 1. 미연결

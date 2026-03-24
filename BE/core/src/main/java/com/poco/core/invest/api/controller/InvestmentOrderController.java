@@ -116,4 +116,14 @@ public class InvestmentOrderController {
             @PathVariable Long investmentAccountId) {
         return BaseResponse.ok(investmentOrderService.getHoldings(userId, investmentAccountId));
     }
+
+    @PreAuthorize("#userId == authentication.principal")
+    @Operation(summary = "✨ 증권 계좌 예수금 동기화", description = "마이데이터 잔액 기준으로 증권 계좌 예수금을 최신화합니다. 증권 탭 진입 시 호출.")
+    @PostMapping("/users/{userId}/investment-accounts/sync")
+    public BaseResponse<Void> syncInvestmentBalance(
+            @PathVariable Long userId,
+            @LoginUser Long loginUserId) {
+        investmentOrderService.syncInvestmentBalance(userId);
+        return BaseResponse.ok();
+    }
 }

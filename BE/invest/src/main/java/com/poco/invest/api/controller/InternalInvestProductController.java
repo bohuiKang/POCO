@@ -278,4 +278,18 @@ public class InternalInvestProductController {
     private InvestmentAccountResponse mapToAccountResponse(InvestmentAccount a) {
         return new InvestmentAccountResponse(a.getId(), a.getInvestmentUser().getId(), a.getAccountNo(), a.getStatus(), a.getCashBalance());
     }
+
+    @PatchMapping("/investment-accounts/{investmentAccountId}/cash-balance")
+    @jakarta.transaction.Transactional
+    @Operation(summary = "예수금 동기화", description = "마이데이터 동기화 시 증권 계좌 예수금을 갱신합니다.")
+    public InvestmentAccountResponse syncCashBalance(
+            @PathVariable Long investmentAccountId,
+            @RequestBody java.util.Map<String, Object> body) {
+        InvestmentAccount account = investmentAccountRepository.findById(investmentAccountId)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found: " + investmentAccountId));
+        BigDecimal newBalance = new BigDecimal(body.get("cashBalance").toString());
+        account.updateCashBalance(newBalance);
+        investmentAccountRepository.save(account);
+        return mapToAccountResponse(account);
+    }
 }
