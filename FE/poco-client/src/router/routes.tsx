@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { PATHS } from './paths';
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage';
+import PrivateRoute from './PrivateRoute';
 
 // 임시 페이지 컴포넌트 (나중에 실제 컴포넌트로 교체)
 const DummyPage = ({ name }: { name: string }) => (
@@ -11,9 +12,10 @@ const DummyPage = ({ name }: { name: string }) => (
 );
 
 export const router = createBrowserRouter([
+  // 공개 라우트 (인증 불필요)
   {
     path: PATHS.SPLASH,
-    element: <DummyPage name="Splash" />,
+    element: <Navigate to={PATHS.ONBOARDING} replace />,
   },
   {
     path: PATHS.AUTH.LOGIN,
@@ -23,16 +25,41 @@ export const router = createBrowserRouter([
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
   },
+
+  // 보호 라우트 (인증 필요 → 미인증 시 /onboarding 리다이렉트)
   {
-    path: PATHS.HOME,
-    element: <DummyPage name="Home" />,
+    element: <PrivateRoute />,
+    children: [
+      {
+        path: PATHS.HOME,
+        element: <DummyPage name="Home" />,
+      },
+      {
+        path: PATHS.ASSET.ROOT,
+        element: <DummyPage name="Asset" />,
+      },
+      {
+        path: PATHS.BUDGET,
+        element: <DummyPage name="Budget" />,
+      },
+      {
+        path: PATHS.REPORT,
+        element: <DummyPage name="Report" />,
+      },
+      {
+        path: PATHS.INVEST,
+        element: <DummyPage name="Invest" />,
+      },
+      {
+        path: PATHS.MY,
+        element: <DummyPage name="My" />,
+      },
+    ],
   },
-  {
-    path: '/asset',
-    element: <DummyPage name="Asset" />,
-  },
+
+  // 매칭 없는 경로 → 온보딩으로
   {
     path: '*',
-    element: <Navigate to={PATHS.HOME} replace />,
+    element: <Navigate to={PATHS.ONBOARDING} replace />,
   },
 ]);

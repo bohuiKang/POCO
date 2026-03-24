@@ -10,6 +10,9 @@ import java.util.Optional;
 public interface JpaAccountRepository extends JpaRepository<Account, Long>, AccountRepository {
     @Override
     Optional<Account> findByFinAccountId(Long finAccountId);
+
+    @Override
+    Optional<Account> findByFinAccountIdAndBankUserId(Long finAccountId, Long bankUserId);
     
     @Override
     List<Account> findAllByBankUserId(Long bankUserId);

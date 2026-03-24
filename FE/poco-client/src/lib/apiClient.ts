@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '@/store/useAuthStore';
+import { PATHS } from '@/router/paths';
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
@@ -9,10 +10,9 @@ const apiClient = axios.create({
   withCredentials: true,
 });
 
-// 요청 인터셉터
+// 요청 인터셉터: Bearer 토큰 자동 첨부
 apiClient.interceptors.request.use(
   (config) => {
-    // 인증 토큰 추가
     const token = useAuthStore.getState().accessToken;
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -22,11 +22,13 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// 응답 인터셉터
+// RTR: 동시 다중 401 처리를 위한 세마포어
+let refreshPromise: Promise<string> | null = null;
+
+// 응답 인터셉터: BaseResponse 언래핑 + RTR
 apiClient.interceptors.response.use(
   (response) => {
-    // 백엔드의 BaseResponse { data: T } 구조를 대응
-    // response.data가 Axios의 응답 바디이며, 그 안에 .data 필드가 있다면 페이로드만 반환
+    // 백엔드 BaseResponse { data: T } → payload 반환
     if (response.data && typeof response.data === 'object' && 'data' in response.data) {
       return { ...response, data: response.data.data };
     }
@@ -35,34 +37,44 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // 401 에러(Unauthorized)가 발생하고, 아직 재시도하지 않은 요청인 경우
+    // 401이고 아직 재시도하지 않은 요청만 토큰 갱신 시도
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
-        // 토큰 갱신 요청 (리프레시 토큰은 HttpOnly 쿠키에 있으므로 별도 추출 불필요)
-        const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/sessions/refresh`, {}, {
-          withCredentials: true,
-        });
-
-        if (response.data && response.data.data) {
-          const { accessToken } = response.data.data;
-          
-          // 전역 상태 업데이트
-          useAuthStore.getState().setToken(accessToken);
-
-          // 새로운 토큰으로 헤더 교체 후 원래 요청 재시도
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-          return apiClient(originalRequest);
+        // [RTR 핵심] 이미 갱신 중인 경우 동일한 Promise 공유 → 중복 refresh 방지
+        if (!refreshPromise) {
+          refreshPromise = axios
+            .post(
+              `${import.meta.env.VITE_API_BASE_URL || ''}/api/v1/sessions/refresh`,
+              {},
+              { withCredentials: true }
+            )
+            .then((res) => {
+              const newToken: string = res.data?.data?.accessToken;
+              if (!newToken) throw new Error('No access token in refresh response');
+              useAuthStore.getState().setToken(newToken);
+              return newToken;
+            })
+            .finally(() => {
+              // 갱신 완료(성공/실패 무관) 후 세마포어 해제
+              refreshPromise = null;
+            });
         }
-      } catch (refreshError) {
-        // 리프레시 토큰도 만료된 경우 로그아웃 처리
-        console.error('세션이 만료되었습니다. 다시 로그인해주세요.');
+
+        const newToken = await refreshPromise;
+
+        // 새 토큰으로 원래 요청 재시도
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return apiClient(originalRequest);
+      } catch {
+        // 리프레시 토큰도 만료 → 로그아웃 + 온보딩으로 이동
         useAuthStore.getState().clearAuth();
-        // 필요 시 window.location.href = '/login' 등 추가 가능
-        return Promise.reject(refreshError);
+        window.location.replace(PATHS.ONBOARDING);
+        return Promise.reject(error);
       }
     }
+
     return Promise.reject(error);
   }
 );

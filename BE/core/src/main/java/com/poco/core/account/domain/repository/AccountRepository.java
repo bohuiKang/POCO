@@ -9,6 +9,7 @@ public interface AccountRepository {
     Account save(Account account);
     Optional<Account> findById(Long accountId);
     Optional<Account> findByFinAccountId(Long finAccountId);
+    Optional<Account> findByFinAccountIdAndBankUserId(Long finAccountId, Long bankUserId);
     List<Account> findAllByBankUserId(Long bankUserId);
     boolean existsByBankUserIdAndAccountNo(Long bankUserId, String accountNo);
 }

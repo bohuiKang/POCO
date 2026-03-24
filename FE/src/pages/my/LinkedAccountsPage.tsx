@@ -21,6 +21,8 @@ export default function LinkedAccountsPage() {
     if (bankName.includes('카카오')) return 'bg-yellow-400 text-black';
     if (bankName.includes('토스')) return 'bg-blue-600 text-white';
     if (bankName.includes('신한')) return 'bg-blue-800 text-white';
+    if (bankName.includes('국민') || bankName.includes('KB')) return 'bg-yellow-500 text-black';
+    if (bankName.includes('농협') || bankName.includes('NH')) return 'bg-green-600 text-white';
     return 'bg-slate-200 text-slate-600';
   };
 
@@ -70,12 +72,15 @@ export default function LinkedAccountsPage() {
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <p className="text-[15px] font-bold text-foreground tracking-tight">{account.accountName}</p>
-                      {account.isPrimary && (
-                        <span className="text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-black uppercase tracking-tighter">Primary</span>
+                      <p className="text-[15px] font-bold text-foreground tracking-tight">{account.name}</p>
+                      {account.main && (
+                        <span className="text-[9px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-black uppercase tracking-tighter">주거래</span>
                       )}
                     </div>
-                    <p className="text-[11px] font-bold text-slate-400 tracking-tight">{account.bankName} {account.accountNumberMasked}</p>
+                    <p className="text-[11px] font-bold text-slate-400 tracking-tight">{account.bankName} · {account.accountNo}</p>
+                    <p className="text-[13px] font-black text-foreground">
+                      {account.accountBalance.toLocaleString()}원
+                    </p>
                   </div>
                 </div>
               </div>
