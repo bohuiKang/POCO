@@ -20,5 +20,9 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    preview: {
+      host: '0.0.0.0',
+      allowedHosts: ['j14b103.p.ssafy.io', 'poco-frontend'],
+    },
   };
 })

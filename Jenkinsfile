@@ -40,7 +40,7 @@ pipeline {
                     sh """
                         ssh -o StrictHostKeyChecking=no ${EC2_USER}@${EC2_HOST} '
                             cd ${PROJECT_DIR} &&
-                            docker compose build --no-cache de-invest
+                            docker compose build --no-cache
                         '
                     """
                 }
