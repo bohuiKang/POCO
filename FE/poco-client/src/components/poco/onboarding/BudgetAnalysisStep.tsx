@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { onboardingService } from "@/services/onboardingService";
+import Lottie from "lottie-react";
+import loadingAnimation from "@/assets/animations/loading.json";
+
+
 
 const STEPS = [
   "최근 소비 내역을 분석 중입니다...",
@@ -57,18 +60,14 @@ export const BudgetAnalysisStep = () => {
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-8 min-h-[100dvh] bg-background">
       <div className="w-full text-center space-y-10">
-        {/* Animated icon */}
-        <div className="relative w-24 h-24 mx-auto">
-          <div className="absolute inset-0 rounded-[32px] bg-primary/10 animate-pulse" />
-          <div className="absolute inset-4 rounded-2xl bg-primary flex items-center justify-center shadow-xl shadow-primary/20 animate-bounce">
-            <Sparkles className="w-8 h-8 text-white fill-white" />
-          </div>
-          <div className="absolute top-0 left-1/2 w-4 h-4 bg-primary/40 rounded-full -translate-x-1/2 -translate-y-1/2 animate-ping" />
-          <div className="absolute bottom-0 left-1/2 w-4 h-4 bg-primary/40 rounded-full -translate-x-1/2 translate-y-1/2 animate-ping [animation-delay:700ms]" />
+        {/* Lottie 애니메이션 */}
+        <div className="flex justify-center w-full px-6">
+          <Lottie animationData={loadingAnimation} loop className="w-full" />
         </div>
 
+
         <div className="space-y-3 min-h-[4rem]">
-          <h1 className="text-2xl font-black text-foreground tracking-tight">POCO AI Analysis</h1>
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight">AI가 소비 패턴을 분석하고 있어요</h1>
           {error ? (
             <p className="text-orange-400 font-bold text-sm">{error}</p>
           ) : (
@@ -86,9 +85,8 @@ export const BudgetAnalysisStep = () => {
           {STEPS.map((_, i) => (
             <div
               key={i}
-              className={`h-1 rounded-full transition-all duration-500 ${
-                i <= stepIdx ? "w-8 bg-primary" : "w-2 bg-slate-100"
-              }`}
+              className={`h-1 rounded-full transition-all duration-500 ${i <= stepIdx ? "w-8 bg-primary" : "w-2 bg-slate-100"
+                }`}
             />
           ))}
         </div>
