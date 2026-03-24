@@ -8,8 +8,12 @@ import { SignupStep } from "@/components/poco/onboarding/SignupStep";
 import { AccountVerificationStep } from "@/components/poco/onboarding/AccountVerificationStep";
 import { PinSetupStep } from "@/components/poco/onboarding/PinSetupStep";
 import { MyDataConnectionStep } from "@/components/poco/onboarding/MyDataConnectionStep";
+import { MyDataSyncingStep } from "@/components/poco/onboarding/MyDataSyncingStep";
+import { AccountSelectionStep } from "@/components/poco/onboarding/AccountSelectionStep";
 import { SalarySetupStep } from "@/components/poco/onboarding/SalarySetupStep";
-import { InitialBudgetStep } from "@/components/poco/onboarding/InitialBudgetStep";
+import { BudgetAnalysisStep } from "@/components/poco/onboarding/BudgetAnalysisStep";
+import { BudgetReviewStep } from "@/components/poco/onboarding/BudgetReviewStep";
+import { BudgetCompleteStep } from "@/components/poco/onboarding/BudgetCompleteStep";
 
 export const OnboardingPage = () => {
   const { currentStep, setStep } = useOnboardingStore();
@@ -46,12 +50,12 @@ export const OnboardingPage = () => {
         if (statusResult.onboardingStatus === "COMPLETED") {
           setStep("COMPLETED");
         } else if (statusResult.onboardingStatus === "SALARY_SET" || statusResult.onboardingStatus === "BUDGET_PROPOSED") {
-          setStep("BUDGET_SETUP");
+          setStep("BUDGET_ANALYSIS");
         } else if (statusResult.onboardingStatus === "MY_DATA_CONNECTED") {
           if (!statusResult.salaryAmount || !statusResult.salaryDay) {
-            setStep("SALARY_SETUP");
+            setStep("ACCOUNT_SELECTION");
           } else {
-            setStep("BUDGET_SETUP");
+            setStep("SALARY_SETUP");
           }
         } else if (statusResult.onboardingStatus === "CERTIFICATE_ISSUED") {
           setStep("MYDATA_CONNECTION");
@@ -106,10 +110,18 @@ export const OnboardingPage = () => {
         return <PinSetupStep />;
       case "MYDATA_CONNECTION":
         return <MyDataConnectionStep />;
+      case "MYDATA_SYNCING":
+        return <MyDataSyncingStep />;
+      case "ACCOUNT_SELECTION":
+        return <AccountSelectionStep />;
       case "SALARY_SETUP":
         return <SalarySetupStep />;
-      case "BUDGET_SETUP":
-        return <InitialBudgetStep />;
+      case "BUDGET_ANALYSIS":
+        return <BudgetAnalysisStep />;
+      case "BUDGET_REVIEW":
+        return <BudgetReviewStep />;
+      case "BUDGET_COMPLETE":
+        return <BudgetCompleteStep />;
       case "COMPLETED":
         return (
           <div className="p-8 text-center text-xl">

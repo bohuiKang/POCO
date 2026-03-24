@@ -7,8 +7,12 @@ export type OnboardingStep =
   | 'ACCOUNT_VERIFICATION'
   | 'PIN_SETUP'
   | 'MYDATA_CONNECTION'
+  | 'MYDATA_SYNCING'
+  | 'ACCOUNT_SELECTION'
   | 'SALARY_SETUP'
-  | 'BUDGET_SETUP'
+  | 'BUDGET_ANALYSIS'
+  | 'BUDGET_REVIEW'
+  | 'BUDGET_COMPLETE'
   | 'COMPLETED';
 
 interface OnboardingState {
@@ -24,12 +28,14 @@ interface OnboardingState {
     name: string;
     phoneNumber: string;
   };
+  salaryAmount: number | null;
 
   // Actions
   setStep: (step: OnboardingStep) => void;
   setIdentityVerificationId: (id: number) => void;
   setBankAccountVerificationId: (id: number) => void;
   setTempUser: (name: string, phoneNumber: string) => void;
+  setSalaryAmount: (amount: number) => void;
   clearOnboarding: () => void;
 }
 
@@ -38,16 +44,19 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   identityVerificationId: null,
   bankAccountVerificationId: null,
   tempUser: { name: '', phoneNumber: '' },
+  salaryAmount: null,
 
   setStep: (step) => set({ currentStep: step }),
   setIdentityVerificationId: (id) => set({ identityVerificationId: id }),
   setBankAccountVerificationId: (id) => set({ bankAccountVerificationId: id }),
   setTempUser: (name, phoneNumber) => set((state) => ({ tempUser: { ...state.tempUser, name, phoneNumber } })),
+  setSalaryAmount: (amount) => set({ salaryAmount: amount }),
   
   clearOnboarding: () => set({
     currentStep: 'TERMS_CONSENT',
     identityVerificationId: null,
     bankAccountVerificationId: null,
-    tempUser: { name: '', phoneNumber: '' }
+    tempUser: { name: '', phoneNumber: '' },
+    salaryAmount: null,
   })
 }));

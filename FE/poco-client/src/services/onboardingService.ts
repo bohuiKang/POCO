@@ -51,5 +51,18 @@ export const onboardingService = {
   updateUserSalary: async (userId: number, data: { salaryAmount: number; salaryDay: number }) => {
     const response = await apiClient.patch(`/v1/users/${userId}`, data);
     return response.data;
-  }
+  },
+
+  // 8. 연동 계좌 목록 조회 (B5)
+  getAccounts: async (userId: number) => {
+    const response = await apiClient.get(`/v1/accounts/users/${userId}/accounts`);
+    return response.data;
+  },
+
+  // 9. 주거래 계좌 설정 (B5)
+  setMainAccount: async (userId: number, accountId: number) => {
+    const response = await apiClient.patch(`/v1/accounts/users/${userId}/accounts/${accountId}/main`);
+    return response.data;
+  },
 };
+

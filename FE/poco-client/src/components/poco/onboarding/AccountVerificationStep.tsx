@@ -47,7 +47,7 @@ export const AccountVerificationStep = () => {
         identityVerificationId,
         bankCode: selectedBank.code,
         accountNo: accountNumber,
-        accountHolderName: tempUser?.name || "",
+        accountHolderName: tempUser?.name?.trim() || "본인",
       });
       
       console.log("계좌 인증 요청 성공:", res);

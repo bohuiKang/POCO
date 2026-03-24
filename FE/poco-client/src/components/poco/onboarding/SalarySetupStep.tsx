@@ -7,10 +7,10 @@ import BottomCTA from "@/components/common/BottomCTA";
 import { CreditCard, Calendar } from "lucide-react";
 
 export const SalarySetupStep = () => {
-  const { setStep } = useOnboardingStore();
+  const { setStep, setSalaryAmount } = useOnboardingStore();
   const { userId } = useAuthStore();
   const [loading, setLoading] = useState(false);
-  const [salaryAmount, setSalaryAmount] = useState<string>("");
+  const [salaryAmount, setSalaryRaw] = useState<string>("");
   const [salaryDay, setSalaryDay] = useState<string>("");
 
   const handleUpdateSalary = async () => {
@@ -35,8 +35,8 @@ export const SalarySetupStep = () => {
         salaryAmount: amount,
         salaryDay: day,
       });
-      // 성공 알림 생략 후 자연스러운 전환
-      setStep("BUDGET_SETUP");
+      setSalaryAmount(amount); // store에 저장 (B9 예산 조정 화면에서 사용)
+      setStep("BUDGET_ANALYSIS");
     } catch (e) {
       alert(MSG.ALERT.SALARY_FAIL);
     } finally {
@@ -69,7 +69,7 @@ export const SalarySetupStep = () => {
             <input
               type="text"
               value={formatAmount(salaryAmount)}
-              onChange={(e) => setSalaryAmount(e.target.value)}
+              onChange={(e) => setSalaryRaw(e.target.value)}
               placeholder={MSG.PLACEHOLDER.SALARY_AMOUNT}
               className="w-full p-4 bg-secondary/50 rounded-xl border border-transparent focus:border-primary focus:bg-background outline-none transition-all text-lg font-semibold"
             />
@@ -105,7 +105,7 @@ export const SalarySetupStep = () => {
         </BottomCTA>
         <button
           className="mt-6 text-muted-foreground text-sm underline hover:text-foreground transition-colors"
-          onClick={() => setStep("BUDGET_SETUP")}
+          onClick={() => setStep("BUDGET_ANALYSIS")}
           disabled={loading}
         >
           {MSG.BTN.SKIP}

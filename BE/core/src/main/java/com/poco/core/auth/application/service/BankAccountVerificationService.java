@@ -105,12 +105,25 @@ public class BankAccountVerificationService {
         redisTemplate.opsForValue().set(redisKey, "COMPLETED", Duration.ofHours(1)); // 완료 상태는 잠시 유지
         
         verification.complete();
+        bankAccountVerificationRepository.save(verification); // 명시적 저장 (이후 예외 rollback 방지)
 
         // 5. 사용자와 은행 계정 연동 (bankUserId 저장)
-        userRepository.findByBankAccountVerificationId(bankAccountVerificationId).ifPresent(user -> {
-            user.linkBankUser(bankUserId);
-            userRepository.save(user);
-        });
+        // identityVerificationId로 user 조회 (bankAccountVerificationId는 PIN 설정 후에야 세팅되므로 사용 불가)
+        try {
+            // 기존에 같은 bank_user_id가 다른 user에 매핑된 경우 해제 (UNIQUE 충돌 방지)
+            userRepository.findByBankUserId(bankUserId).ifPresent(existingUser -> {
+                existingUser.linkBankUser(null);
+                userRepository.save(existingUser);
+            });
+
+            userRepository.findByIdentityVerificationId(verification.getIdentityVerificationId()).ifPresent(user -> {
+                user.linkBankUser(bankUserId);
+                userRepository.save(user);
+            });
+        } catch (Exception e) {
+            // bank_user_id 연동 실패는 치명적이지 않음 - 로그만 남기고 계속
+            log.warn("bank_user_id 연동 실패 (identityVerificationId={}): {}", verification.getIdentityVerificationId(), e.getMessage());
+        }
 
         LocalDateTime verifiedAt = LocalDateTime.now();
 
