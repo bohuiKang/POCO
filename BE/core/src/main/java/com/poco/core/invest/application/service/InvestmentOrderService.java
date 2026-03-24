@@ -11,7 +11,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,6 +22,7 @@ public class InvestmentOrderService {
     private final InvestInternalClient investInternalClient;
     private final com.poco.core.auth.domain.repository.UserRepository userRepository;
     private final com.poco.core.certificate.application.service.VerificationTokenService verificationTokenService;
+    private final com.poco.core.account.domain.repository.AccountRepository accountRepository;
 
     public void createConnection(Long userId, com.poco.core.invest.api.request.InvestmentAccountConnectionRequest request) {
         // 0. 단기 인증 토큰 검증 및 즉시 소진
@@ -37,8 +38,17 @@ public class InvestmentOrderService {
                 investUser = investInternalClient.registerUser(userId, user.getName(), user.getPhoneNumber());
             }
 
-            // 2. Create account connection in invest server
-            investInternalClient.createAccountConnection(investUser.investmentUserId());
+            // 2. 미래에셋 증권 계좌번호 조회 (bankCode=238)
+            String finAccountNo = null;
+            if (user.getBankUserId() != null) {
+                finAccountNo = accountRepository
+                        .findFirstByBankUserIdAndBankCode(user.getBankUserId(), "238")
+                        .map(acc -> acc.getAccountNo())
+                        .orElse(null);
+            }
+
+            // 3. Create account connection in invest server
+            investInternalClient.createAccountConnection(investUser.investmentUserId(), "238", finAccountNo);
         } catch (Exception e) {
             throw new CustomException(ErrorCode.EXTERNAL_SERVER_ERROR, "증권 서버 연동에 실패했습니다. 잠시 후 다시 시도해주세요.");
         }
@@ -58,7 +68,7 @@ public class InvestmentOrderService {
                 .investmentAccountConnectionId(connection.investmentAccountConnectionId())
                 .brokerCode(connection.brokerCode())
                 .connectionStatus(connection.connectionStatus())
-                .connectedAt(OffsetDateTime.parse(connection.connectedAt()).toLocalDateTime())
+                .connectedAt(connection.connectedAt() != null ? LocalDateTime.parse(connection.connectedAt()) : null)
                 .build();
 
         return PaginationResponse.from(new PageImpl<>(List.of(response), pageable, 1));
@@ -73,7 +83,7 @@ public class InvestmentOrderService {
                 .investmentAccountConnectionId(connection.investmentAccountConnectionId())
                 .brokerCode(connection.brokerCode())
                 .connectionStatus(connection.connectionStatus())
-                .connectedAt(connection.connectedAt() != null ? OffsetDateTime.parse(connection.connectedAt()).toLocalDateTime() : null)
+                .connectedAt(connection.connectedAt() != null ? LocalDateTime.parse(connection.connectedAt()) : null)
                 .build();
     }
 
@@ -265,7 +275,7 @@ public class InvestmentOrderService {
                 .price(order.price())
                 .totalAmount(order.totalAmount())
                 .orderStatus(com.poco.core.invest.domain.model.InvestmentOrder.OrderStatus.valueOf(order.status()))
-                .orderedAt(OffsetDateTime.parse(order.orderedAt()).toLocalDateTime())
+                .orderedAt(order.orderedAt() != null ? LocalDateTime.parse(order.orderedAt()) : null)
                 .build();
     }
 }

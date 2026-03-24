@@ -62,7 +62,7 @@ export function OrderSheet({ etf, holding, mode, onClose }: OrderSheetProps) {
           {etf && (
             <span className={`flex items-center gap-0.5 text-sm font-bold ${isPositive ? 'text-red-500' : 'text-blue-500'}`}>
               {isPositive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-              {isPositive ? '+' : ''}{etf.priceChangeRate.toFixed(2)}%
+              {isPositive ? '+' : ''}{(etf.priceChangeRate ?? 0).toFixed(2)}%
             </span>
           )}
         </div>

@@ -39,10 +39,10 @@ public class InvestInternalClient {
         }
     }
 
-    public AccountConnectionResponse createAccountConnection(Long investmentUserId) {
+    public AccountConnectionResponse createAccountConnection(Long investmentUserId, String brokerCode, String finAccountNo) {
         try {
             String url = baseUrl + "/internal/api/v1/investment-account-connections";
-            AccountConnectionRequest request = new AccountConnectionRequest(investmentUserId);
+            AccountConnectionRequest request = new AccountConnectionRequest(investmentUserId, brokerCode, finAccountNo);
             return restTemplate.postForObject(url, request, AccountConnectionResponse.class);
         } catch (HttpClientErrorException | HttpServerErrorException e) {
             throw new RuntimeException("invest-server createAccountConnection failed: " + e.getStatusCode() + " " + e.getResponseBodyAsString(), e);
@@ -140,7 +140,7 @@ public class InvestInternalClient {
     // Inner classes for DTOs (simplified for client use)
     public record InvestmentUserRequest(Long pocoUserId, String name, String phoneNumber) {}
     public record InvestmentUserResponse(Long investmentUserId, Long pocoUserId, String name, String phoneNumber, String status) {}
-    public record AccountConnectionRequest(Long investmentUserId) {}
+    public record AccountConnectionRequest(Long investmentUserId, String brokerCode, String finAccountNo) {}
     public record AccountConnectionResponse(Long investmentAccountConnectionId, Long investmentUserId, String brokerCode, String connectionStatus, String connectedAt) {}
     public record OrderRequest(Long investmentAccountId, Long etfProductId, String orderType, Long quantity) {}
     public record OrderResponse(Long orderId, Long investmentAccountId, Long etfProductId, String ticker, String orderType, java.math.BigDecimal price, Long quantity, java.math.BigDecimal totalAmount, String status, String orderedAt) {}

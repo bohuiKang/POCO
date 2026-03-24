@@ -37,6 +37,7 @@ public class InternalInvestProductController {
     private final ProductIndicatorService productIndicatorService;
     private final InvestmentOrderRepository investmentOrderRepository;
     private final InvestmentHoldingRepository investmentHoldingRepository;
+    private final com.poco.invest.infrastructure.client.FinTransferClient finTransferClient;
 
     @GetMapping("/etf-products")
     public List<ProductResponse> getAllProducts() {
@@ -113,14 +114,39 @@ public class InternalInvestProductController {
         Long investmentUserId = request.getInvestmentUserId();
         InvestmentUser user = investmentUserRepository.findById(investmentUserId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        
-        InvestmentAccountConnection connection = investmentAccountConnectionRepository.save(InvestmentAccountConnection.builder()
-                .investmentUser(user)
-                .brokerCode(request.getBrokerCode())
-                .connectionStatus("CONNECTED")
-                .connectedAt(LocalDateTime.now())
-                .build());
-        
+
+        // 이미 연동된 경우 기존 연동 반환 (중복 INSERT 방지)
+        InvestmentAccountConnection connection = investmentAccountConnectionRepository
+                .findByInvestmentUserId(investmentUserId)
+                .orElseGet(() -> investmentAccountConnectionRepository.save(
+                        InvestmentAccountConnection.builder()
+                                .investmentUser(user)
+                                .brokerCode(request.getBrokerCode() != null ? request.getBrokerCode() : "238")
+                                .connectionStatus("CONNECTED")
+                                .connectedAt(LocalDateTime.now())
+                                .build()
+                ));
+
+        // investment_account 자동 생성 또는 업데이트
+        String finAccountNo = request.getFinAccountNo();
+        String accountName = user.getName() + "의 미래에셋 증권계좌";
+        String accountNo = finAccountNo != null ? finAccountNo : "INVEST-" + investmentUserId;
+
+        if (!investmentAccountRepository.existsByInvestmentUserId(investmentUserId)) {
+            // 최초 연동: 신규 생성
+            investmentAccountRepository.save(InvestmentAccount.builder()
+                    .investmentUser(user)
+                    .accountNo(accountNo)
+                    .accountName(accountName)
+                    .finAccountNo(finAccountNo)
+                    .cashBalance(java.math.BigDecimal.ZERO)
+                    .status("ACTIVE")
+                    .build());
+        } else {
+            // 재연동: 실제 계좌번호로 업데이트 (이전에 KSD- 형태로 잘못 생성된 경우 포함)
+            investmentAccountRepository.updateAccountInfoByUserId(investmentUserId, accountNo, accountName, finAccountNo);
+        }
+
         return new AccountConnectionResponse(connection.getId(), user.getId(), connection.getBrokerCode(), connection.getConnectionStatus(), connection.getConnectedAt().toString());
     }
 
@@ -180,6 +206,15 @@ public class InternalInvestProductController {
         
         investmentOrderRepository.save(order);
         investmentAccountRepository.save(account);
+
+        // 금융망에 이체 기록 (미래에셋 ↔ 한국예탁결제원)
+        finTransferClient.recordEtfTransaction(
+                account.getFinAccountNo(),
+                orderType.toUpperCase(),
+                totalAmount,
+                product.getTicker(),
+                request.getQuantity().intValue()
+        );
 
         return new OrderResponse(
                 order.getId(), 
