@@ -25,27 +25,43 @@ const parseJwt = (token: string): JwtPayload | null => {
   }
 };
 
+// sessionStorage에서 pinVerified 초기값 로드 (같은 탭 새로고침 시 유지)
+const getSessionPinVerified = (): boolean => {
+  try {
+    return typeof window !== 'undefined' && sessionStorage.getItem('pin-verified') === 'true';
+  } catch {
+    return false;
+  }
+};
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       accessToken: null,
       userId: null,
-      pinVerified: false,
+      pinVerified: getSessionPinVerified(), // 탭 세션 기반 초기화
       isAuthenticated: false,
 
       setToken: (token: string) => {
         const payload = parseJwt(token);
         if (payload) {
+          const pinVerified = payload.pinVerified || false;
+          // pinVerified=true → sessionStorage에 기록
+          // pinVerified=false (RTR 등) → sessionStorage 건드리지 않음 (기존 인증 유지)
+          if (pinVerified) {
+            sessionStorage.setItem('pin-verified', 'true');
+          }
           set({
             accessToken: token,
             userId: payload.userId,
-            pinVerified: payload.pinVerified || false, // Level 2 여부
+            pinVerified: getSessionPinVerified(), // 항상 sessionStorage 기준
             isAuthenticated: true,
           });
         }
       },
 
       clearAuth: () => {
+        sessionStorage.removeItem('pin-verified');
         set({
           accessToken: null,
           userId: null,
@@ -55,15 +71,13 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: 'auth-storage', // localStorage key
-      // pinVerified는 세션 메모리에만 보관 — 앱 재시작 시 항상 PIN 재확인 강제
+      name: 'auth-storage',
+      // pinVerified는 localStorage에 저장하지 않음 (sessionStorage로 탭별 관리)
       partialize: (state) => ({
         accessToken: state.accessToken,
         userId: state.userId,
         isAuthenticated: state.isAuthenticated,
-        // pinVerified: 저장하지 않음 (기본값 false로 초기화됨)
       }),
     }
   )
 );
-
