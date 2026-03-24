@@ -7,7 +7,7 @@ import BottomCTA from "@/components/common/BottomCTA";
 import { useAuthStore } from "@/store/useAuthStore";
 
 export const IdentityVerificationStep = () => {
-  const { setIdentityVerificationId, setTempUser, setStep } =
+  const { setIdentityVerificationId, setTempUser, setStep, setPendingOnboardingStatus } =
     useOnboardingStore();
   const { setToken } = useAuthStore();
 
@@ -48,22 +48,11 @@ export const IdentityVerificationStep = () => {
       setIdentityVerificationId(res.identityVerificationId);
       setTempUser(formData.name, formData.phoneNumber.replace(/[^0-9]/g, ""));
 
-      // 1. 이미 가입된 유저이면서 신뢰 브라우저인 경우 (토큰이 온 경우) -> 본인인증 스킵
+      // 이미 가입된 유저 (신뢰 브라우저 포함) → Level1 토큰 저장 후 PIN 입력으로
       if (res.accessToken) {
         setToken(res.accessToken);
-        
-        // 온보딩 상태에 따라 적절한 단계로 Resume (SMS 인증 생략)
-        if (res.onboardingStatus === "COMPLETED") {
-          setStep("COMPLETED");
-        } else if (res.onboardingStatus === "SALARY_SET" || res.onboardingStatus === "BUDGET_PROPOSED") {
-          setStep("BUDGET_SETUP");
-        } else if (res.onboardingStatus === "MY_DATA_CONNECTED") {
-          setStep("SALARY_SETUP"); // 마이데이터 연동 후에는 급여 설정으로
-        } else if (res.onboardingStatus === "CERTIFICATE_ISSUED") {
-          setStep("MYDATA_CONNECTION");
-        } else {
-          setStep("ACCOUNT_VERIFICATION");
-        }
+        setPendingOnboardingStatus(res.onboardingStatus ?? null);
+        setStep("PIN_LOGIN");
         return;
       }
 
@@ -89,26 +78,15 @@ export const IdentityVerificationStep = () => {
       setIdentityVerificationId(verificationId);
       setTempUser(formData.name, formData.phoneNumber.replace(/[^0-9]/g, ""));
 
-      // 1. 이미 가입된 유저인 경우 (토큰이 온 경우) 즉시 로그인 처리 및 상태별 스텝 점프
+      // 이미 가입된 유저 → Level1 토큰 저장 후 PIN 입력으로
       if (res.accessToken) {
         setToken(res.accessToken);
-        
-        // 온보딩 상태에 따라 적절한 단계로 Resume
-        if (res.onboardingStatus === "COMPLETED") {
-          setStep("COMPLETED");
-        } else if (res.onboardingStatus === "SALARY_SET" || res.onboardingStatus === "BUDGET_PROPOSED") {
-          setStep("BUDGET_SETUP");
-        } else if (res.onboardingStatus === "MY_DATA_CONNECTED") {
-          setStep("SALARY_SETUP"); // 마이데이터 연동 후에는 급여 설정으로
-        } else if (res.onboardingStatus === "CERTIFICATE_ISSUED") {
-          setStep("MYDATA_CONNECTION");
-        } else {
-          setStep("ACCOUNT_VERIFICATION");
-        }
+        setPendingOnboardingStatus(res.onboardingStatus ?? null);
+        setStep("PIN_LOGIN");
         return;
       }
 
-      // 2. 신입 유저인 경우 회원가입 정보 입력 단계로 이동
+      // 신입 유저인 경우 회원가입 정보 입력 단계로 이동
       setStep("SIGNUP");
     } catch (e) {
       alert(MSG.ALERT.CODE_FAIL);

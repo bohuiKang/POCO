@@ -4,14 +4,17 @@ import { PATHS } from '@/router/paths';
 
 /**
  * 인증된 사용자만 접근 가능한 라우트 래퍼.
- * 미인증 사용자는 온보딩 페이지로 리다이렉트합니다.
+ * - isAuthenticated: 본인인증/신원확인 완료 (Level 1)
+ * - pinVerified: PIN 확인 완료 (Level 2) ← 이 두 가지 모두 필요
+ * 미충족 시 /onboarding으로 리다이렉트.
  */
 export default function PrivateRoute() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const { isAuthenticated, pinVerified } = useAuthStore();
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !pinVerified) {
     return <Navigate to={PATHS.ONBOARDING} replace />;
   }
 
   return <Outlet />;
 }
+

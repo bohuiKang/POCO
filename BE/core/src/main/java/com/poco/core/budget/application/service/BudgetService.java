@@ -248,6 +248,13 @@ public class BudgetService {
             budgetRepository.saveAll(newBudgets);
         }
 
+        // 4. 온보딩 완료 처리 (아직 완료되지 않은 경우에만)
+        //    COMPLETED가 이미 설정된 경우 재호출해도 안전 (terminal state)
+        if (user.getOnboardingStatus() != com.poco.core.auth.api.common.OnboardingStatus.COMPLETED) {
+            user.updateOnboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.COMPLETED);
+            userRepository.save(user);
+        }
+
         return BudgetUpdateResponse.builder()
                 .userId(userId)
                 .yearMonth(yearMonth)

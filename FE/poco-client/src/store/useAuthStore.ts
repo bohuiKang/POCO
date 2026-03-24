@@ -56,6 +56,14 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-storage', // localStorage key
+      // pinVerified는 세션 메모리에만 보관 — 앱 재시작 시 항상 PIN 재확인 강제
+      partialize: (state) => ({
+        accessToken: state.accessToken,
+        userId: state.userId,
+        isAuthenticated: state.isAuthenticated,
+        // pinVerified: 저장하지 않음 (기본값 false로 초기화됨)
+      }),
     }
   )
 );
+

@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
+import { PATHS } from "@/router/paths";
 
 import { IdentityVerificationStep } from "@/components/poco/onboarding/IdentityVerificationStep";
 import { SignupStep } from "@/components/poco/onboarding/SignupStep";
 import { AccountVerificationStep } from "@/components/poco/onboarding/AccountVerificationStep";
 import { PinSetupStep } from "@/components/poco/onboarding/PinSetupStep";
+import { PinLoginStep } from "@/components/poco/onboarding/PinLoginStep";
 import { MyDataConnectionStep } from "@/components/poco/onboarding/MyDataConnectionStep";
 import { MyDataSyncingStep } from "@/components/poco/onboarding/MyDataSyncingStep";
 import { AccountSelectionStep } from "@/components/poco/onboarding/AccountSelectionStep";
@@ -16,21 +19,19 @@ import { BudgetReviewStep } from "@/components/poco/onboarding/BudgetReviewStep"
 import { BudgetCompleteStep } from "@/components/poco/onboarding/BudgetCompleteStep";
 
 export const OnboardingPage = () => {
-  const { currentStep, setStep } = useOnboardingStore();
-  const { userId, isAuthenticated } = useAuthStore();
+  const { currentStep, setStep, setPendingOnboardingStatus } = useOnboardingStore();
+  const { userId, isAuthenticated, pinVerified } = useAuthStore();
   const [isResuming, setIsResuming] = useState(true);
 
-  // 진행 중 이탈한 사용자(로그인 상태)를 위해 서버 상태 재확인 (Resume 로직)
+  // 진행 중 이탈한 사용자를 위한 Resume 로직
   useEffect(() => {
     let isMounted = true;
 
     const checkStatus = async () => {
-      // 1. 토큰이 없는 경우 (인증 정보가 아직 로드되지 않았을 가능성 포함)
+      // 미인증 사용자 → 본인인증 첫 화면
       if (!isAuthenticated || !userId) {
-        // 이미 로딩 프로세스가 끝났는데도 인증 정보가 없다면 본인확인으로
-        if (!isResuming) {
-          setStep("IDENTITY_VERIFICATION");
-        }
+        setIsResuming(false);
+        setStep("IDENTITY_VERIFICATION");
         return;
       }
 
@@ -38,7 +39,7 @@ export const OnboardingPage = () => {
         const statusResult = await onboardingService.getOnboardingStatus(userId);
         if (!isMounted) return;
 
-        // Resume 시 필요한 본인인증 ID 및 유저 정보 복구
+        // 복구 가능한 임시 데이터 복원
         if (statusResult.identityVerificationId) {
           useOnboardingStore.getState().setIdentityVerificationId(statusResult.identityVerificationId);
         }
@@ -46,21 +47,34 @@ export const OnboardingPage = () => {
           useOnboardingStore.getState().setTempUser(statusResult.name, statusResult.phoneNumber);
         }
 
-        // 상태별 스텝 점프
-        if (statusResult.onboardingStatus === "COMPLETED") {
+        const status = statusResult.onboardingStatus;
+
+        /**
+         * pinVerified 여부에 따라 라우팅 결정:
+         * - pinVerified: false + status >= CERTIFICATE_ISSUED → PIN_LOGIN (기존 유저, PIN 미인증)
+         * - pinVerified: true  → 온보딩 상태에 맞는 스텝으로 이동
+         * - status === PENDING → 신입 유저, PIN 미발급 → ACCOUNT_VERIFICATION으로 재개
+         */
+        if (status === "PENDING") {
+          // 신입 유저, 아직 PIN 없음 → 계좌인증 단계로 재개
+          setStep("ACCOUNT_VERIFICATION");
+        } else if (!pinVerified) {
+          // PIN 있지만 이번 세션에서 아직 미인증 → PIN 입력 필요
+          setPendingOnboardingStatus(status);
+          setStep("PIN_LOGIN");
+        } else if (status === "COMPLETED") {
+          // 온보딩 완료 + PIN 인증됨 → 홈으로
           setStep("COMPLETED");
-        } else if (statusResult.onboardingStatus === "SALARY_SET" || statusResult.onboardingStatus === "BUDGET_PROPOSED") {
+        } else if (status === "SALARY_SET" || status === "BUDGET_PROPOSED") {
           setStep("BUDGET_ANALYSIS");
-        } else if (statusResult.onboardingStatus === "MY_DATA_CONNECTED") {
+        } else if (status === "MY_DATA_CONNECTED") {
           if (!statusResult.salaryAmount || !statusResult.salaryDay) {
             setStep("ACCOUNT_SELECTION");
           } else {
             setStep("SALARY_SETUP");
           }
-        } else if (statusResult.onboardingStatus === "CERTIFICATE_ISSUED") {
+        } else if (status === "CERTIFICATE_ISSUED") {
           setStep("MYDATA_CONNECTION");
-        } else if (statusResult.onboardingStatus === "PENDING") {
-          setStep("ACCOUNT_VERIFICATION");
         } else {
           setStep("IDENTITY_VERIFICATION");
         }
@@ -74,11 +88,11 @@ export const OnboardingPage = () => {
 
     checkStatus();
 
-    // 토큰 로딩 지연을 대비한 세이프 가드
+    // 토큰 로딩 지연을 대비한 세이프 가드 (1초 이내 상태가 없으면 본인인증으로)
     const timer = setTimeout(() => {
-      if (isMounted && isResuming && !isAuthenticated) {
+      if (isMounted && isResuming) {
         setIsResuming(false);
-        setStep("IDENTITY_VERIFICATION");
+        if (!isAuthenticated) setStep("IDENTITY_VERIFICATION");
       }
     }, 1000);
 
@@ -86,7 +100,8 @@ export const OnboardingPage = () => {
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [isAuthenticated, userId, setStep, isResuming]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, userId, pinVerified]);
 
   if (isResuming) {
     return (
@@ -96,7 +111,6 @@ export const OnboardingPage = () => {
     );
   }
 
-  // 간단한 스텝 렌더링 매핑
   const renderStep = () => {
     switch (currentStep) {
       case "TERMS_CONSENT":
@@ -108,6 +122,8 @@ export const OnboardingPage = () => {
         return <AccountVerificationStep />;
       case "PIN_SETUP":
         return <PinSetupStep />;
+      case "PIN_LOGIN":
+        return <PinLoginStep />;
       case "MYDATA_CONNECTION":
         return <MyDataConnectionStep />;
       case "MYDATA_SYNCING":
@@ -123,11 +139,8 @@ export const OnboardingPage = () => {
       case "BUDGET_COMPLETE":
         return <BudgetCompleteStep />;
       case "COMPLETED":
-        return (
-          <div className="p-8 text-center text-xl">
-            오류: 이미 온보딩이 완료되었습니다.
-          </div>
-        );
+        // 온보딩 완료 → 홈으로 리다이렉트
+        return <Navigate to={PATHS.HOME} replace />;
       default:
         return <IdentityVerificationStep />;
     }
