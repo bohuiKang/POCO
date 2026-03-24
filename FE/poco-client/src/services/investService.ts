@@ -119,6 +119,11 @@ export const investService = {
     );
     return res.data;
   },
+
+  /** 증권 계좌 예수금 동기화 (탭 진입 시 호출) */
+  syncInvestmentBalance: async (userId: number): Promise<void> => {
+    await apiClient.post(`/v1/users/${userId}/investment-accounts/sync`);
+  },
 };
 
 // ─── 종목 히스토리 조회 (Python 서버) ───────────────────────────

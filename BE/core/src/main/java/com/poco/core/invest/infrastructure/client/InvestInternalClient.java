@@ -131,6 +131,16 @@ public class InvestInternalClient {
         return response != null ? Arrays.asList(response) : List.of();
     }
 
+    public void syncCashBalance(Long investmentAccountId, java.math.BigDecimal balance) {
+        try {
+            String url = baseUrl + "/internal/api/v1/investment-accounts/" + investmentAccountId + "/cash-balance";
+            Map<String, Object> body = Map.of("cashBalance", balance);
+            restTemplate.patchForObject(url, body, Void.class);
+        } catch (HttpClientErrorException | HttpServerErrorException e) {
+            throw new RuntimeException("invest-server syncCashBalance failed: " + e.getStatusCode(), e);
+        }
+    }
+
     public List<ProductResponse> getRecommendedProducts(int limit) {
         String url = baseUrl + "/internal/api/v1/etf-products/recommend?limit=" + limit;
         ProductResponse[] response = restTemplate.getForObject(url, ProductResponse[].class);

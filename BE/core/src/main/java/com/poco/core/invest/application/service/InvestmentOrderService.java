@@ -7,6 +7,7 @@ import com.poco.core.global.response.PaginationResponse;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InvestmentOrderService {
@@ -277,5 +279,45 @@ public class InvestmentOrderService {
                 .orderStatus(com.poco.core.invest.domain.model.InvestmentOrder.OrderStatus.valueOf(order.status()))
                 .orderedAt(order.orderedAt() != null ? LocalDateTime.parse(order.orderedAt()) : null)
                 .build();
+    }
+
+    public void syncInvestmentBalance(Long userId) {
+        // 1. invest 서버 유저 조회
+        var investUser = investInternalClient.getInvestmentUser(userId);
+        if (investUser == null) {
+            return; // 증권 연동 없으면 스킵
+        }
+
+        // 2. invest 계좌 목록 조회
+        var accounts = investInternalClient.getInvestmentAccounts(investUser.investmentUserId());
+        if (accounts == null || accounts.isEmpty()) {
+            return;
+        }
+
+        // 3. fin 서버에서 bankCode=238(미래에셋) 계좌 잔액 조회 (poco_core.accounts에 이미 동기화된 값 활용)
+        var user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND, "사용자를 찾을 수 없습니다."));
+
+        if (user.getBankUserId() == null) {
+            return;
+        }
+
+        var miraeAccount = accountRepository.findFirstByBankUserIdAndBankCode(user.getBankUserId(), "238");
+        if (miraeAccount.isEmpty()) {
+            return;
+        }
+
+        java.math.BigDecimal balance = miraeAccount.get().getAccountBalance() != null
+                ? miraeAccount.get().getAccountBalance()
+                : java.math.BigDecimal.ZERO;
+
+        // 4. invest 계좌 예수금 갱신 (첫 번째 계좌 기준)
+        Long investmentAccountId = accounts.get(0).investmentAccountId();
+        try {
+            investInternalClient.syncCashBalance(investmentAccountId, balance);
+        } catch (Exception e) {
+            // 동기화 실패 시 로그만 남기고 정상 응답 유지 (non-blocking)
+            log.warn("invest cashBalance sync failed for accountId={}: {}", investmentAccountId, e.getMessage());
+        }
     }
 }

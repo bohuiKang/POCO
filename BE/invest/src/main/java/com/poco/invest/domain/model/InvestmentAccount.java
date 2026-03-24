@@ -44,4 +44,8 @@ public class InvestmentAccount {
         }
         this.cashBalance = this.cashBalance.subtract(amount);
     }
+
+    public void updateCashBalance(BigDecimal balance) {
+        this.cashBalance = balance;
+    }
 }
