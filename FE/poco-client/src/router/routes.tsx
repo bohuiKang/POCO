@@ -6,6 +6,7 @@ import DefaultLayout from '@/components/layouts/DefaultLayout';
 import InvestPage from '@/pages/invest/InvestPage';
 import StockDashboardPage from '@/pages/invest/StockDashboardPage';
 import ReportPage from '@/pages/report/ReportPage';
+import MyPage from '@/pages/my/MyPage';
 
 // 임시 페이지 컴포넌트 (나중에 실제 컴포넌트로 교체)
 const DummyPage = ({ name }: { name: string }) => (
@@ -48,7 +49,7 @@ export const router = createBrowserRouter([
           { path: PATHS.BUDGET, element: <DummyPage name="Budget" /> },
           { path: PATHS.REPORT, element: <ReportPage /> },
           { path: PATHS.INVEST.ROOT, element: <InvestPage /> },
-          { path: PATHS.MY, element: <DummyPage name="My" /> },
+          { path: PATHS.MY, element: <MyPage /> },
         ],
       },
     ],
