@@ -30,6 +30,7 @@ interface OnboardingState {
     phoneNumber: string;
   };
   salaryAmount: number | null;
+  budgetRecommendationId: number | null;
 
   // 기존 유저 본인인증 후 PIN 확인 전 임시 온보딩 상태 보관
   pendingOnboardingStatus: string | null;
@@ -41,6 +42,7 @@ interface OnboardingState {
   setTempUser: (name: string, phoneNumber: string) => void;
   setSalaryAmount: (amount: number) => void;
   setPendingOnboardingStatus: (status: string | null) => void;
+  setBudgetRecommendationId: (id: number) => void;
   clearOnboarding: () => void;
 }
 
@@ -50,6 +52,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   bankAccountVerificationId: null,
   tempUser: { name: '', phoneNumber: '' },
   salaryAmount: null,
+  budgetRecommendationId: null,
   pendingOnboardingStatus: null,
 
   setStep: (step) => set({ currentStep: step }),
@@ -58,6 +61,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   setTempUser: (name, phoneNumber) => set((state) => ({ tempUser: { ...state.tempUser, name, phoneNumber } })),
   setSalaryAmount: (amount) => set({ salaryAmount: amount }),
   setPendingOnboardingStatus: (status) => set({ pendingOnboardingStatus: status }),
+  setBudgetRecommendationId: (id) => set({ budgetRecommendationId: id }),
   
   clearOnboarding: () => set({
     currentStep: 'TERMS_CONSENT',
@@ -65,6 +69,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     bankAccountVerificationId: null,
     tempUser: { name: '', phoneNumber: '' },
     salaryAmount: null,
+    budgetRecommendationId: null,
     pendingOnboardingStatus: null,
   })
 }));

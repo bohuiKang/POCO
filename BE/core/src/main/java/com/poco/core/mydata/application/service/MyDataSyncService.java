@@ -9,6 +9,8 @@ import com.poco.core.card.api.facade.CardTransactionSyncDto;
 import com.poco.core.mydata.infrastructure.client.FinCardClient;
 import com.poco.core.transaction.api.facade.TransactionCommandFacade;
 import com.poco.core.transaction.api.facade.TransactionSyncDto;
+import com.poco.core.account.domain.model.PocoAccount;
+import com.poco.core.account.domain.repository.PocoAccountRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,17 +32,28 @@ public class MyDataSyncService {
     private final AccountCommandFacade accountCommandFacade;
     private final TransactionCommandFacade transactionCommandFacade;
     private final CardCommandFacade cardCommandFacade;
+    private final PocoAccountRepository pocoAccountRepository;
 
     @Transactional
     public void syncAll(Long bankUserId) {
-        log.info("Starting full sync for bankUserId: {}", bankUserId);
-        syncAccounts(bankUserId);
+        syncAll(bankUserId, null);
+    }
+
+    @Transactional
+    public void syncAll(Long bankUserId, Long userId) {
+        log.info("Starting full sync for bankUserId: {}, userId: {}", bankUserId, userId);
+        syncAccounts(bankUserId, userId);
         syncCards(bankUserId);
         log.info("Full sync completed for bankUserId: {}", bankUserId);
     }
 
     @Transactional
     public void syncAccounts(Long bankUserId) {
+        syncAccounts(bankUserId, null);
+    }
+
+    @Transactional
+    public void syncAccounts(Long bankUserId, Long userId) {
         List<Map<String, Object>> finAccounts = finAccountClient.getAccountsByUserId(bankUserId);
         if (finAccounts == null) return;
 
@@ -49,7 +62,7 @@ public class MyDataSyncService {
                 Object accountIdObj = finAcc.get("accountId");
                 if (accountIdObj == null) continue;
                 Long finAccountId = ((Number) accountIdObj).longValue();
-                
+
                 Object balanceObj = finAcc.get("accountBalance");
                 BigDecimal balance = (balanceObj != null) ? new BigDecimal(balanceObj.toString()) : BigDecimal.ZERO;
 
@@ -68,6 +81,22 @@ public class MyDataSyncService {
 
                 Long internalAccountId = accountCommandFacade.upsertAccount(accountDto);
                 syncAccountTransactions(internalAccountId, finAccountId, bankUserId);
+
+                // poco_core.accounts 동기화
+                if (userId != null) {
+                    String bankName = (String) finAcc.get("bankName");
+                    String accountName = (String) finAcc.get("accountName");
+                    boolean alreadyExists = pocoAccountRepository.existsByUserIdAndBankName(userId, bankName);
+                    if (!alreadyExists) {
+                        PocoAccount pocoAccount = PocoAccount.builder()
+                                .userId(userId)
+                                .bankName(bankName != null ? bankName : "")
+                                .accountName(accountName != null ? accountName : "")
+                                .build();
+                        pocoAccountRepository.save(pocoAccount);
+                        log.info("poco_core.accounts 저장 완료 - userId: {}, bank: {}", userId, bankName);
+                    }
+                }
             } catch (Exception e) {
                 log.error("Failed to sync account item: {}", finAcc, e);
             }

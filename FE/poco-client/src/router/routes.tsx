@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { PATHS } from './paths';
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage';
 import PrivateRoute from './PrivateRoute';
+import DefaultLayout from '@/components/layouts/DefaultLayout';
 
 // 임시 페이지 컴포넌트 (나중에 실제 컴포넌트로 교체)
 const DummyPage = ({ name }: { name: string }) => (
@@ -26,33 +27,22 @@ export const router = createBrowserRouter([
     element: <OnboardingPage />,
   },
 
-  // 보호 라우트 (인증 필요 → 미인증 시 /onboarding 리다이렉트)
+  // 보호 라우트 (인증 필요)
+  // PrivateRoute → DefaultLayout → 각 페이지
+  // DefaultLayout이 경로에 따라 BottomNav 자동 표시/숨김
   {
     element: <PrivateRoute />,
     children: [
       {
-        path: PATHS.HOME,
-        element: <DummyPage name="Home" />,
-      },
-      {
-        path: PATHS.ASSET.ROOT,
-        element: <DummyPage name="Asset" />,
-      },
-      {
-        path: PATHS.BUDGET,
-        element: <DummyPage name="Budget" />,
-      },
-      {
-        path: PATHS.REPORT,
-        element: <DummyPage name="Report" />,
-      },
-      {
-        path: PATHS.INVEST,
-        element: <DummyPage name="Invest" />,
-      },
-      {
-        path: PATHS.MY,
-        element: <DummyPage name="My" />,
+        element: <DefaultLayout />,
+        children: [
+          { path: PATHS.HOME, element: <DummyPage name="Home" /> },
+          { path: PATHS.ASSET.ROOT, element: <DummyPage name="Asset" /> },
+          { path: PATHS.BUDGET, element: <DummyPage name="Budget" /> },
+          { path: PATHS.REPORT, element: <DummyPage name="Report" /> },
+          { path: PATHS.INVEST, element: <DummyPage name="Invest" /> },
+          { path: PATHS.MY, element: <DummyPage name="My" /> },
+        ],
       },
     ],
   },
@@ -63,3 +53,4 @@ export const router = createBrowserRouter([
     element: <Navigate to={PATHS.ONBOARDING} replace />,
   },
 ]);
+

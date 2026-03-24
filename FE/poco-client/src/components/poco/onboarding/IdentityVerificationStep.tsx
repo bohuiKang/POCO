@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User } from "lucide-react";
+
 import { authService } from "@/services/authService";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
@@ -118,9 +118,6 @@ export const IdentityVerificationStep = () => {
     <div className="flex-1 flex flex-col h-[100dvh] bg-background relative px-6">
       <div className="flex-1 overflow-y-auto pt-12 pb-32 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <header className="mb-10 text-left">
-          <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center mb-6">
-            <User className="w-8 h-8 text-primary" />
-          </div>
           <h1 className="text-2xl text-slate-900 font-semibold tracking-tight">
             반가워요!
             <br />

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Landmark, Check } from "lucide-react";
+import { Check } from "lucide-react";
+import BankIcon from "@/components/common/BankIcon";
+
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
@@ -117,15 +119,8 @@ export const AccountSelectionStep = () => {
                 }`}
               >
                 {/* 아이콘 */}
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                    selectedId === acc.id
-                      ? "bg-primary/10 text-primary"
-                      : "bg-slate-100 text-slate-400"
-                  }`}
-                >
-                  <Landmark className="w-6 h-6" />
-                </div>
+                <BankIcon bankName={acc.bankName} size="w-12 h-12" />
+
 
                 {/* 계좌 정보 */}
                 <div className="flex-1 min-w-0">

@@ -5,6 +5,7 @@ import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
 import { Check, CheckCircle2, ChevronRight, X } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
 import PinPad from "@/components/common/PinPad";
+import BankIcon from "@/components/common/BankIcon";
 
 // B1: 약관 동의 → B2: 금융사 선택 → B3: PIN 입력
 type InnerStep = "terms" | "institution" | "pin";
@@ -12,22 +13,22 @@ type InnerStep = "terms" | "institution" | "pin";
 // 연동 가능한 금융사 (실제 fin 서버에 등록된 ID와 맞춰야 함)
 const INSTITUTIONS = {
   banks: [
-    { id: "shinhan", name: "신한", icon: "🏦" },
-    { id: "kb", name: "국민", icon: "🏦" },
-    { id: "woori", name: "우리", icon: "🏦" },
-    { id: "hana", name: "하나", icon: "🏦" },
-    { id: "nh", name: "농협", icon: "🏦" },
-    { id: "kakao", name: "카카오", icon: "🏦" },
-    { id: "toss", name: "토스", icon: "🏦" },
-    { id: "ibk", name: "IBK", icon: "🏦" },
+    { id: "shinhan", name: "신한" },
+    { id: "kb", name: "국민" },
+    { id: "woori", name: "우리" },
+    { id: "hana", name: "하나" },
+    { id: "nh", name: "농협" },
+    { id: "kakao", name: "카카오" },
+    { id: "toss", name: "토스" },
+    { id: "ibk", name: "IBK" },
   ],
   cards: [
-    { id: "hyundai-card", name: "현대", icon: "💳" },
-    { id: "samsung-card", name: "삼성", icon: "💳" },
-    { id: "shinhan-card", name: "신한", icon: "💳" },
-    { id: "kb-card", name: "국민", icon: "💳" },
-    { id: "lotte-card", name: "롯데", icon: "💳" },
-    { id: "bc-card", name: "BC", icon: "💳" },
+    { id: "hyundai-card", name: "현대" },
+    { id: "samsung-card", name: "삼성" },
+    { id: "shinhan-card", name: "신한" },
+    { id: "kb-card", name: "국민" },
+    { id: "lotte-card", name: "롯데" },
+    { id: "bc-card", name: "BC" },
   ],
 };
 
@@ -186,7 +187,7 @@ export const MyDataConnectionStep = () => {
                       : "bg-white border-slate-100 active:bg-slate-50"
                   }`}
                 >
-                  <span className="text-lg mb-0.5">{item.icon}</span>
+                  <BankIcon bankName={item.id} size="w-8 h-8" />
                   <span
                     className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${
                       selected.includes(item.id) ? "text-primary" : "text-slate-500"
@@ -220,7 +221,7 @@ export const MyDataConnectionStep = () => {
                       : "bg-white border-slate-100 active:bg-slate-50"
                   }`}
                 >
-                  <span className="text-lg mb-0.5">{item.icon}</span>
+                  <BankIcon bankName={item.id} size="w-8 h-8" />
                   <span
                     className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${
                       selected.includes(item.id) ? "text-primary" : "text-slate-500"

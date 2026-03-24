@@ -64,5 +64,26 @@ export const onboardingService = {
     const response = await apiClient.patch(`/v1/accounts/users/${userId}/accounts/${accountId}/main`);
     return response.data;
   },
+
+  // 10. AI 예산 추천안 생성 (B8)
+  createBudgetRecommendation: async (yearMonth: string) => {
+    const response = await apiClient.post('/v1/budget-recommendations', { yearMonth });
+    return response.data;
+  },
+
+  // 11. AI 예산 추천안 항목 수정 (B9 조정 반영)
+  updateBudgetRecommendationItems: async (
+    recommendationId: number,
+    items: Array<{ mainCategoryId: number; recommendedAmount: number }>
+  ) => {
+    const response = await apiClient.put(`/v1/budget-recommendations/${recommendationId}/items`, items);
+    return response.data;
+  },
+
+  // 12. AI 예산 추천안 확정 (B9 → 실제 예산 저장)
+  confirmBudgetRecommendation: async (recommendationId: number) => {
+    const response = await apiClient.post(`/v1/budget-recommendations/${recommendationId}/confirm`);
+    return response.data;
+  },
 };
 
