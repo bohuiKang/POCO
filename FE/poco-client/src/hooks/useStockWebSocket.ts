@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CandlePoint, WSMessage } from '@/types/invest';
 
-const WS_BASE_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8000';
+const WS_BASE_URL = import.meta.env.VITE_WS_URL || `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`;
 
 interface UseStockWebSocketReturn {
     chartData: CandlePoint[];
@@ -29,15 +29,18 @@ export function useStockWebSocket(
     useEffect(() => {
         if (!stockCode) return;
 
+        let isActive = true;
         const ws = new WebSocket(`${WS_BASE_URL}/ws/indicators/${stockCode}`);
         wsRef.current = ws;
 
         ws.onopen = () => {
+            if (!isActive) { ws.close(); return; }
             console.log(`[WS] 연결됨: ${stockCode}`);
             setIsConnected(true);
         };
 
         ws.onmessage = (event) => {
+            if (!isActive) return;
             try {
                 const data: WSMessage = JSON.parse(event.data);
 
@@ -74,15 +77,20 @@ export function useStockWebSocket(
         };
 
         ws.onclose = () => {
+            if (!isActive) return;
             console.log(`[WS] 연결 종료: ${stockCode}`);
             setIsConnected(false);
         };
 
         ws.onerror = (e) => {
+            if (!isActive) return;
             console.error('[WS] 에러:', e);
         };
 
-        return () => ws.close();
+        return () => {
+            isActive = false;
+            ws.close();
+        };
     }, [stockCode]);
 
     return { chartData, isConnected, rsi, stockName };

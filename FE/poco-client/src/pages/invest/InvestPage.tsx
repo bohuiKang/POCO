@@ -221,7 +221,6 @@ export default function InvestPage() {
                 <EtfCard
                   key={etf.etfProductId}
                   etf={etf}
-                  onBuy={(e) => setOrderTarget({ etf: e, mode: 'BUY' })}
                 />
               ))}
             </div>
