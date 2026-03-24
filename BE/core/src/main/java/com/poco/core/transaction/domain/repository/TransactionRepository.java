@@ -11,5 +11,7 @@ public interface TransactionRepository {
     List<Transaction> findAllByAccountId(Long accountId);
     List<Transaction> findAllByCardIdOrderByTransactionAtDesc(Long cardId);
     boolean existsByFinTransactionId(Long finTransactionId);
+    boolean existsByTransactionUniqueNo(String transactionUniqueNo);
     Transaction save(Transaction transaction);
+    Transaction saveAndFlush(Transaction transaction);
 }
