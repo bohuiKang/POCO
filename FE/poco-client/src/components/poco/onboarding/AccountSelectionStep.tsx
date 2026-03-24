@@ -6,12 +6,12 @@ import { onboardingService } from "@/services/onboardingService";
 import BottomCTA from "@/components/common/BottomCTA";
 
 interface Account {
-  accountId: number;
+  id: number;
   accountNo: string;
   bankName: string;
-  accountName: string;
+  name: string;
   accountBalance: number;
-  isMain: boolean;
+  main: boolean;
 }
 
 export const AccountSelectionStep = () => {
@@ -30,13 +30,14 @@ export const AccountSelectionStep = () => {
 
     const fetchAccounts = async () => {
       try {
+        // apiClient 인터셉터가 response.data.data를 반환하므로
+        // res = PaginationResponse { items: [...], page: 0, ... }
         const res = await onboardingService.getAccounts(userId);
-        // API 응답: { data: Account[] } 또는 Account[]
-        const list: Account[] = Array.isArray(res) ? res : res?.data ?? [];
+        const list: Account[] = res?.items ?? [];
         setAccounts(list);
         // 이미 주거래 계좌로 설정된 계좌가 있으면 기본 선택
-        const main = list.find((a: Account) => a.isMain);
-        if (main) setSelectedId(main.accountId);
+        const main = list.find((a: Account) => a.main);
+        if (main) setSelectedId(main.id);
       } catch {
         setError("계좌 목록을 불러오지 못했습니다.");
       } finally {
@@ -93,7 +94,7 @@ export const AccountSelectionStep = () => {
           </div>
         )}
 
-        {/* 계좌 목록 */}
+        {/* 계좌 없음 */}
         {!loading && !error && accounts.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16">
             <p className="text-sm text-muted-foreground">
@@ -102,14 +103,15 @@ export const AccountSelectionStep = () => {
           </div>
         )}
 
+        {/* 계좌 목록 */}
         {!loading && !error && accounts.length > 0 && (
           <div className="space-y-3">
             {accounts.map((acc) => (
               <button
-                key={acc.accountId}
-                onClick={() => setSelectedId(acc.accountId)}
+                key={acc.id}
+                onClick={() => setSelectedId(acc.id)}
                 className={`w-full p-5 rounded-2xl border text-left transition-all flex items-center gap-4 active:scale-[0.99] ${
-                  selectedId === acc.accountId
+                  selectedId === acc.id
                     ? "bg-primary/5 border-primary shadow-sm"
                     : "bg-card border-border hover:border-primary/40"
                 }`}
@@ -117,7 +119,7 @@ export const AccountSelectionStep = () => {
                 {/* 아이콘 */}
                 <div
                   className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                    selectedId === acc.accountId
+                    selectedId === acc.id
                       ? "bg-primary/10 text-primary"
                       : "bg-slate-100 text-slate-400"
                   }`}
@@ -131,7 +133,7 @@ export const AccountSelectionStep = () => {
                     {acc.bankName}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">
-                    {acc.accountName} · {acc.accountNo}
+                    {acc.name} · {acc.accountNo}
                   </p>
                 </div>
 
@@ -140,7 +142,7 @@ export const AccountSelectionStep = () => {
                   <p className="text-sm font-black text-foreground">
                     {(acc.accountBalance ?? 0).toLocaleString()}원
                   </p>
-                  {selectedId === acc.accountId && (
+                  {selectedId === acc.id && (
                     <div className="flex justify-end mt-1">
                       <div className="bg-primary text-white p-0.5 rounded-full">
                         <Check className="w-3 h-3 stroke-[4]" />

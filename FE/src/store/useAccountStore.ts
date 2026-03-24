@@ -1,9 +1,10 @@
 import { create } from "zustand";
-import { fetchMyAccounts, type Account } from "@/services/accountService";
+import { fetchAccountsByUserId, type AccountItem } from "@/services/accountService";
 import { fetchRecommendedCategories, type BudgetCategory } from "@/services/budgetService";
+import { useAuthStore } from "@/store/useAuthStore";
 
 interface AccountState {
-  accounts: Account[];
+  accounts: AccountItem[];
   budgets: BudgetCategory[];
   spentMap: Record<string, number>;
   primaryAccountBalanceThreshold: number;
@@ -14,8 +15,8 @@ interface AccountState {
   fetchBudgets: () => Promise<void>;
   updateBudgets: (newBudgets: BudgetCategory[]) => void;
   addBudgetSpent: (category: string, amount: number) => void;
-  removeAccount: (accountId: string) => void;
-  setPrimaryAccount: (accountId: string) => void;
+  removeAccount: (accountId: number) => void;
+  setPrimaryAccount: (accountId: number) => void;
 }
 
 export const useAccountStore = create<AccountState>((set, get) => ({
@@ -27,19 +28,20 @@ export const useAccountStore = create<AccountState>((set, get) => ({
   isBudgetLoading: false,
 
   setPrimaryAccountBalanceThreshold: (amount: number) => set({ primaryAccountBalanceThreshold: amount }),
-  removeAccount: (accountId: string) => set((state) => ({ accounts: state.accounts.filter(a => a.id !== accountId) })),
-  setPrimaryAccount: (accountId: string) => set((state) => ({
+  removeAccount: (accountId: number) => set((state) => ({ accounts: state.accounts.filter(a => a.id !== accountId) })),
+  setPrimaryAccount: (accountId: number) => set((state) => ({
     accounts: state.accounts.map(a => ({
       ...a,
-      isPrimary: a.id === accountId
+      main: a.id === accountId
     }))
   })),
 
   fetchAccounts: async () => {
-    if (get().accounts.length > 0 || get().isLoading) return;
+    const userId = useAuthStore.getState().userId;
+    if (!userId || get().accounts.length > 0 || get().isLoading) return;
     set({ isLoading: true });
     try {
-      const data = await fetchMyAccounts();
+      const data = await fetchAccountsByUserId(userId);
       set({ accounts: data, isLoading: false });
     } catch (error) {
       console.error("fetchAccounts failed:", error);

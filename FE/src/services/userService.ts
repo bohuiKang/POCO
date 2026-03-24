@@ -1,13 +1,15 @@
+import { apiClient } from "@/lib/apiClient";
+
 export interface UserInfo {
-  id: string;
+  id: number;
   name: string;
   phoneNumber: string;
+  bankUserId: number | null;
+  onboardingStatus: string;
 }
 
+/** 실제 API: 내 정보 조회 */
 export const fetchUserInfo = async (): Promise<UserInfo> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({ id: "user_1", name: "김토스", phoneNumber: "010-1234-5678" });
-    }, 500);
-  });
+  const response: any = await apiClient.get("/v1/users/me");
+  return response?.data;
 };
