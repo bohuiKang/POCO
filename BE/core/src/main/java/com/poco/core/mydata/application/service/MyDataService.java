@@ -84,7 +84,7 @@ public class MyDataService {
 
         // 3. 데이터 동기화 실행 (일괄 동기화)
         try {
-            myDataSyncService.syncAll(bankUserId);
+            myDataSyncService.syncAll(bankUserId, userId);
         } catch (Exception e) {
             log.error("Data sync failed for userId: {}", userId, e);
             throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "데이터 동기화 중 오류가 발생했습니다: " + e.getMessage());
