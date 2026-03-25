@@ -74,7 +74,7 @@ public class DashboardService {
             mainAccountInfo = DashboardResponse.MainAccountInfo.builder()
                     .accountId(mainAccount.getId())
                     .bankName(mainAccount.getBankName())
-                    .balance(mainAccount.getAccountBalance().longValue())
+                    .balance(mainAccount.getAccountBalance() != null ? mainAccount.getAccountBalance().longValue() : 0L)
                     .build();
         }
 

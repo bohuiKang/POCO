@@ -8,5 +8,6 @@ public interface PocoAccountRepository {
     PocoAccount save(PocoAccount account);
     List<PocoAccount> findAllByUserId(Long userId);
     boolean existsByUserIdAndBankName(Long userId, String bankName);
+    Optional<PocoAccount> findByUserIdAndBankName(Long userId, String bankName);
     Optional<PocoAccount> findById(Long accountId);
 }
