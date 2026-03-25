@@ -13,7 +13,10 @@ export default function StockDashboardPage() {
     const { stockCode } = useParams<{ stockCode: string }>();
     const navigate = useNavigate();
     const location = useLocation();
-    const etf = (location.state as { etf?: EtfProduct } | null)?.etf;
+    const locationState = location.state as { etf?: EtfProduct; etfProductId?: number; stockName?: string } | null;
+    const etf = locationState?.etf;
+    const stateEtfProductId = locationState?.etfProductId ?? 0;
+    const stateStockName = locationState?.stockName;
 
     const [initialHistory, setInitialHistory] = useState<CandlePoint[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -45,7 +48,20 @@ export default function StockDashboardPage() {
     const changeRate = openPrice !== 0 ? (changePrice / openPrice) * 100 : 0;
     const isLive = isConnected && chartData.length > 0;
 
-    const displayName = etf?.productName || stockName || stockCode;
+    const displayName = etf?.productName || stateStockName || stockName || stockCode;
+
+    // etf 객체가 없을 때(보유 ETF에서 진입 시) fallback 생성 - 매수/매도 가능하도록
+    const effectiveEtf: EtfProduct | undefined = etf ?? (stockCode
+        ? {
+            etfProductId: stateEtfProductId,
+            ticker: stockCode,
+            productName: stateStockName || stockName || stockCode || '',
+            market: '',
+            assetClass: '',
+            currentPrice: currentPrice || 0,
+            priceChangeRate: changeRate || 0,
+        }
+        : undefined);
 
     return (
         <PageContainer className="bg-background min-h-screen pb-32">
@@ -166,9 +182,13 @@ export default function StockDashboardPage() {
             </div>
 
             {/* 주문 시트 */}
-            {orderMode && etf && (
+            {orderMode && effectiveEtf && (
                 <OrderSheet
-                    etf={etf}
+                    etf={{
+                        ...effectiveEtf,
+                        currentPrice: currentPrice || effectiveEtf.currentPrice,
+                        priceChangeRate: chartData.length > 0 ? changeRate : effectiveEtf.priceChangeRate,
+                    }}
                     mode={orderMode}
                     onClose={() => setOrderMode(null)}
                 />

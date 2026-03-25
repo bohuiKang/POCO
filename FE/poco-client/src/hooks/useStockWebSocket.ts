@@ -49,7 +49,19 @@ export function useStockWebSocket(
                 if (!data.candle) return;
 
                 const { candle, MA5, MA20, MA60 } = data;
-                const time = candle.minute.slice(11, 16);
+                // Python 서버는 UTC 기준 타임스탬프를 Z 없이 전송
+                // → 'Z' 추가로 UTC로 강제 파싱 후 로컬(KST) 시간으로 변환
+                const rawMinute: string = candle.minute;
+                const utcDate = new Date(
+                    rawMinute.endsWith('Z') || rawMinute.includes('+')
+                        ? rawMinute
+                        : rawMinute + 'Z'
+                );
+                const time = utcDate.toLocaleTimeString('ko-KR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                });
 
                 const newPoint: CandlePoint = {
                     time,

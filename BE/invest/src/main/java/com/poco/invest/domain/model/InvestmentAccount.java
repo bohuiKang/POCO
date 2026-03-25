@@ -35,10 +35,12 @@ public class InvestmentAccount {
     private BigDecimal cashBalance;
 
     public void addBalance(BigDecimal amount) {
+        if (this.cashBalance == null) this.cashBalance = BigDecimal.ZERO;
         this.cashBalance = this.cashBalance.add(amount);
     }
 
     public void deductBalance(BigDecimal amount) {
+        if (this.cashBalance == null) this.cashBalance = BigDecimal.ZERO;
         if (this.cashBalance.compareTo(amount) < 0) {
             throw new IllegalArgumentException("Insufficient balance in investment account");
         }

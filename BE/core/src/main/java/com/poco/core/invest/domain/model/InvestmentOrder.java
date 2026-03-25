@@ -7,6 +7,6 @@ public class InvestmentOrder {
     }
 
     public enum OrderStatus {
-        PENDING, COMPLETED, CANCELLED, FAILED
+        PENDING, COMPLETED, FILLED, CANCELLED, FAILED
     }
 }

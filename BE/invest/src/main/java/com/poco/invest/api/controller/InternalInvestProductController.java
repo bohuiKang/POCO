@@ -166,31 +166,45 @@ public class InternalInvestProductController {
         EtfProduct product = etfProductRepository.findById(request.getEtfProductId())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid ETF Product ID"));
 
-        BigDecimal totalAmount = product.getCurrentPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
-        
-        String orderType = request.getSide(); // Using 'side' from OrderRequest
-        
-        if ("BUY".equalsIgnoreCase(orderType)) {
-            account.deductBalance(totalAmount);
-            InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
-                    .orElseGet(() -> InvestmentHolding.builder()
-                            .investmentAccount(account)
-                            .etfProduct(product)
-                            .quantity(0)
-                            .averageBuyPrice(BigDecimal.ZERO)
-                            .build());
-            holding.updateHolding(request.getQuantity().intValue(), product.getCurrentPrice());
-            investmentHoldingRepository.save(holding);
-        } else if ("SELL".equalsIgnoreCase(orderType)) {
-            InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
-                    .orElseThrow(() -> new IllegalArgumentException("No holdings to sell"));
-            holding.updateHolding(-request.getQuantity().intValue(), product.getCurrentPrice());
-            account.addBalance(totalAmount);
-            if (holding.getQuantity() == 0) {
-                investmentHoldingRepository.delete(holding);
-            } else {
+        String orderType = request.getSide();
+        if (orderType == null || orderType.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "orderType(side) is required");
+        }
+
+        // currentPrice가 null이거나 0이면 request.price 사용, 그것도 없으면 0
+        BigDecimal unitPrice = (product.getCurrentPrice() != null && product.getCurrentPrice().compareTo(BigDecimal.ZERO) > 0)
+                ? product.getCurrentPrice()
+                : (request.getPrice() != null ? request.getPrice() : BigDecimal.ZERO);
+
+        BigDecimal totalAmount = unitPrice.multiply(BigDecimal.valueOf(request.getQuantity()));
+
+        try {
+            if ("BUY".equalsIgnoreCase(orderType)) {
+                account.deductBalance(totalAmount);
+                InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
+                        .orElseGet(() -> InvestmentHolding.builder()
+                                .investmentAccount(account)
+                                .etfProduct(product)
+                                .quantity(0)
+                                .averageBuyPrice(BigDecimal.ZERO)
+                                .build());
+                holding.updateHolding(request.getQuantity().intValue(), unitPrice);
                 investmentHoldingRepository.save(holding);
+            } else if ("SELL".equalsIgnoreCase(orderType)) {
+                InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
+                        .orElseThrow(() -> new IllegalArgumentException("No holdings to sell"));
+                holding.updateHolding(-request.getQuantity().intValue(), unitPrice);
+                account.addBalance(totalAmount);
+                if (holding.getQuantity() == 0) {
+                    investmentHoldingRepository.delete(holding);
+                } else {
+                    investmentHoldingRepository.save(holding);
+                }
             }
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage());
         }
 
         InvestmentOrder order = InvestmentOrder.builder()
@@ -198,7 +212,7 @@ public class InternalInvestProductController {
                 .etfProduct(product)
                 .orderType(orderType.toUpperCase())
                 .quantity(request.getQuantity().intValue())
-                .price(product.getCurrentPrice())
+                .price(unitPrice)
                 .totalAmount(totalAmount)
                 .orderStatus("FILLED")
                 .orderedAt(LocalDateTime.now())
@@ -215,6 +229,7 @@ public class InternalInvestProductController {
                 product.getTicker(),
                 request.getQuantity().intValue()
         );
+
 
         return new OrderResponse(
                 order.getId(), 

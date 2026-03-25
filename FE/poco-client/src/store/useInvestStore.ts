@@ -132,16 +132,19 @@ export const useInvestStore = create<InvestState>((set, get) => ({
   /** ETF 매수 / 매도 주문 */
   placeOrder: async (req: PlaceOrderRequest) => {
     set({ isOrdering: true, error: null });
+    const userId = useAuthStore.getState().userId;
     try {
       await investService.placeOrder(req);
-      // 주문 후 보유 목록 갱신
+      // 주문 후 계좌(예수금) + 보유 목록 동시 갱신
       const { activeAccountId } = get();
-      if (activeAccountId) {
-        const holdings = await investService.getHoldings(activeAccountId);
-        set({ holdings, isOrdering: false });
-      } else {
-        set({ isOrdering: false });
-      }
+      const [accountRes, holdings] = await Promise.all([
+        userId ? investService.getInvestmentAccounts(userId) : Promise.resolve({ items: get().accounts }),
+        activeAccountId
+          ? investService.getHoldings(activeAccountId)
+          : Promise.resolve([] as InvestmentHolding[]),
+      ]);
+      const accounts = accountRes.items ?? get().accounts;
+      set({ accounts, holdings, isOrdering: false });
     } catch (err) {
       console.error('placeOrder failed:', err);
       set({ isOrdering: false, error: '주문에 실패했습니다.' });
