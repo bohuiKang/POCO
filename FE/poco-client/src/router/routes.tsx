@@ -12,6 +12,7 @@ import InvestPage from '@/pages/invest/InvestPage';
 import StockDashboardPage from '@/pages/invest/StockDashboardPage';
 import MyPage from '@/pages/my/MyPage';
 
+
 // 임시 페이지 컴포넌트 (미구현 도메인)
 const DummyPage = ({ name }: { name: string }) => (
   <div className="p-8">

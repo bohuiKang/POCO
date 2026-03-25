@@ -1,44 +1,60 @@
-import apiClient from '@/lib/apiClient';
+import { apiClient } from '@/lib/apiClient';
+import { useAuthStore } from '@/store/useAuthStore';
 
-export interface MainAccountInfo {
+/* ── BE: DashboardResponse 타입 매핑 ── */
+
+export interface DashboardMainAccount {
   accountId: number;
   bankName: string;
   balance: number;
 }
 
-export interface BudgetChipInfo {
-  categoryName: string; // 영문 raw값: FOOD, LIVING, TRANSPORT 등
+export interface DashboardBudgetChip {
+  categoryName: string;
   spentAmount: number;
   budgetAmount: number;
   color: string;
 }
 
-export interface RecentTransactionInfo {
+export interface DashboardTransaction {
   transactionId: number;
-  merchantName: string | null;
+  merchantName: string;
   transactionAmount: number;
 }
 
-export interface DashboardSummary {
-  mainAccount: MainAccountInfo | null;
-  budgetChips: BudgetChipInfo[];
-  recentTransactions: RecentTransactionInfo[];
+export interface DashboardData {
   currentMonthSpentAmount: number;
-  remainingAmount: number;
   currentMonthBudgetAmount: number;
-  overspendingRiskLevel: 'SAFE' | 'CAUTION' | 'WARNING' | 'DANGER';
+  remainingAmount: number;
+  overspendingRiskLevel: string;
   onboardingStatus: string;
+  mainAccount: DashboardMainAccount | null;
+  budgetChips: DashboardBudgetChip[];
+  recentTransactions: DashboardTransaction[];
 }
 
-const today = new Date();
-const currentYearMonth = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}`;
+/* ── helpers ── */
 
-export const dashboardService = {
-  getDashboard: async (userId: number, yearMonth?: string) => {
-    const ym = yearMonth ?? currentYearMonth;
-    const res = await apiClient.get(`/v1/users/${userId}/dashboard-summaries`, {
-      params: { yearMonth: ym },
-    });
-    return res.data;
-  },
+function getUserId(): number {
+  return useAuthStore.getState().userId || 9999;
+}
+
+function getCurrentYearMonth(): string {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/* ── API ── */
+
+/**
+ * 홈 대시보드 요약 조회
+ * GET /api/v1/users/{userId}/dashboard-summaries?yearMonth=YYYYMM
+ */
+export const fetchDashboard = async (yearMonth?: string): Promise<DashboardData> => {
+  const userId = getUserId();
+  const ym = yearMonth || getCurrentYearMonth();
+  const raw: any = await apiClient.get(`/v1/users/${userId}/dashboard-summaries`, {
+    params: { yearMonth: ym },
+  });
+  return raw?.data || raw;
 };
