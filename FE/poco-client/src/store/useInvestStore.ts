@@ -90,9 +90,37 @@ export const useInvestStore = create<InvestState>((set, get) => ({
       // 0. bank_integration 마이데이터 계좌 중 증권계좌가 있는지 확인
       const myAccountsRes = await onboardingService.getAccounts(userId);
       const accountsList = myAccountsRes?.items || myAccountsRes?.data?.items || [];
+      const SECURITIES_BANK_CODES = [
+        '209', // 유안타증권
+        '218', // KB증권(구 현대증권)
+        '225', // IBK투자증권
+        '227', // KTB투자증권
+        '238', // 미래에셋증권
+        '240', // 삼성증권
+        '243', // 한국투자증권
+        '247', // NH투자증권
+        '261', // 교보증권
+        '262', // 하이투자증권
+        '263', // 현대차증권
+        '264', // 키움증권
+        '265', // 이베스트투자증권
+        '266', // SK증권
+        '267', // 대신증권
+        '269', // 한화투자증권
+        '270', // 하나증권
+        '271', // 토스증권
+        '278', // 신한투자증권
+        '279', // DB금융투자
+        '280', // 유진투자증권
+        '287', // 메리츠증권
+        '290', // KB증권
+        '291', // 코리아에셋투자증권
+        '292', // 카카오페이증권
+        'SANDBOX',
+      ];
       const hasSecuritiesAccount = accountsList.some(
         (acc: any) =>
-          acc.bankCode === 'SANDBOX' ||
+          SECURITIES_BANK_CODES.includes(acc.bankCode) ||
           acc.accountTypeName?.includes('증권') ||
           acc.accountTypeCode === 'S'
       );
