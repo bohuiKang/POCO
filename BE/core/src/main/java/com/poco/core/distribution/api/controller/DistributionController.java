@@ -4,7 +4,7 @@ import com.poco.core.distribution.application.service.BudgetDistributionService;
 import com.poco.core.distribution.domain.model.BudgetDistributionProposal;
 import com.poco.core.distribution.domain.model.BudgetDistributionProposalItem;
 import com.poco.core.distribution.domain.repository.BudgetDistributionProposalRepository;
-import com.poco.core.global.response.ApiResponse;
+import com.poco.core.global.response.BaseResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,22 +29,22 @@ public class DistributionController {
         String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
         return proposalRepository
                 .findTopByUserIdAndYearMonthAndStatusOrderByCreatedAtDesc(userId, yearMonth, "PENDING")
-                .map(p -> ResponseEntity.ok(ApiResponse.success(toResponse(p))))
-                .orElse(ResponseEntity.ok(ApiResponse.success(null)));
+                .map(p -> ResponseEntity.ok(BaseResponse.ok(toResponse(p))))
+                .orElse(ResponseEntity.ok(BaseResponse.ok(null)));
     }
 
     /** 제안 확인 → 이체 실행 */
     @PostMapping("/proposal/{proposalId}/confirm")
     public ResponseEntity<?> confirm(@PathVariable Long userId, @PathVariable Long proposalId) {
         distributionService.confirm(userId, proposalId);
-        return ResponseEntity.ok(ApiResponse.success("분배가 완료되었습니다."));
+        return ResponseEntity.ok(BaseResponse.ok("분배가 완료되었습니다."));
     }
 
     /** 제안 취소 */
     @PostMapping("/proposal/{proposalId}/cancel")
     public ResponseEntity<?> cancel(@PathVariable Long userId, @PathVariable Long proposalId) {
         distributionService.cancel(userId, proposalId);
-        return ResponseEntity.ok(ApiResponse.success("취소되었습니다."));
+        return ResponseEntity.ok(BaseResponse.ok("취소되었습니다."));
     }
 
     private Map<String, Object> toResponse(BudgetDistributionProposal p) {

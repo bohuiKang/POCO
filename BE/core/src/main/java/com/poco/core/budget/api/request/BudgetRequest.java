@@ -24,6 +24,9 @@ public class BudgetRequest {
     public static class BudgetItemRequest {
         @NotNull
         private Long mainCategoryId;
+        
+        private Long accountId; // 연결할 계좌 ID (옵션)
+        
         @NotNull
         private BigDecimal allocatedAmount;
     }

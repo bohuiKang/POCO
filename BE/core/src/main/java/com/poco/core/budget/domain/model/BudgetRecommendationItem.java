@@ -26,6 +26,9 @@ public class BudgetRecommendationItem {
 
     @Column(nullable = false)
     private Long mainCategoryId;
+    
+    @Column(name = "account_id")
+    private Long accountId;
 
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal recommendedAmount;

@@ -43,6 +43,7 @@ public class BudgetService {
     private final BudgetAdjustmentRepository adjustmentRepository;
     private final com.poco.core.budget.infrastructure.client.AiAnalysisClient aiAnalysisClient;
     private final com.poco.core.category.domain.repository.MainCategoryRepository mainCategoryRepository;
+    private final com.poco.core.account.domain.repository.PocoAccountRepository pocoAccountRepository;
 
     /**
      * AI 분석 서버를 호출하여 개인화된 예산 추천안을 생성하고 DB에 저장합니다.
@@ -125,11 +126,17 @@ public class BudgetService {
             // amount 또는 recommendedAmount 필드명 모두 허용
             Object amountObj = item.containsKey("recommendedAmount") ? item.get("recommendedAmount") : item.get("amount");
             BigDecimal amount = new BigDecimal(amountObj != null ? amountObj.toString() : "0");
+            
+            Long accountId = null;
+            if (item.containsKey("accountId") && item.get("accountId") != null) {
+                accountId = Long.valueOf(item.get("accountId").toString());
+            }
 
             com.poco.core.budget.domain.model.BudgetRecommendationItem newItem = 
                 com.poco.core.budget.domain.model.BudgetRecommendationItem.builder()
                     .mainCategoryId(categoryId)
                     .recommendedAmount(amount)
+                    .accountId(accountId)
                     .build();
             rec.addItem(newItem);
         });
@@ -154,15 +161,28 @@ public class BudgetService {
         budgetRepository.deleteAll(existing);
 
         // 2. 추천안 상세 항목들을 실제 예산(Budget)으로 복사
-        List<Budget> finalizedBudgets = rec.getItems().stream()
-                .map(item -> Budget.builder()
-                        .userId(userId)
-                        .budgetYearMonth(rec.getYearMonth())
-                        .yearMonth(rec.getYearMonth())
-                        .mainCategoryId(item.getMainCategoryId())
-                        .targetAmount(item.getRecommendedAmount())
-                        .build())
-                .collect(java.util.stream.Collectors.toList());
+        List<Budget> finalizedBudgets = new java.util.ArrayList<>();
+        
+        rec.getItems().forEach(item -> {
+            // 예산 엔티티 생성
+            finalizedBudgets.add(Budget.builder()
+                    .userId(userId)
+                    .budgetYearMonth(rec.getYearMonth())
+                    .yearMonth(rec.getYearMonth())
+                    .mainCategoryId(item.getMainCategoryId())
+                    .targetAmount(item.getRecommendedAmount())
+                    .build());
+                    
+            // 계좌 매핑 업데이트 (accountId가 존재하는 경우)
+            if (item.getAccountId() != null) {
+                pocoAccountRepository.findById(item.getAccountId()).ifPresent(account -> {
+                    if (account.getUserId().equals(userId)) {
+                        account.assignCategory(item.getMainCategoryId());
+                        pocoAccountRepository.save(account);
+                    }
+                });
+            }
+        });
         
         budgetRepository.saveAll(finalizedBudgets);
 
@@ -255,18 +275,31 @@ public class BudgetService {
         List<Budget> existing = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
         budgetRepository.deleteAll(existing);
 
-        // 3. 신규 예산 항목 저장
+        // 3. 신규 예산 항목 저장 및 계좌-카테고리 매핑 업데이트
         List<com.poco.core.budget.api.request.BudgetRequest.BudgetItemRequest> items = request.getBudgetItems();
         if (items != null) {
-            List<Budget> newBudgets = items.stream()
-                    .map(item -> Budget.builder()
-                            .userId(userId)
-                            .budgetYearMonth(yearMonth)
-                            .yearMonth(yearMonth) // backup 브랜치의 필수 매핑 유지
-                            .mainCategoryId(item.getMainCategoryId())
-                            .targetAmount(item.getAllocatedAmount())
-                            .build())
-                    .collect(java.util.stream.Collectors.toList());
+            List<Budget> newBudgets = new java.util.ArrayList<>();
+            
+            for (com.poco.core.budget.api.request.BudgetRequest.BudgetItemRequest item : items) {
+                // 예산 엔티티 생성
+                newBudgets.add(Budget.builder()
+                        .userId(userId)
+                        .budgetYearMonth(yearMonth)
+                        .yearMonth(yearMonth)
+                        .mainCategoryId(item.getMainCategoryId())
+                        .targetAmount(item.getAllocatedAmount())
+                        .build());
+                        
+                // 계좌 ID가 전달된 경우 해당 PocoAccount를 찾아 카테고리 매핑 업데이트
+                if (item.getAccountId() != null) {
+                    pocoAccountRepository.findById(item.getAccountId()).ifPresent(account -> {
+                        if (account.getUserId().equals(userId)) {
+                            account.assignCategory(item.getMainCategoryId());
+                            pocoAccountRepository.save(account);
+                        }
+                    });
+                }
+            }
             budgetRepository.saveAll(newBudgets);
         }
 
