@@ -68,7 +68,8 @@ export const BudgetReviewStep = () => {
         const total = totalSalary;
 
         const budgetItems: AccountBudgetItem[] = accountList.map((acc: {
-          accountId: number;
+          id: number;
+          accountId?: number;
           bankName: string;
           name?: string;
           accountName?: string;
@@ -96,7 +97,7 @@ export const BudgetReviewStep = () => {
           }
 
           return {
-            accountId: acc.accountId,
+            accountId: acc.id ?? acc.accountId,
             bankName: acc.bankName ?? "",
             accountName: acc.name ?? acc.accountName ?? `계좌 ${idx + 1}`,
             accountNo: acc.accountNo ?? "",
