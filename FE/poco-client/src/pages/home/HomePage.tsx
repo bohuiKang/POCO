@@ -17,6 +17,8 @@ import type {
   DashboardBudgetChip,
   DashboardTransaction,
 } from '@/services/dashboardService';
+import { fetchUserInfo } from '@/services/myService';
+import { useState } from 'react';
 
 /* ── 위험도 뱃지 매핑 ── */
 function riskBadge(level: string | undefined) {
@@ -30,12 +32,34 @@ function riskBadge(level: string | undefined) {
   }
 }
 
+/* ── 급여일 D-Day 계산 ── */
+function calculateDDay(salaryDay: number): string {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let targetDate = new Date(now.getFullYear(), now.getMonth(), salaryDay);
+
+  if (now.getDate() >= salaryDay) {
+    targetDate = new Date(now.getFullYear(), now.getMonth() + 1, salaryDay);
+  }
+
+  const diffTime = targetDate.getTime() - today.getTime();
+  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return 'D-Day';
+  return `D-${diffDays}`;
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
+  const [salaryDay, setSalaryDay] = useState<number | null>(null);
 
   useEffect(() => {
     fetchDashboard();
+    // 급여일 정보 가져오기
+    fetchUserInfo().then((info) => {
+      if (info?.salaryDay) setSalaryDay(info.salaryDay);
+    });
   }, [fetchDashboard]);
 
   /* ── 로딩 ── */
@@ -103,7 +127,14 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${risk.bg}`}>
               <RiskIcon className={`w-3.5 h-3.5 ${risk.text}`} />
-              <span className={`text-[11px] font-black ${risk.text}`}>{risk.label}</span>
+              <span className={`text-[11px] font-black ${risk.text}`}>
+                {risk.label}
+                {risk.label === '안전' && salaryDay && (
+                  <span className="ml-1.5 opacity-70 font-bold border-l border-current pl-1.5">
+                    급여일 {calculateDDay(salaryDay)}
+                  </span>
+                )}
+              </span>
             </div>
           </div>
           <span className="text-xs font-bold text-muted-foreground">
