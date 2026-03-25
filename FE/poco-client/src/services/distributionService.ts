@@ -21,7 +21,9 @@ export const distributionService = {
   /** 현재 대기 중인 분배 제안 조회 */
   getProposal: async (userId: number): Promise<DistributionProposal | null> => {
     const res = await apiClient.get(`/v1/users/${userId}/distribution/proposal`);
-    return res.data?.data ?? null;
+    // apiClient 인터셉터가 이미 response.data를 반환하므로
+    // res = { data: { proposal } } → res.data 가 proposal 객체
+    return (res as { data: DistributionProposal | null })?.data ?? null;
   },
 
   /** 제안 확인 → 이체 실행 */

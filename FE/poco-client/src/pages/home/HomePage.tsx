@@ -19,6 +19,8 @@ import type {
 } from '@/services/dashboardService';
 import { fetchUserInfo, syncMyData } from '@/services/myService';
 import { useState } from 'react';
+import { useDistributionStore } from '@/store/useDistributionStore';
+import { DistributionProposalSheet } from '@/components/poco/distribution/DistributionProposalSheet';
 
 /* ── 위험도 뱃지 매핑 ── */
 function riskBadge(level: 'DANGER' | 'CAUTION' | 'NORMAL' | undefined) {
@@ -53,49 +55,76 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
   const [salaryDay, setSalaryDay] = useState<number | null>(null);
+  const [showDistribution, setShowDistribution] = useState(false);
+  const { fetchProposal, proposal } = useDistributionStore();
 
   useEffect(() => {
     // 1. 백그라운드 MyData 싱크 (실패해도 진행)
-    syncMyData().then(() => {
-      // 2. 싱크 완료 후 대시보드 최신화
-      fetchDashboard();
-    });
+    syncMyData()
+      .catch((e) => { console.warn('[Home] syncMyData failed:', e); })
+      .finally(async () => {
+        console.log('[Home] syncMyData finally - fetching proposal');
+        // 2. 싱크 완료 후 대시보드 최신화
+        fetchDashboard();
+        // 3. PENDING 분배 제안 있으면 시트 자동 표시
+        try {
+          await fetchProposal();
+          const p = useDistributionStore.getState().proposal;
+          console.log('[Home] proposal after fetch:', p);
+          if (p) {
+            console.log('[Home] setting showDistribution = true');
+            setShowDistribution(true);
+          }
+        } catch (e) {
+          console.error('[Home] fetchProposal error:', e);
+        }
+      });
     // 급여일 정보 가져오기
     fetchUserInfo().then((info) => {
       if (info?.salaryDay) setSalaryDay(info.salaryDay);
     });
-  }, [fetchDashboard]);
+  }, []);
 
+  /* ── 시트는 dashboard 상태와 무관하게 렌더링 ── */
+  const distributionSheet = showDistribution && proposal && (
+    <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
+  );
 
   /* ── 로딩 ── */
   if (isLoading && !dashboard) {
     return (
-      <div className="flex flex-col gap-4 p-5 animate-pulse">
-        <div className="h-40 rounded-3xl bg-muted" />
-        <div className="h-20 rounded-2xl bg-muted" />
-        <div className="grid grid-cols-2 gap-3">
-          <div className="h-28 rounded-2xl bg-muted" />
-          <div className="h-28 rounded-2xl bg-muted" />
+      <>
+        {distributionSheet}
+        <div className="flex flex-col gap-4 p-5 animate-pulse">
+          <div className="h-40 rounded-3xl bg-muted" />
+          <div className="h-20 rounded-2xl bg-muted" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-28 rounded-2xl bg-muted" />
+            <div className="h-28 rounded-2xl bg-muted" />
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   /* ── 에러 / 데이터 없음 ── */
   if (error || !dashboard) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
-        <Wallet className="w-12 h-12 text-muted-foreground/40 mb-4" />
-        <p className="text-sm font-bold text-muted-foreground">
-          {error || '대시보드 데이터가 없습니다.'}
-        </p>
-        <button
-          onClick={() => fetchDashboard()}
-          className="mt-4 px-5 py-2.5 text-sm font-bold text-primary bg-primary/10 rounded-xl active:scale-95 transition-transform"
-        >
-          다시 시도
-        </button>
-      </div>
+      <>
+        {distributionSheet}
+        <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
+          <Wallet className="w-12 h-12 text-muted-foreground/40 mb-4" />
+          <p className="text-sm font-bold text-muted-foreground">
+            {error || '대시보드 데이터가 없습니다.'}
+          </p>
+          <button
+            onClick={() => fetchDashboard()}
+            className="mt-4 px-5 py-2.5 text-sm font-bold text-primary bg-primary/10 rounded-xl active:scale-95 transition-transform"
+          >
+            다시 시도
+          </button>
+        </div>
+      </>
     );
   }
 
@@ -250,6 +279,9 @@ export default function HomePage() {
           <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
         </button>
       </section>
+
+      {/* 분배 제안 시트 — 급여 감지 시 자동 팝업 */}
+      {distributionSheet}
     </div>
   );
 }
