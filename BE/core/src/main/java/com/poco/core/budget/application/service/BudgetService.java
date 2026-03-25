@@ -158,7 +158,9 @@ public class BudgetService {
 
         // 1. 기존 실제 예산 항목이 있다면 제거 (해당 월 기준 전체 교체)
         List<Budget> existing = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, rec.getYearMonth());
-        budgetRepository.deleteAll(existing);
+        if (!existing.isEmpty()) {
+            budgetRepository.deleteAllInBatch(existing);
+        }
 
         // 2. 추천안 상세 항목들을 실제 예산(Budget)으로 복사
         List<Budget> finalizedBudgets = new java.util.ArrayList<>();
@@ -273,7 +275,9 @@ public class BudgetService {
 
         // 2. 기존 해당 월 예산 항목 삭제 (전체 교체)
         List<Budget> existing = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
-        budgetRepository.deleteAll(existing);
+        if (!existing.isEmpty()) {
+            budgetRepository.deleteAllInBatch(existing);
+        }
 
         // 3. 신규 예산 항목 저장 및 계좌-카테고리 매핑 업데이트
         List<com.poco.core.budget.api.request.BudgetRequest.BudgetItemRequest> items = request.getBudgetItems();
