@@ -41,13 +41,14 @@ public class KisWebSocketClient extends TextWebSocketHandler {
     @PostConstruct
     public void connect() {
         try {
-            // KIS 메시지 크기(1009 오류) 대응: WebSocketContainer 싱글톤에 직접 버퍼 설정
+            // KIS 메시지 크기(1009 오류) 대응:
+            // ContainerProvider 싱글톤이 아닌, 직접 생성한 컨테이너를 StandardWebSocketClient에 주입해야 적용됨
             jakarta.websocket.WebSocketContainer container =
                     jakarta.websocket.ContainerProvider.getWebSocketContainer();
-            container.setDefaultMaxTextMessageBufferSize(10 * 1024 * 1024);   // 10MB
-            container.setDefaultMaxBinaryMessageBufferSize(10 * 1024 * 1024); // 10MB
+            container.setDefaultMaxTextMessageBufferSize(16 * 1024 * 1024);   // 16MB
+            container.setDefaultMaxBinaryMessageBufferSize(16 * 1024 * 1024); // 16MB
 
-            StandardWebSocketClient client = new StandardWebSocketClient();
+            StandardWebSocketClient client = new StandardWebSocketClient(container);
             client.execute(this, kisProperties.getWebsocketUrl());
         } catch (Exception e) {
             log.error("Failed to connect to KIS WebSocket", e);
