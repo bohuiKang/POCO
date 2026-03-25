@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { PATHS } from './paths';
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage';
+import SplashPage from '@/pages/splash/SplashPage';
 import PrivateRoute from './PrivateRoute';
 import DefaultLayout from '@/components/layouts/DefaultLayout';
 import HomePage from '@/pages/home/HomePage';
@@ -25,7 +26,7 @@ export const router = createBrowserRouter([
   // 공개 라우트 (인증 불필요)
   {
     path: PATHS.SPLASH,
-    element: <Navigate to={PATHS.ONBOARDING} replace />,
+    element: <SplashPage />,
   },
   {
     path: PATHS.AUTH.LOGIN,
