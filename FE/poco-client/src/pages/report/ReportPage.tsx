@@ -5,8 +5,9 @@ import LastMonthCategoryDonut from "./components/LastMonthCategoryDonut";
 import TopCategoryList from "./components/TopCategoryList";
 import CategoryTrendHistogram from "./components/CategoryTrendHistogram";
 import { useReportStore } from "@/store/useReportStore";
-
 import { CreditCard, Sparkles } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { PATHS } from "@/router/paths";
 
 export default function ReportPage() {
   const {
@@ -17,6 +18,7 @@ export default function ReportPage() {
     fetchReport,
     selectCategory,
   } = useReportStore();
+  const navigate = useNavigate();
 
   const currentMonth = new Date().getMonth() + 1;
 
@@ -24,7 +26,6 @@ export default function ReportPage() {
     fetchReport(currentMonth);
   }, [fetchReport, currentMonth]);
 
-  // 로딩 중
   if (isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center bg-background">
@@ -33,7 +34,6 @@ export default function ReportPage() {
     );
   }
 
-  // 데이터 없음 (API 실패 포함)
   if (!currentReport) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center bg-background">
@@ -77,9 +77,9 @@ export default function ReportPage() {
         />
       )}
 
-      {/* 카드 추천 배너 */}
       <div className="mx-6 mb-12">
         <button
+          onClick={() => navigate(PATHS.CARD_RECOMMENDATION)}
           className="w-full relative overflow-hidden bg-primary p-6 rounded-3xl flex items-center justify-between group active:scale-[0.98] transition-transform shadow-xl shadow-primary/20"
         >
           <div className="flex flex-col items-start gap-1 z-10">

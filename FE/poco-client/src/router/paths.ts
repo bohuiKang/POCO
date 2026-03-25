@@ -17,4 +17,10 @@ export const PATHS = {
     DETAIL: (stockCode: string) => `/invest/${stockCode}`,
   },
   MY: '/my',
+  TRANSACTION: '/transaction',
+  NOTIFICATION: '/notification',
+  CARD_RECOMMENDATION: '/card-recommendation',
+  ACCOUNT: {
+    DETAIL: (id: string | number) => `/account/${id}`,
+  },
 } as const;

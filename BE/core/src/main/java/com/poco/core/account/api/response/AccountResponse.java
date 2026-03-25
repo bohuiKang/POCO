@@ -59,6 +59,21 @@ public class AccountResponse {
                 .build();
     }
 
+    public static AccountResponse from(com.poco.core.account.domain.model.PocoAccount account) {
+        return AccountResponse.builder()
+                .id(account.getAccountId())
+                .name(account.getAccountName())
+                .status(account.getStatus())
+                .bankCode(account.getBankCode())
+                .bankName(account.getBankName())
+                .accountNo(account.getAccountNo())
+                .accountTypeName("자유입출금") // 원본 데이터가 없으므로 기본값
+                .accountBalance(account.getAccountBalance())
+                .currency("KRW") // 기본 통화
+                .isMain(account.getIsPrimary())
+                .build();
+    }
+
     public static AccountResponseBuilder builder() {
         return new AccountResponseBuilder();
     }

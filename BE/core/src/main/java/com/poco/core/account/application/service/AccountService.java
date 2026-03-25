@@ -1,9 +1,8 @@
 package com.poco.core.account.application.service;
 
 import com.poco.core.account.api.response.AccountResponse;
-import com.poco.core.account.domain.model.Account;
-import com.poco.core.account.domain.repository.AccountRepository;
-import com.poco.core.auth.api.facade.AuthQueryFacade;
+import com.poco.core.account.domain.model.PocoAccount;
+import com.poco.core.account.domain.repository.PocoAccountRepository;
 import com.poco.core.global.exception.CustomException;
 import com.poco.core.global.exception.ErrorCode;
 import com.poco.core.global.response.PaginationResponse;
@@ -21,17 +20,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AccountService {
 
-    private final AccountRepository accountRepository;
-    private final AuthQueryFacade authQueryFacade;
+    private final PocoAccountRepository pocoAccountRepository;
     private final TransactionService transactionService;
 
     @Transactional(readOnly = true)
     public PaginationResponse<AccountResponse> getAccounts(Long userId, Pageable pageable) {
-        Long bankUserId = authQueryFacade.getUserById(userId).getBankUserId();
-        if (bankUserId == null) {
-            return PaginationResponse.of(List.of(), pageable, 0);
-        }
-        List<Account> accounts = accountRepository.findAllByBankUserId(bankUserId);
+        List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId);
         // Simple in-memory pagination for now as repository doesn't support it yet
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), accounts.size());
@@ -45,7 +39,7 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public AccountResponse getAccount(Long accountId) {
-        return accountRepository.findById(accountId)
+        return pocoAccountRepository.findById(accountId)
                 .map(AccountResponse::from)
                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND));
     }
@@ -64,31 +58,22 @@ public class AccountService {
     // Keep the old one for internal use if needed, but let's update it to return List for internal
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(Long userId) {
-        Long bankUserId = authQueryFacade.getUserById(userId).getBankUserId();
-        if (bankUserId == null) {
-            return List.of();
-        }
-        return accountRepository.findAllByBankUserId(bankUserId).stream()
+        return pocoAccountRepository.findAllByUserId(userId).stream()
                 .map(AccountResponse::from)
                 .collect(Collectors.toList());
     }
 
     @Transactional
     public AccountResponse updateMainAccount(Long userId, Long accountId) {
-        Long bankUserId = authQueryFacade.getUserById(userId).getBankUserId();
-        if (bankUserId == null) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "금융 계정 연동 정보가 없습니다.");
-        }
-
-        List<Account> accounts = accountRepository.findAllByBankUserId(bankUserId);
+        List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId);
         
-        Account targetAccount = null;
-        for (Account account : accounts) {
+        PocoAccount targetAccount = null;
+        for (PocoAccount account : accounts) {
             if (account.getAccountId().equals(accountId)) {
-                account.updateMain(true);
+                account.markAsPrimary();
                 targetAccount = account;
             } else {
-                account.updateMain(false);
+                account.markAsNonPrimary();
             }
         }
 
@@ -96,6 +81,9 @@ public class AccountService {
             throw new CustomException(ErrorCode.DATA_NOT_FOUND, "해당 사용자의 계좌 정보를 찾을 수 없습니다.");
         }
 
+        pocoAccountRepository.save(targetAccount);
+        // To save others normally we'd need to saveAll or persistence context handles it if they were modified.
+        
         return AccountResponse.from(targetAccount);
     }
 }

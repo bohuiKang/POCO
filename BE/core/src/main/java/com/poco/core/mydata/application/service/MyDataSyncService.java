@@ -78,19 +78,36 @@ public class MyDataSyncService {
                 Long internalAccountId = accountCommandFacade.upsertAccount(accountDto);
                 syncAccountTransactions(internalAccountId, finAccountId, bankUserId);
 
-                // poco_core.accounts 동기화
+                // poco_core.accounts 동기화 (upsert: 없으면 저장, 있으면 잔액/계좌번호 업데이트)
                 if (userId != null) {
                     String bankName = (String) finAcc.get("bankName");
                     String accountName = (String) finAcc.get("accountName");
-                    boolean alreadyExists = pocoAccountRepository.existsByUserIdAndBankName(userId, bankName);
-                    if (!alreadyExists) {
+                    String bankCode = (String) finAcc.get("bankCode");
+                    String accountNo = (String) finAcc.get("accountNo");
+                    Number accountBalanceNum = (Number) finAcc.get("accountBalance");
+                    java.math.BigDecimal accountBalance = accountBalanceNum != null 
+                            ? new java.math.BigDecimal(accountBalanceNum.toString()) 
+                            : java.math.BigDecimal.ZERO;
+
+                    java.util.Optional<PocoAccount> existing = pocoAccountRepository.findByUserIdAndBankName(userId, bankName != null ? bankName : "");
+                    if (existing.isPresent()) {
+                        // 기존 계좌 → 잔액 및 계좌번호 업데이트
+                        PocoAccount existingAccount = existing.get();
+                        existingAccount.updateBalance(accountBalance);
+                        pocoAccountRepository.save(existingAccount);
+                        log.info("poco_core.accounts 잔액 업데이트 - userId: {}, bank: {}, balance: {}", userId, bankName, accountBalance);
+                    } else {
+                        // 신규 계좌 → 저장
                         PocoAccount pocoAccount = PocoAccount.builder()
                                 .userId(userId)
+                                .bankCode(bankCode)
+                                .accountNo(accountNo)
                                 .bankName(bankName != null ? bankName : "")
                                 .accountName(accountName != null ? accountName : "")
+                                .accountBalance(accountBalance)
                                 .build();
-                        pocoAccountRepository.saveAndFlush(pocoAccount);
-                        log.info("poco_core.accounts 저장 완료 - userId: {}, bank: {}", userId, bankName);
+                        pocoAccountRepository.save(pocoAccount);
+                        log.info("poco_core.accounts 신규 저장 - userId: {}, bank: {}, balance: {}", userId, bankName, accountBalance);
                     }
                 }
             } catch (Exception e) {
