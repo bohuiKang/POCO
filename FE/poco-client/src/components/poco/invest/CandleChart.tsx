@@ -13,9 +13,10 @@ import type { CandlePoint } from '@/types/invest';
 
 interface CandleChartProps {
     data: CandlePoint[];
+    viewMode: 'LIVE' | 'ALL';
 }
 
-const ITEM_WIDTH = 56; // 캔들 영역 너비 증가
+const ITEM_WIDTH = 32; // 실시간 모드 고정 너비
 const BUFFER = 10;     // 상하좌우 여유분
 
 const CandleBar = (props: any) => {
@@ -44,20 +45,24 @@ const CandleBar = (props: any) => {
     const bodyHeight = Math.max(bodyBottom - bodyTop, 1);
     const centerX = x + width / 2;
 
+    // 압축 모드일 때는 width가 작아지므로, 몸통 두께를 비례하게 조절 (최대 24px)
+    const bodyWidth = Math.min(width * 0.8, 24);
+
     return (
         <g>
-            <line x1={centerX} y1={yHigh} x2={centerX} y2={bodyTop} stroke={color} strokeWidth={1.5} />
-            <line x1={centerX} y1={bodyBottom} x2={centerX} y2={yLow} stroke={color} strokeWidth={1.5} />
-            {/* 자우 여백을 줄여 캔들 몸통을 더 굵게 표현 */}
-            <rect x={x + 4} y={bodyTop} width={width - 8} height={bodyHeight} fill={color} rx={1.5} />
+            <line x1={centerX} y1={yHigh} x2={centerX} y2={bodyTop} stroke={color} strokeWidth={Math.min(width * 0.1, 1.5)} />
+            <line x1={centerX} y1={bodyBottom} x2={centerX} y2={yLow} stroke={color} strokeWidth={Math.min(width * 0.1, 1.5)} />
+            <rect x={centerX - bodyWidth / 2} y={bodyTop} width={bodyWidth} height={bodyHeight} fill={color} rx={1} />
         </g>
     );
 };
 
-export function CandleChart({ data }: CandleChartProps) {
+export function CandleChart({ data, viewMode }: CandleChartProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
     const [containerWidth, setContainerWidth] = useState(0);
     const [scrollLeft, setScrollLeft] = useState(0);
+
+    const isLive = viewMode === 'LIVE';
 
     // 컨테이너 크기 관찰
     useEffect(() => {
@@ -65,24 +70,26 @@ export function CandleChart({ data }: CandleChartProps) {
         const resizeObserver = new ResizeObserver((entries) => {
             for (let entry of entries) {
                 setContainerWidth(entry.contentRect.width);
-                // 초기 로드 시 또는 데이터 추가 시 오른쪽 끝으로 스크롤
-                if (scrollRef.current) {
+                if (isLive && scrollRef.current) {
                     scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
                 }
             }
         });
         resizeObserver.observe(scrollRef.current);
         return () => resizeObserver.disconnect();
-    }, []);
+    }, [isLive]);
 
     // 스크롤 핸들러
     const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+        if (!isLive) return;
         setScrollLeft(e.currentTarget.scrollLeft);
-    }, []);
+    }, [isLive]);
 
-    // 가상 스크롤 계산
+    // 가상 스크롤 및 전체 너비 계산 (실시간 모드에서만 사용)
     const { visibleData, startIndex, totalWidth } = useMemo(() => {
         const total = data.length * ITEM_WIDTH;
+        if (!isLive) return { visibleData: data, startIndex: 0, totalWidth: 0 };
+
         if (containerWidth === 0) return { visibleData: data.slice(-20), startIndex: Math.max(0, data.length - 20), totalWidth: total };
 
         const startIdx = Math.max(0, Math.floor(scrollLeft / ITEM_WIDTH) - BUFFER);
@@ -94,16 +101,16 @@ export function CandleChart({ data }: CandleChartProps) {
             startIndex: startIdx,
             totalWidth: total
         };
-    }, [data, scrollLeft, containerWidth]);
+    }, [data, scrollLeft, containerWidth, isLive]);
 
     // 데이터가 바뀔 때(실시간 업데이트 등) 오른쪽 끝 유지 여부 결정
     useEffect(() => {
-        if (!scrollRef.current) return;
+        if (!isLive || !scrollRef.current) return;
         const isAtEnd = scrollRef.current.scrollLeft + scrollRef.current.clientWidth >= scrollRef.current.scrollWidth - 100;
         if (isAtEnd) {
             scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
         }
-    }, [data.length]);
+    }, [data.length, isLive]);
 
     if (!data || data.length === 0) {
         return (
@@ -127,30 +134,35 @@ export function CandleChart({ data }: CandleChartProps) {
             <div
                 ref={scrollRef}
                 onScroll={handleScroll}
-                className="w-full h-[280px] overflow-x-auto relative scrollbar-hide select-none"
+                className={`w-full h-[280px] relative scrollbar-hide select-none ${isLive ? 'overflow-x-auto' : 'overflow-visible'}`}
                 style={{ WebkitOverflowScrolling: 'touch' }}
             >
-                {/* 전체 길이를 확보하는 유령 엘리먼트 */}
-                <div style={{ width: totalWidth, height: '100%', position: 'relative' }}>
-                    {/* 실제 차트 영역: 보이는 부분만 렌더링하도록 startIndex만큼 밀어서 배치 */}
+                {/* 실시간 모드는 전체 길이를 확보, 압축 모드는 부모 너비(100%) 사용 */}
+                <div style={{ width: isLive ? totalWidth : '100%', height: '100%', position: 'relative' }}>
+                    {/* 실제 차트 영역 */}
                     <div
                         style={{
                             position: 'absolute',
-                            left: startIndex * ITEM_WIDTH,
-                            width: visibleData.length * ITEM_WIDTH,
+                            left: isLive ? startIndex * ITEM_WIDTH : 0,
+                            width: isLive ? visibleData.length * ITEM_WIDTH : '100%',
                             height: '100%'
                         }}
                     >
                         <ResponsiveContainer width="100%" height="100%">
-                            <ComposedChart data={visibleData} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
+                            <ComposedChart
+                                data={isLive ? visibleData : data}
+                                margin={{ top: 8, right: 10, left: 10, bottom: 0 }}
+                                barGap={0}
+                                barCategoryGap={isLive ? 4 : 1} // 압축 모드에서 본체 간격을 최소화
+                            >
                                 <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#f1f5f9" />
                                 <XAxis
                                     dataKey="time"
                                     axisLine={false}
                                     tickLine={false}
                                     tick={{ fontSize: 9, fill: '#94a3b8', fontWeight: 600 }}
-                                    interval={Math.ceil(visibleData.length / 5)}
-                                    dy={10}
+                                    interval={isLive ? Math.ceil(visibleData.length / 5) : Math.ceil(data.length / 6)}
+                                    dy={8}
                                 />
                                 <YAxis hide domain={[domainMin, domainMax]} />
                                 <Tooltip
@@ -175,11 +187,23 @@ export function CandleChart({ data }: CandleChartProps) {
                                         return null;
                                     }}
                                 />
-                                <Bar
-                                    dataKey="close"
-                                    shape={(props: any) => <CandleBar {...props} minVal={domainMin} maxVal={domainMax} />}
-                                    isAnimationActive={false}
-                                />
+                                {/* 전체 모드에서 데이터가 너무 많으면(80개 초과) 캔들 대신 선으로 표시하여 가독성 확보 */}
+                                {!isLive && data.length > 80 ? (
+                                    <Line
+                                        type="monotone"
+                                        dataKey="close"
+                                        stroke="var(--color-candle-up)"
+                                        strokeWidth={2}
+                                        dot={false}
+                                        isAnimationActive={false}
+                                    />
+                                ) : (
+                                    <Bar
+                                        dataKey="close"
+                                        shape={(props: any) => <CandleBar {...props} minVal={domainMin} maxVal={domainMax} />}
+                                        isAnimationActive={false}
+                                    />
+                                )}
                                 <Line type="monotone" dataKey="MA5" stroke="#fb923c" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls isAnimationActive={false} />
                                 <Line type="monotone" dataKey="MA20" stroke="#a78bfa" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls isAnimationActive={false} />
                                 <Line type="monotone" dataKey="MA60" stroke="#34d399" strokeWidth={1.5} dot={false} strokeDasharray="4 2" connectNulls isAnimationActive={false} />
