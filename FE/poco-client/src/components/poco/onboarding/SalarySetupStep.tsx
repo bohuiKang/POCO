@@ -103,13 +103,6 @@ export const SalarySetupStep = () => {
         >
           {loading ? MSG.BTN.LOADING_SETUP : MSG.BTN.SALARY}
         </BottomCTA>
-        <button
-          className="mt-6 text-muted-foreground text-sm underline hover:text-foreground transition-colors"
-          onClick={() => setStep("BUDGET_ANALYSIS")}
-          disabled={loading}
-        >
-          {MSG.BTN.SKIP}
-        </button>
       </div>
     </div>
   );
