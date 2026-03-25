@@ -29,6 +29,7 @@ public class CardPaymentService {
     private final CardTransactionRepository cardTransactionRepository;
     private final CardRepository cardRepository;
     private final MerchantRepository merchantRepository;
+    private final com.poco.fin.categories.repository.CategoryRepository categoryRepository;
     private final TxUniqueNoGenerator txUniqueNoGenerator;
 
     @Transactional
@@ -39,9 +40,15 @@ public class CardPaymentService {
         Merchant merchant = merchantRepository.findById(request.merchantId())
                 .orElseThrow(() -> new FinException(ErrorCode.MERCHANT_NOT_FOUND));
 
+        com.poco.fin.categories.domain.Category category = categoryRepository.findById(merchant.getCategoryId())
+                .orElseThrow(() -> new FinException(ErrorCode.MERCHANT_NOT_FOUND));
+
         if (request.amount() == null || request.amount().signum() <= 0) {
             throw new FinException(ErrorCode.INVALID_PAYMENT_AMOUNT);
         }
+
+        LocalDate today = request.transactionDate() != null ? request.transactionDate() : LocalDate.now();
+        LocalTime now = request.transactionTime() != null ? request.transactionTime() : LocalTime.now();
 
         String txNo = txUniqueNoGenerator.generateCardTx();
         CardTransaction tx = CardTransaction.builder()
@@ -50,8 +57,9 @@ public class CardPaymentService {
                 .merchantId(merchant.getMerchantId())
                 .merchantName(merchant.getMerchantName())
                 .categoryId(merchant.getCategoryId())
-                .transactionDate(LocalDate.now())
-                .transactionTime(LocalTime.now())
+                .categoryName(category.getCategoryName())
+                .transactionDate(today)
+                .transactionTime(now)
                 .transactionBalance(request.amount())
                 .cardStatus("APPROVED")
                 .build();

@@ -2,10 +2,9 @@ package com.poco.fin.global.util;
 
 import org.springframework.stereotype.Component;
 
-import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.UUID;
 
 /**
  * 거래 고유번호 채번
@@ -16,7 +15,6 @@ import java.util.concurrent.atomic.AtomicLong;
 public class TxUniqueNoGenerator {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd");
-    private static final AtomicLong sequence = new AtomicLong(0);
 
     public String generateAccountTx() {
         return "ATX-" + today() + "-" + nextSeq();
@@ -31,6 +29,6 @@ public class TxUniqueNoGenerator {
     }
 
     private String nextSeq() {
-        return String.format("%06d", sequence.incrementAndGet() % 1_000_000);
+        return UUID.randomUUID().toString().replaceAll("-", "").substring(0, 10).toUpperCase();
     }
 }

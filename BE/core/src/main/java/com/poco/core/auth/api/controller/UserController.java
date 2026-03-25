@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import org.springframework.http.ResponseCookie;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,12 +37,23 @@ public class UserController {
     public ResponseEntity<BaseResponse<UserResponse>> createUser(@Valid @RequestBody CreateUserRequest request) {
         UserResponse response = userService.createUser(request);
         
+        ResponseCookie refreshTokenCookie = ResponseCookie.from("refreshToken", response.getRefreshToken())
+                .httpOnly(true)
+                .secure(true) // HTTPS 환경 권장
+                .path("/")
+                .maxAge(java.time.Duration.ofDays(14))
+                .sameSite("Strict")
+                .build();
+        
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(response.getUserId())
                 .toUri();
         
-        return ResponseEntity.status(HttpStatus.CREATED).location(location).body(BaseResponse.ok(response));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header(org.springframework.http.HttpHeaders.SET_COOKIE, refreshTokenCookie.toString())
+                .location(location)
+                .body(BaseResponse.ok(response));
     }
 
     @PreAuthorize("#userId == authentication.principal")

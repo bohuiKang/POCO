@@ -76,4 +76,29 @@ public class SessionController {
         
         return ResponseEntity.ok(BaseResponse.ok(response));
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(value = "refreshToken", required = false) String refreshToken) {
+        
+        if (refreshToken != null) {
+            try {
+                sessionService.logout(refreshToken);
+            } catch (Exception e) {
+                // Ignore invalid token
+            }
+        }
+        
+        ResponseCookie deleteCookie = ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(0) // Cookies are removed
+                .sameSite("Strict")
+                .build();
+                
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, deleteCookie.toString())
+                .build();
+    }
 }

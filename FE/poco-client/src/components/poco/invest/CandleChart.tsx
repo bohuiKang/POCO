@@ -70,7 +70,7 @@ export function CandleChart({ data }: CandleChartProps) {
     return (
         <div className="w-full mt-4">
             <div className="w-full h-[280px]">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="99%" height="100%">
                     <ComposedChart data={data} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
                         <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#f1f5f9" />
                         <XAxis

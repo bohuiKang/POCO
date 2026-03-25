@@ -24,12 +24,12 @@ public class BankAccountVerificationController {
 
     @Operation(summary = "✨ 1원 송금 요청")
     @PostMapping
-    public ResponseEntity<BankAccountVerificationResponse> createBankAccountVerification(
+    public BaseResponse<BankAccountVerificationResponse> createBankAccountVerification(
             @LoginUser Long userId,
             @RequestBody @Valid CreateBankAccountVerificationRequest request) {
         BankAccountVerificationResponse response = bankAccountVerificationService.createBankAccountVerification(userId,
                 request);
-        return ResponseEntity.ok(response);
+        return BaseResponse.ok(response);
     }
 
     @Operation(summary = "✨ 송금 코드 확인")
