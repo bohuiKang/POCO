@@ -7,6 +7,7 @@ import InvestPage from '@/pages/invest/InvestPage';
 import StockDashboardPage from '@/pages/invest/StockDashboardPage';
 import ReportPage from '@/pages/report/ReportPage';
 import MyPage from '@/pages/my/MyPage';
+import HomePage from '@/pages/home/HomePage';
 
 // 임시 페이지 컴포넌트 (나중에 실제 컴포넌트로 교체)
 const DummyPage = ({ name }: { name: string }) => (
@@ -36,15 +37,13 @@ export const router = createBrowserRouter([
   },
 
   // 보호 라우트 (인증 필요)
-  // PrivateRoute → DefaultLayout → 각 페이지
-  // DefaultLayout이 경로에 따라 BottomNav 자동 표시/숨김
   {
     element: <PrivateRoute />,
     children: [
       {
         element: <DefaultLayout />,
         children: [
-          { path: PATHS.HOME, element: <DummyPage name="Home" /> },
+          { path: PATHS.HOME, element: <HomePage /> },
           { path: PATHS.ASSET.ROOT, element: <DummyPage name="Asset" /> },
           { path: PATHS.BUDGET, element: <DummyPage name="Budget" /> },
           { path: PATHS.REPORT, element: <ReportPage /> },
