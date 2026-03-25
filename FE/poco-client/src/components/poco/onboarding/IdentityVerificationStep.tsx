@@ -189,7 +189,7 @@ export const IdentityVerificationStep = () => {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background to-transparent z-20">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background to-transparent z-20">
         {!verificationId ? (
           <BottomCTA
             onClick={requestVerification}

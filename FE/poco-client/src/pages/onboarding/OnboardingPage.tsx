@@ -148,7 +148,7 @@ export const OnboardingPage = () => {
 
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background sm:bg-slate-50">
-      <main className="flex-1 flex flex-col max-w-md mx-auto w-full bg-background sm:shadow-lg sm:border-x border-slate-200 relative overflow-x-hidden">
+      <main className="flex-1 flex flex-col max-w-[430px] mx-auto w-full bg-background sm:shadow-lg sm:border-x border-slate-200 relative overflow-x-hidden">
         {renderStep()}
       </main>
     </div>

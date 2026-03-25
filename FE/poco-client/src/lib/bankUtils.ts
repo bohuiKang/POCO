@@ -7,6 +7,10 @@ import nh from '@/assets/banks/nh.svg';
 import shinhan from '@/assets/banks/shinhan.png';
 import toss from '@/assets/banks/toss.png';
 import woori from '@/assets/banks/woori.png';
+import kbank from '@/assets/banks/kbank.png';
+import kdb from '@/assets/banks/kdb.png';
+import suhyup from '@/assets/banks/suhyup.jpg';
+
 
 /**
  * 기관 ID 또는 한글 은행명 → 로고 이미지 URL
@@ -22,11 +26,15 @@ const BANK_IMAGE_MAP: Record<string, string> = {
   kakao,
   toss,
   ibk,
+  kbank,
+  kdb,
+  suhyup,
 
   // 한글 은행명 (AccountSelectionStep API 응답 bankName)
   신한: shinhan,
   신한은행: shinhan,
   국민: kb,
+  국민은행: kb,
   KB국민: kb,
   'KB국민은행': kb,
   우리: woori,
@@ -43,6 +51,12 @@ const BANK_IMAGE_MAP: Record<string, string> = {
   IBK: ibk,
   기업: ibk,
   IBK기업은행: ibk,
+  케이뱅크: kbank,
+  K뱅크: kbank,
+  KDB: kdb,
+  산업은행: kdb,
+  수협: suhyup,
+  수협은행: suhyup,
 };
 
 /** 배지 배경색 (로고 없을 때 폴백) */
@@ -57,6 +71,12 @@ const BANK_COLOR_MAP: Record<string, string> = {
   카카오: 'bg-yellow-400 text-black',
   토스: 'bg-blue-600 text-white',
   IBK: 'bg-blue-900 text-white',
+  케이뱅크: 'bg-green-600 text-white',
+  K뱅크: 'bg-green-600 text-white',
+  KDB: 'bg-blue-900 text-white',
+  산업은행: 'bg-blue-900 text-white',
+  수협: 'bg-green-600 text-white',
+  수협은행: 'bg-green-600 text-white',
 };
 
 /**

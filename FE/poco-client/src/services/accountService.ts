@@ -11,6 +11,7 @@ export interface AccountItem {
   currency: string;
   isMain: boolean;
   status: string;
+  recommendedAmount?: number; // AI 추천 예산 금액
 }
 
 export interface AccountPage {

@@ -35,6 +35,9 @@ interface OnboardingState {
   // 기존 유저 본인인증 후 PIN 확인 전 임시 온보딩 상태 보관
   pendingOnboardingStatus: string | null;
 
+  // 마이데이터 연동 전 임시 보관 (인증 시점)
+  myDataPayload: { institutionIds: string[]; pin: string } | null;
+
   // Actions
   setStep: (step: OnboardingStep) => void;
   setIdentityVerificationId: (id: number) => void;
@@ -43,6 +46,7 @@ interface OnboardingState {
   setSalaryAmount: (amount: number) => void;
   setPendingOnboardingStatus: (status: string | null) => void;
   setBudgetRecommendationId: (id: number) => void;
+  setMyDataPayload: (payload: { institutionIds: string[]; pin: string } | null) => void;
   clearOnboarding: () => void;
 }
 
@@ -60,8 +64,10 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   setBankAccountVerificationId: (id) => set({ bankAccountVerificationId: id }),
   setTempUser: (name, phoneNumber) => set((state) => ({ tempUser: { ...state.tempUser, name, phoneNumber } })),
   setSalaryAmount: (amount) => set({ salaryAmount: amount }),
+  myDataPayload: null,
   setPendingOnboardingStatus: (status) => set({ pendingOnboardingStatus: status }),
   setBudgetRecommendationId: (id) => set({ budgetRecommendationId: id }),
+  setMyDataPayload: (payload) => set({ myDataPayload: payload }),
 
   clearOnboarding: () => set({
     currentStep: 'TERMS_CONSENT',
@@ -71,5 +77,6 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     salaryAmount: null,
     budgetRecommendationId: null,
     pendingOnboardingStatus: null,
+    myDataPayload: null,
   })
 }));

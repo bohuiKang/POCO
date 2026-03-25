@@ -17,25 +17,49 @@ import type {
   DashboardBudgetChip,
   DashboardTransaction,
 } from '@/services/dashboardService';
+import { fetchUserInfo } from '@/services/myService';
+import { useState } from 'react';
 
 /* ── 위험도 뱃지 매핑 ── */
-function riskBadge(level: string | undefined) {
+function riskBadge(level: 'DANGER' | 'CAUTION' | 'NORMAL' | undefined) {
   switch (level) {
-    case 'HIGH':
+    case 'DANGER':
       return { label: '과소비 위험', icon: AlertTriangle, bg: 'bg-red-50', text: 'text-red-600', bar: 'bg-red-500' };
-    case 'MEDIUM':
+    case 'CAUTION':
       return { label: '주의', icon: TrendingDown, bg: 'bg-amber-50', text: 'text-amber-600', bar: 'bg-amber-500' };
     default:
-      return { label: '안전', icon: ShieldCheck, bg: 'bg-emerald-50', text: 'text-emerald-600', bar: 'bg-emerald-500' };
+      return { label: '안전', icon: ShieldCheck, bg: 'bg-green-50', text: 'text-green-600', bar: 'bg-green-500' };
   }
+}
+
+/* ── 급여일 D-Day 계산 ── */
+function calculateDDay(salaryDay: number): string {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let targetDate = new Date(now.getFullYear(), now.getMonth(), salaryDay);
+
+  if (now.getDate() >= salaryDay) {
+    targetDate = new Date(now.getFullYear(), now.getMonth() + 1, salaryDay);
+  }
+
+  const diffTime = targetDate.getTime() - today.getTime();
+  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return 'D-Day';
+  return `D-${diffDays}`;
 }
 
 export default function HomePage() {
   const navigate = useNavigate();
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
+  const [salaryDay, setSalaryDay] = useState<number | null>(null);
 
   useEffect(() => {
     fetchDashboard();
+    // 급여일 정보 가져오기
+    fetchUserInfo().then((info) => {
+      if (info?.salaryDay) setSalaryDay(info.salaryDay);
+    });
   }, [fetchDashboard]);
 
   /* ── 로딩 ── */
@@ -90,10 +114,25 @@ export default function HomePage() {
               <p className="text-sm font-bold text-white/80">{dashboard.mainAccount.bankName}</p>
             </div>
           </div>
-          <p className="relative z-10 text-3xl font-black tracking-tight">
+          <p className="relative z-10 text-3xl font-black tracking-tight mb-6">
             {dashboard.mainAccount.balance.toLocaleString()}
             <span className="text-lg font-bold text-white/70 ml-0.5">원</span>
           </p>
+
+          <div className="relative z-10 flex gap-2">
+            <button
+              onClick={() => navigate(PATHS.ACCOUNT.DETAIL(dashboard.mainAccount!.accountId))}
+              className="flex-1 py-3 px-4 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-2xl text-sm font-bold transition-all active:scale-95"
+            >
+              내역 보기
+            </button>
+            <button
+              onClick={() => alert('이체 기능은 준비 중입니다.')}
+              className="flex-1 py-3 px-4 bg-white text-primary rounded-2xl text-sm font-black shadow-sm transition-all active:scale-95"
+            >
+              이체하기
+            </button>
+          </div>
         </section>
       )}
 
@@ -103,7 +142,14 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${risk.bg}`}>
               <RiskIcon className={`w-3.5 h-3.5 ${risk.text}`} />
-              <span className={`text-[11px] font-black ${risk.text}`}>{risk.label}</span>
+              <span className={`text-[11px] font-black ${risk.text}`}>
+                {risk.label}
+                {risk.label === '안전' && salaryDay && (
+                  <span className="ml-1.5 opacity-70 font-bold border-l border-current pl-1.5">
+                    급여일 {calculateDDay(salaryDay)}
+                  </span>
+                )}
+              </span>
             </div>
           </div>
           <span className="text-xs font-bold text-muted-foreground">
@@ -145,7 +191,7 @@ export default function HomePage() {
           <div className="flex items-center justify-between mb-3 px-0.5">
             <h2 className="text-[15px] font-black text-foreground flex items-center gap-1.5">
               <PieChart className="w-4 h-4 text-primary" />
-              카테고리 예산
+              카테고리 예산 통장
             </h2>
             <button
               onClick={() => navigate(PATHS.BUDGET)}
