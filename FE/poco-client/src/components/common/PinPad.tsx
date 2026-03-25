@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import { ShieldCheck, ShieldAlert, CheckCircle2, Delete } from "lucide-react";
+import { ShieldCheck, ShieldAlert, Delete } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
+import Lottie from "lottie-react";
+import successCheck from "@/assets/animations/success_check.json";
 
 interface PinPadProps {
   onComplete: (pin: string) => void;
@@ -81,7 +83,7 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
 
         <div className="flex-1 flex flex-col justify-center text-center relative z-10">
           <div className="w-24 h-24 rounded-[32px] bg-white border border-emerald-50 shadow-lg shadow-emerald-500/10 flex items-center justify-center mx-auto mb-10 animate-in zoom-in-50 duration-700">
-            <CheckCircle2 className="w-12 h-12 text-emerald-500" />
+            <Lottie animationData={successCheck} loop={false} className="w-16 h-16" />
           </div>
 
           <h1 className="text-3xl mb-6 tracking-tight font-bold">
