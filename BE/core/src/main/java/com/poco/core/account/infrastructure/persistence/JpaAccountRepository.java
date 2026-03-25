@@ -19,4 +19,7 @@ public interface JpaAccountRepository extends JpaRepository<Account, Long>, Acco
 
     @Override
     boolean existsByBankUserIdAndAccountNo(Long bankUserId, String accountNo);
+
+    @Override
+    Optional<Account> findFirstByBankUserIdAndBankCode(Long bankUserId, String bankCode);
 }

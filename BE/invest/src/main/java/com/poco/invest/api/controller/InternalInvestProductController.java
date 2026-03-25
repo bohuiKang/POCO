@@ -37,6 +37,7 @@ public class InternalInvestProductController {
     private final ProductIndicatorService productIndicatorService;
     private final InvestmentOrderRepository investmentOrderRepository;
     private final InvestmentHoldingRepository investmentHoldingRepository;
+    private final com.poco.invest.infrastructure.client.FinTransferClient finTransferClient;
 
     @GetMapping("/etf-products")
     public List<ProductResponse> getAllProducts() {
@@ -113,14 +114,39 @@ public class InternalInvestProductController {
         Long investmentUserId = request.getInvestmentUserId();
         InvestmentUser user = investmentUserRepository.findById(investmentUserId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        
-        InvestmentAccountConnection connection = investmentAccountConnectionRepository.save(InvestmentAccountConnection.builder()
-                .investmentUser(user)
-                .brokerCode(request.getBrokerCode())
-                .connectionStatus("CONNECTED")
-                .connectedAt(LocalDateTime.now())
-                .build());
-        
+
+        // 이미 연동된 경우 기존 연동 반환 (중복 INSERT 방지)
+        InvestmentAccountConnection connection = investmentAccountConnectionRepository
+                .findByInvestmentUserId(investmentUserId)
+                .orElseGet(() -> investmentAccountConnectionRepository.save(
+                        InvestmentAccountConnection.builder()
+                                .investmentUser(user)
+                                .brokerCode(request.getBrokerCode() != null ? request.getBrokerCode() : "238")
+                                .connectionStatus("CONNECTED")
+                                .connectedAt(LocalDateTime.now())
+                                .build()
+                ));
+
+        // investment_account 자동 생성 또는 업데이트
+        String finAccountNo = request.getFinAccountNo();
+        String accountName = user.getName() + "의 미래에셋 증권계좌";
+        String accountNo = finAccountNo != null ? finAccountNo : "INVEST-" + investmentUserId;
+
+        if (!investmentAccountRepository.existsByInvestmentUserId(investmentUserId)) {
+            // 최초 연동: 신규 생성
+            investmentAccountRepository.save(InvestmentAccount.builder()
+                    .investmentUser(user)
+                    .accountNo(accountNo)
+                    .accountName(accountName)
+                    .finAccountNo(finAccountNo)
+                    .cashBalance(java.math.BigDecimal.ZERO)
+                    .status("ACTIVE")
+                    .build());
+        } else {
+            // 재연동: 실제 계좌번호로 업데이트 (이전에 KSD- 형태로 잘못 생성된 경우 포함)
+            investmentAccountRepository.updateAccountInfoByUserId(investmentUserId, accountNo, accountName, finAccountNo);
+        }
+
         return new AccountConnectionResponse(connection.getId(), user.getId(), connection.getBrokerCode(), connection.getConnectionStatus(), connection.getConnectedAt().toString());
     }
 
@@ -140,31 +166,45 @@ public class InternalInvestProductController {
         EtfProduct product = etfProductRepository.findById(request.getEtfProductId())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid ETF Product ID"));
 
-        BigDecimal totalAmount = product.getCurrentPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
-        
-        String orderType = request.getSide(); // Using 'side' from OrderRequest
-        
-        if ("BUY".equalsIgnoreCase(orderType)) {
-            account.deductBalance(totalAmount);
-            InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
-                    .orElseGet(() -> InvestmentHolding.builder()
-                            .investmentAccount(account)
-                            .etfProduct(product)
-                            .quantity(0)
-                            .averageBuyPrice(BigDecimal.ZERO)
-                            .build());
-            holding.updateHolding(request.getQuantity().intValue(), product.getCurrentPrice());
-            investmentHoldingRepository.save(holding);
-        } else if ("SELL".equalsIgnoreCase(orderType)) {
-            InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
-                    .orElseThrow(() -> new IllegalArgumentException("No holdings to sell"));
-            holding.updateHolding(-request.getQuantity().intValue(), product.getCurrentPrice());
-            account.addBalance(totalAmount);
-            if (holding.getQuantity() == 0) {
-                investmentHoldingRepository.delete(holding);
-            } else {
+        String orderType = request.getSide();
+        if (orderType == null || orderType.isBlank()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "orderType(side) is required");
+        }
+
+        // currentPrice가 null이거나 0이면 request.price 사용, 그것도 없으면 0
+        BigDecimal unitPrice = (product.getCurrentPrice() != null && product.getCurrentPrice().compareTo(BigDecimal.ZERO) > 0)
+                ? product.getCurrentPrice()
+                : (request.getPrice() != null ? request.getPrice() : BigDecimal.ZERO);
+
+        BigDecimal totalAmount = unitPrice.multiply(BigDecimal.valueOf(request.getQuantity()));
+
+        try {
+            if ("BUY".equalsIgnoreCase(orderType)) {
+                account.deductBalance(totalAmount);
+                InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
+                        .orElseGet(() -> InvestmentHolding.builder()
+                                .investmentAccount(account)
+                                .etfProduct(product)
+                                .quantity(0)
+                                .averageBuyPrice(BigDecimal.ZERO)
+                                .build());
+                holding.updateHolding(request.getQuantity().intValue(), unitPrice);
                 investmentHoldingRepository.save(holding);
+            } else if ("SELL".equalsIgnoreCase(orderType)) {
+                InvestmentHolding holding = investmentHoldingRepository.findByInvestmentAccountIdAndEtfProductId(account.getId(), product.getId())
+                        .orElseThrow(() -> new IllegalArgumentException("No holdings to sell"));
+                holding.updateHolding(-request.getQuantity().intValue(), unitPrice);
+                account.addBalance(totalAmount);
+                if (holding.getQuantity() == 0) {
+                    investmentHoldingRepository.delete(holding);
+                } else {
+                    investmentHoldingRepository.save(holding);
+                }
             }
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage());
         }
 
         InvestmentOrder order = InvestmentOrder.builder()
@@ -172,7 +212,7 @@ public class InternalInvestProductController {
                 .etfProduct(product)
                 .orderType(orderType.toUpperCase())
                 .quantity(request.getQuantity().intValue())
-                .price(product.getCurrentPrice())
+                .price(unitPrice)
                 .totalAmount(totalAmount)
                 .orderStatus("FILLED")
                 .orderedAt(LocalDateTime.now())
@@ -180,6 +220,16 @@ public class InternalInvestProductController {
         
         investmentOrderRepository.save(order);
         investmentAccountRepository.save(account);
+
+        // 금융망에 이체 기록 (미래에셋 ↔ 한국예탁결제원)
+        finTransferClient.recordEtfTransaction(
+                account.getFinAccountNo(),
+                orderType.toUpperCase(),
+                totalAmount,
+                product.getTicker(),
+                request.getQuantity().intValue()
+        );
+
 
         return new OrderResponse(
                 order.getId(), 
@@ -242,5 +292,19 @@ public class InternalInvestProductController {
 
     private InvestmentAccountResponse mapToAccountResponse(InvestmentAccount a) {
         return new InvestmentAccountResponse(a.getId(), a.getInvestmentUser().getId(), a.getAccountNo(), a.getStatus(), a.getCashBalance());
+    }
+
+    @PatchMapping("/investment-accounts/{investmentAccountId}/cash-balance")
+    @jakarta.transaction.Transactional
+    @Operation(summary = "예수금 동기화", description = "마이데이터 동기화 시 증권 계좌 예수금을 갱신합니다.")
+    public InvestmentAccountResponse syncCashBalance(
+            @PathVariable Long investmentAccountId,
+            @RequestBody java.util.Map<String, Object> body) {
+        InvestmentAccount account = investmentAccountRepository.findById(investmentAccountId)
+                .orElseThrow(() -> new IllegalArgumentException("Account not found: " + investmentAccountId));
+        BigDecimal newBalance = new BigDecimal(body.get("cashBalance").toString());
+        account.updateCashBalance(newBalance);
+        investmentAccountRepository.save(account);
+        return mapToAccountResponse(account);
     }
 }

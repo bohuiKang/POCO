@@ -7,6 +7,7 @@ import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
@@ -18,7 +19,7 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
     private final UserRepository userRepository;
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void saveTransaction(TransactionSyncDto dto) {
         java.time.LocalDateTime transactionAt = java.time.LocalDateTime.of(dto.getTransactionDate(),
                 dto.getTransactionTime());
@@ -47,12 +48,18 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
                 .subCategoryId(classification.getSubCategoryId())
                 .isReflectedInSpending(classification.isReflectedInSpending())
                 .build();
-        transactionRepository.save(tx);
+        transactionRepository.saveAndFlush(tx);
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public boolean existsByFinTransactionId(Long finTransactionId) {
         return transactionRepository.existsByFinTransactionId(finTransactionId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public boolean existsByTransactionUniqueNo(String transactionUniqueNo) {
+        return transactionRepository.existsByTransactionUniqueNo(transactionUniqueNo);
     }
 }

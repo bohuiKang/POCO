@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 public class InvestmentHoldingResponse {
     private Long holdingId;
     private Long etfProductId;
+    private String ticker;
+    private String productName;
     private Integer quantity;
     private BigDecimal averageBuyPrice;
 }

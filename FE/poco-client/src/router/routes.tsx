@@ -8,6 +8,9 @@ import ReportPage from '@/pages/report/ReportPage';
 import TransactionPage from '@/pages/transaction/TransactionPage';
 import NotificationPage from '@/pages/notification/NotificationPage';
 import AccountDetailPage from '@/pages/account/AccountDetailPage';
+import InvestPage from '@/pages/invest/InvestPage';
+import StockDashboardPage from '@/pages/invest/StockDashboardPage';
+import MyPage from '@/pages/my/MyPage';
 
 // 임시 페이지 컴포넌트 (미구현 도메인)
 const DummyPage = ({ name }: { name: string }) => (
@@ -31,6 +34,10 @@ export const router = createBrowserRouter([
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
   },
+  {
+    path: `${PATHS.INVEST.ROOT}/:stockCode`,
+    element: <StockDashboardPage />,
+  },
 
   // 보호 라우트 (인증 필요)
   {
@@ -43,8 +50,8 @@ export const router = createBrowserRouter([
           { path: PATHS.ASSET.ROOT,          element: <DummyPage name="Asset" /> },
           { path: PATHS.BUDGET,              element: <DummyPage name="Budget" /> },
           { path: PATHS.REPORT,              element: <ReportPage /> },
-          { path: PATHS.INVEST,              element: <DummyPage name="Invest" /> },
-          { path: PATHS.MY,                  element: <DummyPage name="My" /> },
+          { path: PATHS.INVEST.ROOT,         element: <InvestPage /> },
+          { path: PATHS.MY,                  element: <MyPage /> },
           { path: PATHS.TRANSACTION,         element: <TransactionPage /> },
           { path: PATHS.ACCOUNT.DETAIL(':id'), element: <AccountDetailPage /> },
           { path: PATHS.NOTIFICATION,        element: <NotificationPage /> },
@@ -60,5 +67,3 @@ export const router = createBrowserRouter([
     element: <Navigate to={PATHS.ONBOARDING} replace />,
   },
 ]);
-
-

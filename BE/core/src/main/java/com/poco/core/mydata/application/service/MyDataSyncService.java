@@ -34,12 +34,10 @@ public class MyDataSyncService {
     private final CardCommandFacade cardCommandFacade;
     private final PocoAccountRepository pocoAccountRepository;
 
-    @Transactional
     public void syncAll(Long bankUserId) {
         syncAll(bankUserId, null);
     }
 
-    @Transactional
     public void syncAll(Long bankUserId, Long userId) {
         log.info("Starting full sync for bankUserId: {}, userId: {}", bankUserId, userId);
         syncAccounts(bankUserId, userId);
@@ -47,12 +45,10 @@ public class MyDataSyncService {
         log.info("Full sync completed for bankUserId: {}", bankUserId);
     }
 
-    @Transactional
     public void syncAccounts(Long bankUserId) {
         syncAccounts(bankUserId, null);
     }
 
-    @Transactional
     public void syncAccounts(Long bankUserId, Long userId) {
         List<Map<String, Object>> finAccounts = finAccountClient.getAccountsByUserId(bankUserId);
         if (finAccounts == null) return;
@@ -131,6 +127,11 @@ public class MyDataSyncService {
                 Long finTxId = ((Number) txIdObj).longValue();
 
                 if (transactionCommandFacade.existsByFinTransactionId(finTxId)) {
+                    continue;
+                }
+
+                String txUniqueNo = (String) finTx.get("transactionUniqueNo");
+                if (txUniqueNo != null && transactionCommandFacade.existsByTransactionUniqueNo(txUniqueNo)) {
                     continue;
                 }
 

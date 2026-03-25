@@ -10,7 +10,7 @@ import { PATHS } from '@/router/paths';
 export default function DefaultLayout() {
   const location = useLocation();
 
-  const mainTabs = [PATHS.HOME, PATHS.REPORT, PATHS.INVEST, PATHS.MY];
+  const mainTabs = [PATHS.HOME, PATHS.REPORT, PATHS.INVEST.ROOT, PATHS.MY];
   const isMainTab = mainTabs.includes(location.pathname as (typeof mainTabs)[number]);
 
   return (

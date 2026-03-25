@@ -27,8 +27,10 @@ public class InternalInvestRequests {
     public static class AccountConnectionRequest {
         @Schema(description = "투자 사용자 ID", example = "1")
         private Long investmentUserId;
-        @Schema(description = "증권사 코드", example = "BROKER001")
+        @Schema(description = "증권사 코드", example = "238")
         private String brokerCode;
+        @Schema(description = "금융망 미래에셋 계좌번호", example = "23812345678")
+        private String finAccountNo;
     }
 
     @Data

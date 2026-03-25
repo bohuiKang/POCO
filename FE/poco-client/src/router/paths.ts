@@ -12,7 +12,10 @@ export const PATHS = {
   },
   BUDGET: '/budget',
   REPORT: '/report',
-  INVEST: '/invest',
+  INVEST: {
+    ROOT: '/invest',
+    DETAIL: (stockCode: string) => `/invest/${stockCode}`,
+  },
   MY: '/my',
   TRANSACTION: '/transaction',
   NOTIFICATION: '/notification',

@@ -4,20 +4,21 @@ import redis
 # Upstash Redis 연결 설정
 REDIS_HOST = os.getenv('REDIS_HOST')
 REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
-REDIS_PASSWORD = os.getenv('REDIS_PASSWORD')
+REDIS_PASSWORD = os.getenv('REDIS_PASSWORD') or None  # 이 줄만 수정
 
 
 def get_redis_client() -> redis.Redis:
-    """
-    Redis 클라이언트 생성
-    Upstash Redis 사용 (SSL 필요)
-    """
+    # SSL은 비밀번호가 있고, 그게 빈 문자열이 아닐 때만 사용 (Upstash 등 외부는 비밀번호 필수 + SSL 사용)
+    # 로컬 Docker Redis는 비밀번호 없음 -> SSL False
+    use_ssl = bool(REDIS_PASSWORD)
     return redis.Redis(
         host=REDIS_HOST,
         port=REDIS_PORT,
         password=REDIS_PASSWORD,
-        ssl=True,                # Upstash는 SSL 필수
-        decode_responses=True    # 문자열로 자동 변환
+        ssl=use_ssl,
+        decode_responses=True,
+        socket_timeout=5,
+        socket_connect_timeout=5
     )
 
 

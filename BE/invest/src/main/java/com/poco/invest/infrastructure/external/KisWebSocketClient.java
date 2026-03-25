@@ -41,12 +41,13 @@ public class KisWebSocketClient extends TextWebSocketHandler {
     @PostConstruct
     public void connect() {
         try {
+            // KIS 메시지 크기(1009 오류) 대응: WebSocketContainer 싱글톤에 직접 버퍼 설정
+            jakarta.websocket.WebSocketContainer container =
+                    jakarta.websocket.ContainerProvider.getWebSocketContainer();
+            container.setDefaultMaxTextMessageBufferSize(10 * 1024 * 1024);   // 10MB
+            container.setDefaultMaxBinaryMessageBufferSize(10 * 1024 * 1024); // 10MB
+
             StandardWebSocketClient client = new StandardWebSocketClient();
-            // Increase buffer size to avoid "The decoded text message was too big for the output buffer" (code 1009)
-            client.setUserProperties(Map.of(
-                    "org.apache.tomcat.websocket.textBufferSize", 1024000,
-                    "org.apache.tomcat.websocket.binaryBufferSize", 1024000
-            ));
             client.execute(this, kisProperties.getWebsocketUrl());
         } catch (Exception e) {
             log.error("Failed to connect to KIS WebSocket", e);
