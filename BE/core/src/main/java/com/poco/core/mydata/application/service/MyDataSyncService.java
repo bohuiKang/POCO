@@ -11,6 +11,7 @@ import com.poco.core.transaction.api.facade.TransactionCommandFacade;
 import com.poco.core.transaction.api.facade.TransactionSyncDto;
 import com.poco.core.account.domain.model.PocoAccount;
 import com.poco.core.account.domain.repository.PocoAccountRepository;
+import com.poco.core.distribution.application.service.BudgetDistributionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ public class MyDataSyncService {
     private final TransactionCommandFacade transactionCommandFacade;
     private final CardCommandFacade cardCommandFacade;
     private final PocoAccountRepository pocoAccountRepository;
+    private final BudgetDistributionService budgetDistributionService;
 
     public void syncAll(Long bankUserId) {
         syncAll(bankUserId, null);
@@ -43,6 +45,15 @@ public class MyDataSyncService {
         syncAccounts(bankUserId, userId);
         syncCards(bankUserId);
         log.info("Full sync completed for bankUserId: {}", bankUserId);
+
+        // 월급 감지 — userId 있을 때만(최초 sync 이후 수동 sync), isFirstSync=false
+        if (userId != null) {
+            try {
+                budgetDistributionService.tryCreateProposal(userId, false);
+            } catch (Exception e) {
+                log.warn("Budget distribution detection failed: {}", e.getMessage());
+            }
+        }
     }
 
     public void syncAccounts(Long bankUserId) {
@@ -91,11 +102,12 @@ public class MyDataSyncService {
 
                     java.util.Optional<PocoAccount> existing = pocoAccountRepository.findByUserIdAndBankName(userId, bankName != null ? bankName : "");
                     if (existing.isPresent()) {
-                        // 기존 계좌 → 잔액 및 계좌번호 업데이트
+                        // 기존 계좌 → 잔액 및 누락된 계좌번호 업데이트
                         PocoAccount existingAccount = existing.get();
                         existingAccount.updateBalance(accountBalance);
+                        existingAccount.updateAccountInfo(accountNo, bankCode);
                         pocoAccountRepository.save(existingAccount);
-                        log.info("poco_core.accounts 잔액 업데이트 - userId: {}, bank: {}, balance: {}", userId, bankName, accountBalance);
+                        log.info("poco_core.accounts 잔액 및 계좌번호 업데이트 - userId: {}, bank: {}, balance: {}, accountNo: {}", userId, bankName, accountBalance, accountNo);
                     } else {
                         // 신규 계좌 → 저장
                         PocoAccount pocoAccount = PocoAccount.builder()

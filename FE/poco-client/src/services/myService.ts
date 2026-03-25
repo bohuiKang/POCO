@@ -51,3 +51,18 @@ export const setMainAccount = async (accountId: number): Promise<void> => {
   if (!userId) return;
   await apiClient.patch(`/v1/accounts/users/${userId}/accounts/${accountId}/main`);
 };
+
+/**
+ * 홈 진입 시 MyData 수동 동기화 요청
+ * 실패해도 화면 렌더링에 영향 없음
+ */
+export const syncMyData = async (): Promise<void> => {
+  const userId = useAuthStore.getState().userId;
+  if (!userId) return;
+  try {
+    await apiClient.post(`/v1/users/${userId}/mydata-connections/sync`);
+  } catch (e) {
+    console.warn('[myService] syncMyData failed (ignored):', e);
+  }
+};
+

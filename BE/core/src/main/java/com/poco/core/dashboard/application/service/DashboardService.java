@@ -16,6 +16,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.poco.core.account.domain.model.PocoAccount;
+import com.poco.core.account.domain.repository.PocoAccountRepository;
+
 
 @Service
 @Transactional(readOnly = true)
@@ -23,6 +26,7 @@ import java.util.stream.Collectors;
 public class DashboardService {
 
     private final AccountService accountService;
+    private final PocoAccountRepository pocoAccountRepository;
     private final BudgetService budgetService;
     private final com.poco.core.transaction.application.service.TransactionService transactionService;
     private final UserRepository userRepository;
@@ -73,6 +77,7 @@ public class DashboardService {
         if (mainAccount != null) {
             mainAccountInfo = DashboardResponse.MainAccountInfo.builder()
                     .accountId(mainAccount.getId())
+                    .accountNo(mainAccount.getAccountNo())
                     .bankName(mainAccount.getBankName())
                     .balance(mainAccount.getAccountBalance() != null ? mainAccount.getAccountBalance().longValue() : 0L)
                     .build();
@@ -81,6 +86,7 @@ public class DashboardService {
         // 5. 예산 칩 (TOP 4) 추출 및 색상 할당
         String[] colors = {"#FF6B6B", "#4DABF7", "#51CF66", "#FCC419"}; 
         List<DashboardResponse.BudgetChipInfo> budgetChips = new java.util.ArrayList<>();
+        List<PocoAccount> allUserAccounts = pocoAccountRepository.findAllByUserId(userId);
         
         // 지출액 순으로 정렬하여 상위 4개 추출
         List<BudgetStatusResponse> sortedStatuses = budgetStatuses.stream()
@@ -93,11 +99,20 @@ public class DashboardService {
                     .map(com.poco.core.category.domain.model.MainCategory::getCategoryName)
                     .orElse("기타");
 
+            PocoAccount categoryAccount = allUserAccounts.stream()
+                    .filter(a -> status.getMainCategoryId().equals(a.getMainCategoryId()))
+                    .findFirst()
+                    .orElse(null);
+
             budgetChips.add(DashboardResponse.BudgetChipInfo.builder()
+                    .categoryId(status.getMainCategoryId())
                     .categoryName(categoryName)
                     .spentAmount(status.getCurrentSpentAmount().longValue())
                     .budgetAmount(status.getTotalBudgetAmount().longValue())
                     .color(colors[i])
+                    .accountId(categoryAccount != null ? categoryAccount.getAccountId() : null)
+                    .accountNo(categoryAccount != null ? categoryAccount.getAccountNo() : null)
+                    .bankName(categoryAccount != null ? categoryAccount.getBankName() : null)
                     .build());
         }
 

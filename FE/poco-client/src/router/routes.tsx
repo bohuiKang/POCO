@@ -12,6 +12,7 @@ import AccountDetailPage from '@/pages/account/AccountDetailPage';
 import InvestPage from '@/pages/invest/InvestPage';
 import StockDashboardPage from '@/pages/invest/StockDashboardPage';
 import MyPage from '@/pages/my/MyPage';
+import CardRecommendationPage from '@/pages/card/CardRecommendationPage';
 
 
 // 임시 페이지 컴포넌트 (미구현 도메인)
@@ -53,7 +54,7 @@ export const router = createBrowserRouter([
           { path: PATHS.TRANSACTION, element: <TransactionPage /> },
           { path: PATHS.ACCOUNT.DETAIL(':id'), element: <AccountDetailPage /> },
           { path: PATHS.NOTIFICATION, element: <NotificationPage /> },
-          { path: PATHS.CARD_RECOMMENDATION, element: <DummyPage name="CardRecommendation" /> },
+          { path: PATHS.CARD_RECOMMENDATION, element: <CardRecommendationPage /> },
           { path: `${PATHS.INVEST.ROOT}/:stockCode`, element: <StockDashboardPage /> },
         ],
       },

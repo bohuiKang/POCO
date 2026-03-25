@@ -5,11 +5,11 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
 import BottomCTA from "@/components/common/BottomCTA";
 
-// 카테고리별 이모지 아이콘 매핑 (임시)
+// 카테고리별 이모지 아이콘 매핑
 const getCategoryIcon = (categoryId: number): string => {
   switch (categoryId) {
     case 1: return "🍔"; // 식비
-    case 2: return "☕"; // 카페
+    case 2: return "☕"; // 카페/간식
     case 3: return "🚌"; // 교통
     case 4: return "🏠"; // 주거/통신
     case 5: return "🎁"; // 선물/경조사
@@ -31,17 +31,18 @@ const getCategoryName = (categoryId: number): string => {
 };
 
 interface CategoryBudgetItem {
-  id: number; // budgetRecommendationItemId
+  id: number;
   mainCategoryId: number;
   categoryName: string;
-  amount: number;
   icon: string;
+  amount: number;
 }
 
 export const BudgetReviewStep = () => {
   const { setStep, salaryAmount, budgetRecommendationId } = useOnboardingStore();
   const { userId } = useAuthStore();
   const totalSalary = salaryAmount ?? 3_000_000;
+
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [items, setItems] = useState<CategoryBudgetItem[]>([]);
@@ -63,8 +64,8 @@ export const BudgetReviewStep = () => {
           id: item.budgetRecommendationItemId,
           mainCategoryId: item.mainCategoryId,
           categoryName: getCategoryName(item.mainCategoryId),
-          amount: item.recommendedAmount ?? 0,
           icon: getCategoryIcon(item.mainCategoryId),
+          amount: item.recommendedAmount ?? 0,
         }));
 
         setItems(budgetItems);
@@ -91,9 +92,9 @@ export const BudgetReviewStep = () => {
       setLoading(true);
 
       // 1. 카테고리별 수정된 내역 저장
-      const updatedItems = items.map(item => ({
+      const updatedItems = items.map((item) => ({
         mainCategoryId: item.mainCategoryId,
-        recommendedAmount: item.amount
+        recommendedAmount: item.amount,
       }));
       await onboardingService.updateBudgetRecommendationItems(budgetRecommendationId, updatedItems);
 
@@ -210,7 +211,7 @@ export const BudgetReviewStep = () => {
 
       <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
         <BottomCTA onClick={handleConfirm} disabled={!isValid || loading}>
-          {loading ? "저장 중..." : "최종 확정 및 분배 시작"}
+          {loading ? "저장 중..." : "최종 확정"}
         </BottomCTA>
       </div>
     </div>

@@ -71,9 +71,9 @@ export const onboardingService = {
     return response.data;
   },
 
-  // 10.1 AI 예산 추천안 상세 조회
-  getBudgetRecommendation: async (recommendationId: number) => {
-    const response = await apiClient.get(`/v1/budget-recommendations/${recommendationId}`);
+  // 10-1. AI 예산 추천안 상세 조회
+  getBudgetRecommendation: async (id: number) => {
+    const response = await apiClient.get(`/v1/budget-recommendations/${id}`);
     return response.data;
   },
 

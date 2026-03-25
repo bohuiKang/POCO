@@ -17,8 +17,11 @@ import type {
   DashboardBudgetChip,
   DashboardTransaction,
 } from '@/services/dashboardService';
-import { fetchUserInfo } from '@/services/myService';
+import { fetchUserInfo, syncMyData } from '@/services/myService';
 import { useState } from 'react';
+import { useDistributionStore } from '@/store/useDistributionStore';
+import { DistributionProposalSheet } from '@/components/poco/distribution/DistributionProposalSheet';
+import TransferModal from '@/components/poco/transfer/TransferModal';
 
 /* ── 위험도 뱃지 매핑 ── */
 function riskBadge(level: 'DANGER' | 'CAUTION' | 'NORMAL' | undefined) {
@@ -53,44 +56,83 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
   const [salaryDay, setSalaryDay] = useState<number | null>(null);
+  const [showDistribution, setShowDistribution] = useState(false);
+  const [transferTarget, setTransferTarget] = useState<{
+    accountId?: number;
+    accountNo?: string;
+    bankName: string;
+    defaultToAccountNo?: string;
+    defaultToBankName?: string;
+  } | null>(null);
+  const { fetchProposal, proposal } = useDistributionStore();
 
   useEffect(() => {
-    fetchDashboard();
+    // 1. 백그라운드 MyData 싱크 (실패해도 진행)
+    syncMyData()
+      .catch((e) => { console.warn('[Home] syncMyData failed:', e); })
+      .finally(async () => {
+        console.log('[Home] syncMyData finally - fetching proposal');
+        // 2. 싱크 완료 후 대시보드 최신화
+        fetchDashboard();
+        // 3. PENDING 분배 제안 있으면 시트 자동 표시
+        try {
+          await fetchProposal();
+          const p = useDistributionStore.getState().proposal;
+          console.log('[Home] proposal after fetch:', p);
+          if (p) {
+            console.log('[Home] setting showDistribution = true');
+            setShowDistribution(true);
+          }
+        } catch (e) {
+          console.error('[Home] fetchProposal error:', e);
+        }
+      });
     // 급여일 정보 가져오기
     fetchUserInfo().then((info) => {
       if (info?.salaryDay) setSalaryDay(info.salaryDay);
     });
-  }, [fetchDashboard]);
+  }, []);
+
+  /* ── 시트는 dashboard 상태와 무관하게 렌더링 ── */
+  const distributionSheet = showDistribution && proposal && (
+    <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
+  );
 
   /* ── 로딩 ── */
   if (isLoading && !dashboard) {
     return (
-      <div className="flex flex-col gap-4 p-5 animate-pulse">
-        <div className="h-40 rounded-3xl bg-muted" />
-        <div className="h-20 rounded-2xl bg-muted" />
-        <div className="grid grid-cols-2 gap-3">
-          <div className="h-28 rounded-2xl bg-muted" />
-          <div className="h-28 rounded-2xl bg-muted" />
+      <>
+        {distributionSheet}
+        <div className="flex flex-col gap-4 p-5 animate-pulse">
+          <div className="h-40 rounded-3xl bg-muted" />
+          <div className="h-20 rounded-2xl bg-muted" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-28 rounded-2xl bg-muted" />
+            <div className="h-28 rounded-2xl bg-muted" />
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   /* ── 에러 / 데이터 없음 ── */
   if (error || !dashboard) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
-        <Wallet className="w-12 h-12 text-muted-foreground/40 mb-4" />
-        <p className="text-sm font-bold text-muted-foreground">
-          {error || '대시보드 데이터가 없습니다.'}
-        </p>
-        <button
-          onClick={() => fetchDashboard()}
-          className="mt-4 px-5 py-2.5 text-sm font-bold text-primary bg-primary/10 rounded-xl active:scale-95 transition-transform"
-        >
-          다시 시도
-        </button>
-      </div>
+      <>
+        {distributionSheet}
+        <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
+          <Wallet className="w-12 h-12 text-muted-foreground/40 mb-4" />
+          <p className="text-sm font-bold text-muted-foreground">
+            {error || '대시보드 데이터가 없습니다.'}
+          </p>
+          <button
+            onClick={() => fetchDashboard()}
+            className="mt-4 px-5 py-2.5 text-sm font-bold text-primary bg-primary/10 rounded-xl active:scale-95 transition-transform"
+          >
+            다시 시도
+          </button>
+        </div>
+      </>
     );
   }
 
@@ -127,7 +169,11 @@ export default function HomePage() {
               내역 보기
             </button>
             <button
-              onClick={() => alert('이체 기능은 준비 중입니다.')}
+              onClick={() => setTransferTarget({
+                accountId: dashboard.mainAccount!.accountId,
+                accountNo: dashboard.mainAccount!.accountNo || '',
+                bankName: dashboard.mainAccount!.bankName
+              })}
               className="flex-1 py-3 px-4 bg-white text-primary rounded-2xl text-sm font-black shadow-sm transition-all active:scale-95"
             >
               이체하기
@@ -203,7 +249,19 @@ export default function HomePage() {
 
           <div className="grid grid-cols-2 gap-3">
             {dashboard.budgetChips.map((chip, i) => (
-              <BudgetChipCard key={i} chip={chip} />
+              <BudgetChipCard 
+                key={i} 
+                chip={chip} 
+                onTransferClick={() => {
+                  setTransferTarget({
+                    accountId: chip.accountId ?? dashboard.mainAccount?.accountId,
+                    accountNo: chip.accountNo || dashboard.mainAccount?.accountNo || '',
+                    bankName: chip.bankName || chip.categoryName + ' 통장',
+                    defaultToAccountNo: dashboard.mainAccount?.accountNo || undefined,
+                    defaultToBankName: dashboard.mainAccount?.bankName,
+                  });
+                }}
+              />
             ))}
           </div>
         </section>
@@ -245,12 +303,29 @@ export default function HomePage() {
           <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
         </button>
       </section>
+
+      {/* 분배 제안 시트 — 급여 감지 시 자동 팝업 */}
+      {distributionSheet}
+
+      {/* 실시간 계좌 이체 모달 */}
+      <TransferModal
+        isOpen={!!transferTarget}
+        onClose={() => setTransferTarget(null)}
+        fromAccountId={transferTarget?.accountId}
+        fromAccountNo={transferTarget?.accountNo || ''}
+        fromBankName={transferTarget?.bankName || ''}
+        defaultToAccountNo={transferTarget?.defaultToAccountNo}
+        defaultToBankName={transferTarget?.defaultToBankName}
+        onSuccess={() => {
+          fetchDashboard();
+        }}
+      />
     </div>
   );
 }
 
 /* ── 서브 컴포넌트: 카테고리 예산 칩 ── */
-function BudgetChipCard({ chip }: { chip: DashboardBudgetChip }) {
+function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; onTransferClick: () => void }) {
   const ratio = chip.budgetAmount > 0 ? chip.spentAmount / chip.budgetAmount : 0;
   const remaining = chip.budgetAmount - chip.spentAmount;
   const pct = Math.round(ratio * 100);
@@ -263,7 +338,15 @@ function BudgetChipCard({ chip }: { chip: DashboardBudgetChip }) {
       className="relative overflow-hidden rounded-2xl p-4 text-white shadow-sm"
       style={{ backgroundColor: bgColor }}
     >
-      <p className="text-sm font-bold truncate mb-3 text-white/90">{chip.categoryName}</p>
+      <div className="flex justify-between items-start mb-3">
+        <p className="text-sm font-bold truncate text-white/90">{chip.categoryName}</p>
+        <button
+          onClick={onTransferClick}
+          className="ml-1 shrink-0 text-[10px] px-2 py-0.5 bg-white/20 hover:bg-white/30 rounded-md font-bold transition-colors shadow-sm"
+        >
+          이체
+        </button>
+      </div>
       <p className="text-[11px] text-white/60 mb-0.5">남은 예산</p>
       <p className="text-lg font-black">{remaining.toLocaleString()}원</p>
       <p className="text-[11px] text-white/50 mt-1">

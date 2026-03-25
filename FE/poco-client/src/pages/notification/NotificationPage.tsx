@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { notificationService, type Notification } from '@/services/notificationService';
-import { Bell, ChevronLeft, CheckCircle2, AlertCircle, TrendingUp, Info } from 'lucide-react';
+import { Bell, ChevronLeft, CheckCircle2, AlertCircle, TrendingUp, Info, Banknote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import { useDistributionStore } from '@/store/useDistributionStore';
+import { DistributionProposalSheet } from '@/components/poco/distribution/DistributionProposalSheet';
 
 const TYPE_CONFIG: Record<string, { icon: ReactNode; color: string; bg: string }> = {
-  BUDGET_ALERT:  { icon: <AlertCircle className="w-4 h-4" />, color: 'text-orange-500', bg: 'bg-orange-50' },
-  BUDGET_EXCEED: { icon: <AlertCircle className="w-4 h-4" />, color: 'text-red-500',    bg: 'bg-red-50' },
-  REPORT_READY:  { icon: <TrendingUp  className="w-4 h-4" />, color: 'text-primary',    bg: 'bg-primary/10' },
-  DEPOSIT:       { icon: <TrendingUp  className="w-4 h-4" />, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+  BUDGET_ALERT:       { icon: <AlertCircle className="w-4 h-4" />, color: 'text-orange-500', bg: 'bg-orange-50' },
+  BUDGET_EXCEED:      { icon: <AlertCircle className="w-4 h-4" />, color: 'text-red-500',    bg: 'bg-red-50' },
+  REPORT_READY:       { icon: <TrendingUp  className="w-4 h-4" />, color: 'text-primary',    bg: 'bg-primary/10' },
+  DEPOSIT:            { icon: <TrendingUp  className="w-4 h-4" />, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+  BUDGET_DISTRIBUTION:{ icon: <Banknote   className="w-4 h-4" />, color: 'text-indigo-500', bg: 'bg-indigo-50' },
 };
 const defaultConfig = { icon: <Info className="w-4 h-4" />, color: 'text-slate-400', bg: 'bg-slate-50' };
 
@@ -29,6 +32,8 @@ export default function NotificationPage() {
   const { userId } = useAuthStore();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showDistribution, setShowDistribution] = useState(false);
+  const { fetchProposal, proposal } = useDistributionStore();
 
   useEffect(() => {
     if (!userId) return;
@@ -40,6 +45,13 @@ export default function NotificationPage() {
   }, [userId]);
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
+
+  const handleNotificationClick = async (n: Notification) => {
+    if (n.notificationType === 'BUDGET_DISTRIBUTION') {
+      await fetchProposal();
+      setShowDistribution(true);
+    }
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -72,12 +84,14 @@ export default function NotificationPage() {
           <div className="space-y-2">
             {notifications.map((n) => {
               const cfg = TYPE_CONFIG[n.notificationType] ?? defaultConfig;
+              const isClickable = n.notificationType === 'BUDGET_DISTRIBUTION';
               return (
                 <div
                   key={n.notificationId}
+                  onClick={() => handleNotificationClick(n)}
                   className={`flex items-start gap-3 p-4 rounded-2xl border transition-all ${
                     n.isRead ? 'bg-white border-slate-100' : 'bg-primary/3 border-primary/10'
-                  }`}
+                  } ${isClickable ? 'cursor-pointer active:scale-[0.98]' : ''}`}
                 >
                   <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${cfg.bg} ${cfg.color}`}>
                     {cfg.icon}
@@ -96,6 +110,11 @@ export default function NotificationPage() {
           </div>
         )}
       </div>
+
+      {/* 분배 제안 시트 */}
+      {showDistribution && proposal && (
+        <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
+      )}
     </div>
   );
 }

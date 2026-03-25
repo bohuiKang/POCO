@@ -5,15 +5,20 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 export interface DashboardMainAccount {
   accountId: number;
+  accountNo: string;
   bankName: string;
   balance: number;
 }
 
 export interface DashboardBudgetChip {
+  categoryId?: number;
   categoryName: string;
   spentAmount: number;
   budgetAmount: number;
   color: string;
+  accountId?: number;
+  accountNo?: string;
+  bankName?: string;
 }
 
 export interface DashboardTransaction {

@@ -47,6 +47,7 @@ export interface BudgetConfig {
   salaryDay?: number;
   budgetItems: {
     mainCategoryId: number;
+    accountId?: number; // 계좌 매핑을 위한 옵셔널 필드
     allocatedAmount: number;
   }[];
 }

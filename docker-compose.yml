@@ -106,7 +106,7 @@ services:
       - SOLAPI_SENDER_PHONE=${SOLAPI_SENDER_PHONE}
       - FIN_API_URL=http://poco-fin:8080
       - INVEST_API_URL=http://poco-invest-java:8080
-      - AI_API_URL=http://jukang.duckdns.org:8000
+      - AI_API_URL=http://jukang.duckdns.org:8800
     restart: always
 
   # Fin 샌드박스 서버 (8081:8080)

@@ -77,6 +77,15 @@ public class PocoAccount {
         this.accountBalance = balance;
     }
 
+    public void updateAccountInfo(String accountNo, String bankCode) {
+        if (this.accountNo == null || this.accountNo.isEmpty()) {
+            this.accountNo = accountNo;
+        }
+        if (this.bankCode == null || this.bankCode.isEmpty()) {
+            this.bankCode = bankCode;
+        }
+    }
+
     public void assignCategory(Long categoryId) {
         this.mainCategoryId = categoryId;
     }
