@@ -89,7 +89,7 @@ export const BudgetReviewStep = () => {
     if (!userId || !budgetRecommendationId) return;
     try {
       setLoading(true);
-      
+
       // 1. 카테고리별 수정된 내역 저장
       const updatedItems = items.map(item => ({
         mainCategoryId: item.mainCategoryId,
@@ -99,7 +99,7 @@ export const BudgetReviewStep = () => {
 
       // 2. 추천안 확정
       await onboardingService.confirmBudgetRecommendation(budgetRecommendationId);
-      
+
       setStep("BUDGET_COMPLETE");
     } catch (err) {
       console.error(err);
@@ -133,27 +133,20 @@ export const BudgetReviewStep = () => {
             {items.map((item) => (
               <div
                 key={item.mainCategoryId}
-                className="p-4 bg-white border border-slate-100 rounded-3xl relative shadow-sm hover:border-primary/20 transition-all animate-in slide-in-from-right-2 duration-300"
+                className="p-4 bg-white border border-slate-100 rounded-3xl relative hover:border-primary/20 transition-all animate-in slide-in-from-right-2 duration-300"
               >
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-lg">{item.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 overflow-hidden">
-                      <p className="text-[11px] font-black text-[#2c3e50] uppercase tracking-[0.08em] truncate opacity-70">
-                        소비 카테고리
-                      </p>
-                      <Sparkles className="shrink-0 w-2.5 h-2.5 text-primary fill-primary opacity-40" />
-                    </div>
-                    <p className="text-[10px] text-[#2c3e50] font-medium truncate opacity-50">{item.categoryName}</p>
-                  </div>
-                </div>
-
                 <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">{item.icon}</span> {/* 카테고리 아이콘 */}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-lg font-bold text-[#2c3e50] opacity-80 shrink-0">{item.categoryName}</p> {/* 카테고리 이름 */}
+                    </div>
+                  </div>
                   <input
                     type="text"
                     value={item.amount === 0 ? "" : item.amount.toLocaleString()}
                     onChange={(e) => updateAmount(item.mainCategoryId, e.target.value)}
-                    className="flex-1 min-w-0 text-xl font-black text-[#1A2B51] bg-transparent outline-none placeholder:text-slate-100"
+                    className="flex-1 min-w-0 text-lg font-black text-[#4A72C9] bg-transparent outline-none placeholder:text-slate-100 text-right"
                     placeholder="0"
                   />
                   <span className="text-lg font-bold text-[#2c3e50] opacity-80 shrink-0">원</span>
@@ -164,9 +157,8 @@ export const BudgetReviewStep = () => {
             {/* 잔액 표시 */}
             {items.length > 0 && (
               <div
-                className={`p-4 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center py-6 transition-all duration-500 ${remaining !== 0
-                  ? "bg-red-50 border-red-100 text-red-500"
-                  : "bg-emerald-50 border-emerald-100 text-emerald-500"
+                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${remaining !== 0
+                  ? "text-red-500" : "text-emerald-500"
                   }`}
               >
                 {isOver ? (
@@ -177,9 +169,9 @@ export const BudgetReviewStep = () => {
                     </p>
                   </>
                 ) : (
-                  <p className="text-base font-black tracking-tight uppercase">
+                  <p className="text-xl font-black tracking-tight uppercase">
                     {remaining === 0
-                      ? "딱 맞춰 분배되었어요! ✨"
+                      ? "딱 맞춰 분배되었어요!"
                       : `남은 금액 : ${remaining.toLocaleString()}원`}
                   </p>
                 )}

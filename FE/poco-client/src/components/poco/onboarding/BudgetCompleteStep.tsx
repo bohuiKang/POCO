@@ -32,7 +32,7 @@ export const BudgetCompleteStep = () => {
         {/* 완료 애니메이션 */}
         <div className="relative mb-10">
           <div className="w-28 h-28 mx-auto">
-            <Lottie animationData={successCheckAnim} loop={false} className="w-full h-full" />
+            <Lottie animationData={successCheckAnim} loop={false} className="w-24 h-24" />
           </div>
         </div>
 

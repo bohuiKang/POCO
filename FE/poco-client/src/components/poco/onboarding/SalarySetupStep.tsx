@@ -71,7 +71,7 @@ export const SalarySetupStep = () => {
               value={formatAmount(salaryAmount)}
               onChange={(e) => setSalaryRaw(e.target.value)}
               placeholder={MSG.PLACEHOLDER.SALARY_AMOUNT}
-              className="w-full p-4 bg-secondary/50 rounded-xl border border-transparent focus:border-primary focus:bg-background outline-none transition-all text-lg font-semibold"
+              className="w-full p-4 bg-primary/10 rounded-xl border border-transparent focus:border-primary focus:bg-background outline-none transition-all text-lg font-semibold"
             />
           </div>
 
@@ -88,7 +88,7 @@ export const SalarySetupStep = () => {
                 value={salaryDay}
                 onChange={(e) => setSalaryDay(e.target.value)}
                 placeholder={MSG.PLACEHOLDER.SALARY_DAY}
-                className="flex-1 p-4 bg-secondary/50 rounded-xl border border-transparent focus:border-primary focus:bg-background outline-none transition-all text-lg font-semibold"
+                className="flex-1 p-4 bg-primary/10 rounded-xl border border-transparent focus:border-primary focus:bg-background outline-none transition-all text-lg font-semibold"
               />
               <span className="text-foreground font-medium">일</span>
             </div>
