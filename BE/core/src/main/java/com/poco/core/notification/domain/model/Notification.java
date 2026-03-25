@@ -25,7 +25,7 @@ public class Notification {
     @Column(nullable = false)
     private String message;
 
-    @Column(nullable = false)
+    @Column(name = "notification_type", nullable = false)
     private String type; // BUDGET_ALERT, NEW_TRANS, etc.
 
     @Column(nullable = false)

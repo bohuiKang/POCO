@@ -296,7 +296,10 @@ public class BudgetDistributionService {
     // ── 내부 유틸 ──────────────────────────────────────────────────────────────
 
     private boolean isSalaryDeposit(Transaction tx, User user) {
-        if (!"ACCOUNT_DEPOSIT".equals(tx.getTransactionKind())) return false;
+        String kind = tx.getTransactionKind();
+        // fin 서버 실제 입금 타입: DEPOSIT_TRANSFER 또는 ACCOUNT_DEPOSIT
+        boolean isDeposit = "ACCOUNT_DEPOSIT".equals(kind) || "DEPOSIT_TRANSFER".equals(kind);
+        if (!isDeposit) return false;
         BigDecimal salary = BigDecimal.valueOf(user.getSalaryAmount());
         BigDecimal amount = tx.getTransactionAmount().abs();
         // 월급 ±10% 범위 내
