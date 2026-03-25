@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { onboardingService } from "@/services/onboardingService";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
 import { Check, CheckCircle2, ChevronRight, X } from "lucide-react";
@@ -38,8 +37,7 @@ const ALL_IDS = [
 ];
 
 export const MyDataConnectionStep = () => {
-  const { setStep } = useOnboardingStore();
-  const [loading, setLoading] = useState(false);
+  const { setStep, setMyDataPayload } = useOnboardingStore();
   const [innerStep, setInnerStep] = useState<InnerStep>("terms");
 
   // B1 state
@@ -57,23 +55,13 @@ export const MyDataConnectionStep = () => {
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
 
-  // B3: PIN 입력 후 마이데이터 연동 API 호출
-  const handleConnectMyData = async (pin: string) => {
-    try {
-      setLoading(true);
-      setInnerStep("terms"); // 혹시 재시도 시 초기화
-      await onboardingService.connectMyData({
-        institutionIds: selected.length > 0 ? selected : ALL_IDS,
-        pin,
-        connectionType: "MY_DATA",
-      });
-      setStep("MYDATA_SYNCING");
-    } catch {
-      alert(MSG.ALERT.MYDATA_FAIL);
-      setInnerStep("pin");
-    } finally {
-      setLoading(false);
-    }
+  // B3: PIN 입력 후 정보를 저장하고 다음 스텝(동기화 화면)으로 즉시 이동
+  const handleConnectMyData = (pin: string) => {
+    setMyDataPayload({
+      institutionIds: selected.length > 0 ? selected : ALL_IDS,
+      pin,
+    });
+    setStep("MYDATA_SYNCING");
   };
 
   // ── B1: 약관 동의 화면 ──────────────────────────
@@ -132,7 +120,7 @@ export const MyDataConnectionStep = () => {
           </div>
         </div>
 
-        <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
+        <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
           <BottomCTA
             onClick={() => setInnerStep("institution")}
             disabled={!termsAgreed}
@@ -240,7 +228,7 @@ export const MyDataConnectionStep = () => {
           </div>
         </div>
 
-        <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
+        <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
           <BottomCTA
             onClick={() => setInnerStep("pin")}
             disabled={selected.length === 0}
@@ -254,22 +242,16 @@ export const MyDataConnectionStep = () => {
 
   // ── B3: PIN 입력 화면 ──────────────────────────
   return (
-    <div className="fixed inset-0 z-50 bg-background animate-in slide-in-from-bottom duration-300 flex flex-col">
+    <div className="fixed inset-0 max-w-[430px] mx-auto z-50 bg-background animate-in slide-in-from-bottom duration-300 flex flex-col">
       <div className="flex items-center justify-between p-6 border-b border-border">
         <h2 className="text-lg font-bold">인증 PIN 입력</h2>
         <button onClick={() => setInnerStep("institution")} className="p-2">
           <X className="w-6 h-6" />
         </button>
       </div>
-      {loading ? (
-        <div className="flex-1 flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-        </div>
-      ) : (
-        <div className="flex-1">
-          <PinPad mode="verify" onComplete={handleConnectMyData} />
-        </div>
-      )}
+      <div className="flex-1">
+        <PinPad mode="verify" onComplete={handleConnectMyData} />
+      </div>
     </div>
   );
 };

@@ -198,19 +198,19 @@ export const BudgetReviewStep = () => {
 
                 <div className="flex items-center gap-2 mb-3">
                   <span className="text-lg">{item.icon}</span>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.08em]">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 overflow-hidden">
+                      <p className="text-[11px] font-black text-[#2c3e50] uppercase tracking-[0.08em] truncate opacity-70">
                         {item.bankName}
                       </p>
                       {item.isMain && (
-                        <span className="text-[9px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                        <span className="shrink-0 text-[9px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
                           주거래
                         </span>
                       )}
-                      <Sparkles className="w-2.5 h-2.5 text-primary fill-primary opacity-40" />
+                      <Sparkles className="shrink-0 w-2.5 h-2.5 text-primary fill-primary opacity-40" />
                     </div>
-                    <p className="text-[10px] text-slate-300 font-medium">{item.accountName}</p>
+                    <p className="text-[10px] text-[#2c3e50] font-medium truncate opacity-50">{item.accountName}</p>
                   </div>
                 </div>
 
@@ -219,10 +219,10 @@ export const BudgetReviewStep = () => {
                     type="text"
                     value={item.amount === 0 ? "" : item.amount.toLocaleString()}
                     onChange={(e) => updateAmount(item.accountId, e.target.value)}
-                    className="flex-1 text-2xl font-black bg-transparent outline-none placeholder:text-slate-100"
+                    className="flex-1 min-w-0 text-xl font-black text-[#1A2B51] bg-transparent outline-none placeholder:text-slate-100"
                     placeholder="0"
                   />
-                  <span className="text-lg font-bold text-slate-300">원</span>
+                  <span className="text-lg font-bold text-[#2c3e50] opacity-80 shrink-0">원</span>
                 </div>
               </div>
             ))}
@@ -230,11 +230,10 @@ export const BudgetReviewStep = () => {
             {/* 잔액 표시 */}
             {items.length > 0 && (
               <div
-                className={`p-4 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center py-6 transition-all duration-500 ${
-                  isOver
-                    ? "bg-red-50 border-red-100 text-red-500"
-                    : "bg-slate-50 border-slate-100 text-slate-400"
-                }`}
+                className={`p-4 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center py-6 transition-all duration-500 ${isOver
+                  ? "bg-red-50 border-red-100 text-red-500"
+                  : "bg-slate-50 border-slate-100 text-slate-400"
+                  }`}
               >
                 {isOver ? (
                   <>
@@ -257,7 +256,7 @@ export const BudgetReviewStep = () => {
       </div>
 
       {/* 분배 현황 */}
-      <div className="fixed bottom-28 left-6 right-6 p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 shadow-2xl z-20 animate-in slide-in-from-bottom-10 duration-700">
+      <div className="fixed bottom-28 left-6 right-6 max-w-[382px] mx-auto p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 shadow-2xl z-20 animate-in slide-in-from-bottom-10 duration-700">
         <div className="flex justify-between items-center mb-2">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full animate-pulse ${isOver ? "bg-red-500" : "bg-primary"}`} />
@@ -277,7 +276,7 @@ export const BudgetReviewStep = () => {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
         <BottomCTA onClick={handleConfirm} disabled={!isValid || loading}>
           {loading ? "저장 중..." : "최종 확정 및 분배 시작"}
         </BottomCTA>
