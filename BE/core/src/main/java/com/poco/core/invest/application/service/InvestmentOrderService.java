@@ -128,7 +128,8 @@ public class InvestmentOrderService {
                 request.getInvestmentAccountId(),
                 request.getEtfProductId(),
                 request.getOrderType().name(),
-                request.getQuantity().longValue()
+                request.getQuantity().longValue(),
+                request.getPrice()  // Invest 서버 currentPrice가 null일 때 fallback
         );
         return mapToResponse(response);
     }
@@ -268,6 +269,13 @@ public class InvestmentOrderService {
     }
 
     private InvestmentOrderResponse mapToResponse(InvestInternalClient.OrderResponse order) {
+        com.poco.core.invest.domain.model.InvestmentOrder.OrderStatus status;
+        try {
+            status = com.poco.core.invest.domain.model.InvestmentOrder.OrderStatus.valueOf(order.status());
+        } catch (IllegalArgumentException e) {
+            log.warn("Unknown OrderStatus '{}' from invest server, defaulting to COMPLETED", order.status());
+            status = com.poco.core.invest.domain.model.InvestmentOrder.OrderStatus.COMPLETED;
+        }
         return InvestmentOrderResponse.builder()
                 .investmentOrderId(order.orderId())
                 .investmentAccountId(order.investmentAccountId())
@@ -276,7 +284,7 @@ public class InvestmentOrderService {
                 .quantity(order.quantity().intValue())
                 .price(order.price())
                 .totalAmount(order.totalAmount())
-                .orderStatus(com.poco.core.invest.domain.model.InvestmentOrder.OrderStatus.valueOf(order.status()))
+                .orderStatus(status)
                 .orderedAt(order.orderedAt() != null ? LocalDateTime.parse(order.orderedAt()) : null)
                 .build();
     }

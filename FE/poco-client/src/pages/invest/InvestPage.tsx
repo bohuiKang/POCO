@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { TrendingUp, ShieldCheck, ArrowRightLeft, BarChart3, Wallet } from 'lucide-react';
 import { useInvestStore } from '@/store/useInvestStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -158,6 +159,7 @@ export default function InvestPage() {
   const { isLinked, isLoading, recommendations, holdings, accounts, fetchInvestData } =
     useInvestStore();
   const userId = useAuthStore((s) => s.userId);
+  const navigate = useNavigate();
 
   const [orderTarget, setOrderTarget] = useState<{
     etf?: EtfProduct;
@@ -167,11 +169,17 @@ export default function InvestPage() {
 
   useEffect(() => {
     if (!userId) return;
-    // 탭 진입 시마다 예수금 동기화 후 데이터 로드
-    investService.syncInvestmentBalance(userId).catch(() => {}).finally(() => {
+    // 계좌 데이터가 없을 때(최초 진입)만 마이데이터 동기화
+    // 이미 데이터가 있으면 fetchInvestData만 호출 (주문으로 줄어든 잔액을 덮어쓰지 않도록)
+    if (accounts.length === 0) {
+      investService.syncInvestmentBalance(userId).catch(() => {}).finally(() => {
+        fetchInvestData();
+      });
+    } else {
       fetchInvestData();
-    });
-  }, [userId, fetchInvestData]);
+    }
+  }, [userId]); // fetchInvestData는 stable이지만 의존성에서 제거해 재마운트 시만 실행
+
 
   // 1. 미연결
   if (!isLoading && !isLinked) return <ConnectScreen />;
@@ -240,7 +248,12 @@ export default function InvestPage() {
           {holdings.length > 0 ? (
             <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100">
               {holdings.map((h, idx) => (
-                <div key={h.holdingId} className={idx !== 0 ? 'border-t border-slate-50' : ''}>
+                <div
+                  key={h.holdingId}
+                  className={idx !== 0 ? 'border-t border-slate-50' : ''}
+                  onClick={() => navigate(`/invest/${h.ticker}`, { state: { stockCode: h.ticker, stockName: h.productName, etfProductId: h.etfProductId } })}
+                  style={{ cursor: 'pointer' }}
+                >
                   <HoldingItem
                     holding={h}
                     onSell={(holding) => setOrderTarget({ holding, mode: 'SELL' })}

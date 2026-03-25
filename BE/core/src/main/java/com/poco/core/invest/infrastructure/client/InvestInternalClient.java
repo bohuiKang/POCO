@@ -58,16 +58,15 @@ public class InvestInternalClient {
         }
     }
 
-    public OrderResponse placeOrder(Long investmentAccountId, Long etfProductId, String orderType, Long quantity) {
+    public OrderResponse placeOrder(Long investmentAccountId, Long etfProductId, String orderType, Long quantity, java.math.BigDecimal price) {
         String url = baseUrl + "/internal/api/v1/investment-orders";
-        var request = Map.of(
-                "investmentAccountId", investmentAccountId,
-                "etfProductId", etfProductId,
-                "orderType", orderType,
-                "quantity", quantity,
-                "orderSide", "BUY" // Defaulting to BUY for now, adjust if needed
-        );
-        return restTemplate.postForObject(url, request, OrderResponse.class);
+        var body = new java.util.HashMap<String, Object>();
+        body.put("investmentAccountId", investmentAccountId);
+        body.put("etfProductId", etfProductId);
+        body.put("side", orderType);   // Invest 서버 OrderRequest.side 필드와 일치
+        body.put("quantity", quantity);
+        if (price != null) body.put("price", price);
+        return restTemplate.postForObject(url, body, OrderResponse.class);
     }
 
     public List<HoldingResponse> getHoldings(Long investmentAccountId) {
