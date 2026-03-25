@@ -35,7 +35,7 @@ public class AiSimulationClient {
     private final ObjectMapper objectMapper = new ObjectMapper()
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
 
-    public AiSimulationClient(@Value("${ai.api.url:http://localhost:8000}") String aiApiUrl) {
+    public AiSimulationClient(@Value("${ai.api.url:http://jukang.duckdns.org:8800}") String aiApiUrl) {
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .version(HttpClient.Version.HTTP_1_1)
