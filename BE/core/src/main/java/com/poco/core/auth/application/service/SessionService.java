@@ -155,4 +155,13 @@ public class SessionService {
         String redisKey = REFRESH_TOKEN_KEY_PREFIX + session.getUserId();
         redisTemplate.delete(redisKey);
     }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken != null && jwtTokenProvider.validateToken(refreshToken)) {
+            Long userId = jwtTokenProvider.getUserIdFromToken(refreshToken);
+            String redisKey = REFRESH_TOKEN_KEY_PREFIX + userId;
+            redisTemplate.delete(redisKey);
+        }
+    }
 }

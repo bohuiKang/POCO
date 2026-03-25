@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { CreditCard, LogOut, ChevronRight, Star } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { fetchUserInfo, fetchAccounts, setMainAccount } from '@/services/myService';
+import { authService } from '@/services/authService';
 import type { UserInfo, AccountInfo } from '@/services/myService';
 import PageContainer from '@/components/common/PageContainer';
 import { PATHS } from '@/router/paths';
@@ -31,7 +32,12 @@ export default function MyPage() {
     setAccounts(accs);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } catch (e) {
+      console.error("로그아웃 실패:", e);
+    }
     clearAuth();
     navigate(PATHS.ONBOARDING, { replace: true });
   };

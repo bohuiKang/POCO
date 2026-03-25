@@ -19,5 +19,11 @@ public record CreateTransferRequest(
         @NotNull @Positive BigDecimal amount,
 
         @Schema(description = "이체 메모 (적요)", example = "월세 납부")
-        String memo
+        String memo,
+
+        @Schema(description = "(옵션) 거래 일자", example = "2024-03-01")
+        java.time.LocalDate transactionDate,
+
+        @Schema(description = "(옵션) 거래 시간", example = "15:30:00")
+        java.time.LocalTime transactionTime
 ) {}

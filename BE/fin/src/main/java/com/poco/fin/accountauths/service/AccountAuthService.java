@@ -38,12 +38,8 @@ public class AccountAuthService {
         Account account = accountRepository.findByAccountNoWithLock(request.accountNo())
                 .orElseThrow(() -> new FinException(ErrorCode.ACCOUNT_NOT_FOUND));
 
-        if (account.getAccountBalance().compareTo(ONE_WON) < 0) {
-            throw new FinException(ErrorCode.INSUFFICIENT_BALANCE);
-        }
-
-        // 1원 차감
-        account.changeBalance(ONE_WON.negate());
+        // 1원 입금
+        account.changeBalance(ONE_WON);
 
         // 4자리 난수 코드 생성
         String authCode = String.format("%04d", (int) (Math.random() * 10000));
@@ -55,9 +51,9 @@ public class AccountAuthService {
                 .transactionUniqueNo(txNo)
                 .transactionDate(LocalDate.now())
                 .transactionTime(LocalTime.now())
-                .transactionType("WITHDRAWAL_TRANSFER")
-                .transactionTypeName("출금이체")
-                .transactionAccountNo(null)
+                .transactionType("DEPOSIT_TRANSFER")
+                .transactionTypeName("입금이체")
+                .transactionAccountNo(null) // 혹은 POCO 시스템 계좌 번호
                 .transactionBalance(ONE_WON)
                 .transactionAfterBalance(account.getAccountBalance())
                 .transactionSummary(COMPANY_TEXT + " " + authCode)

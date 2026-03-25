@@ -39,5 +39,10 @@ export const authService = {
   verifyPin: async (userId: number, data: VerifyPinRequest) => {
     const response = await apiClient.post<TokenResponse>(`/v1/users/${userId}/certificates/verifications`, data);
     return response.data;
+  },
+
+  // 6. 로그아웃 (서버 쿠키 및 Redis 세션 삭제)
+  logout: async () => {
+    await apiClient.post('/v1/sessions/logout');
   }
 };

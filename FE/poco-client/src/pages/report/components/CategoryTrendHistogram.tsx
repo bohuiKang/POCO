@@ -17,7 +17,7 @@ export default function CategoryTrendHistogram({ categoryName, trendData }: Cate
         </h3>
 
         <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <BarChart data={trendData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis
@@ -36,7 +36,7 @@ export default function CategoryTrendHistogram({ categoryName, trendData }: Cate
               <Tooltip
                 cursor={{ fill: "hsl(var(--muted) / 0.5)" } as any}
                 contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
-                formatter={(value: number) => [`${(value || 0).toLocaleString()}원`, "지출액"]}
+                formatter={(value: any) => [`${Number(value || 0).toLocaleString()}원`, "지출액"]}
               />
               <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[6, 6, 6, 6]} barSize={32} />
             </BarChart>

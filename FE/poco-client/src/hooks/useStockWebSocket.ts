@@ -101,7 +101,13 @@ export function useStockWebSocket(
 
         return () => {
             isActive = false;
-            ws.close();
+            // React StrictMode에서 마운트 즉시 언마운트될 때 CONNECTING 상태에서 close하면
+            // 콘솔에 에러가 출력되므로, OPEN 된 직후에 닫히도록 리스너를 추가함
+            if (ws.readyState === WebSocket.CONNECTING) {
+                ws.addEventListener('open', () => ws.close());
+            } else {
+                ws.close();
+            }
         };
     }, [stockCode]);
 

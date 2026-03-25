@@ -48,8 +48,8 @@ public class TransferService {
             throw new FinException(ErrorCode.INVALID_TRANSFER_LIMIT);
         }
 
-        LocalDate today = LocalDate.now();
-        LocalTime now = LocalTime.now();
+        LocalDate today = request.transactionDate() != null ? request.transactionDate() : LocalDate.now();
+        LocalTime now = request.transactionTime() != null ? request.transactionTime() : LocalTime.now();
 
         // 출금
         from.changeBalance(amount.negate());
