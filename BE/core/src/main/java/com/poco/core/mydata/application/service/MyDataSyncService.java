@@ -86,12 +86,22 @@ public class MyDataSyncService {
                 if (userId != null) {
                     String bankName = (String) finAcc.get("bankName");
                     String accountName = (String) finAcc.get("accountName");
+                    String bankCode = (String) finAcc.get("bankCode");
+                    String accountNo = (String) finAcc.get("accountNo");
+                    Number accountBalanceNum = (Number) finAcc.get("accountBalance");
+                    java.math.BigDecimal accountBalance = accountBalanceNum != null 
+                            ? new java.math.BigDecimal(accountBalanceNum.toString()) 
+                            : java.math.BigDecimal.ZERO;
+
                     boolean alreadyExists = pocoAccountRepository.existsByUserIdAndBankName(userId, bankName);
                     if (!alreadyExists) {
                         PocoAccount pocoAccount = PocoAccount.builder()
                                 .userId(userId)
+                                .bankCode(bankCode)
+                                .accountNo(accountNo)
                                 .bankName(bankName != null ? bankName : "")
                                 .accountName(accountName != null ? accountName : "")
+                                .accountBalance(accountBalance)
                                 .build();
                         pocoAccountRepository.save(pocoAccount);
                         log.info("poco_core.accounts 저장 완료 - userId: {}, bank: {}", userId, bankName);

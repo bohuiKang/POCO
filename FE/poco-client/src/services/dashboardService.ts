@@ -1,6 +1,7 @@
 import apiClient from '@/lib/apiClient';
 
 export interface MainAccountInfo {
+  accountId: number;
   bankName: string;
   balance: number;
 }

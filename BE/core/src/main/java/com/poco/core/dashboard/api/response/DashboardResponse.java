@@ -20,6 +20,7 @@ public class DashboardResponse {
     @Getter
     @Builder
     public static class MainAccountInfo {
+        private Long accountId;
         private String bankName;
         private Long balance;
     }

@@ -2,22 +2,18 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import { dashboardService, type DashboardSummary } from '@/services/dashboardService';
+import { accountService, type AccountItem } from '@/services/accountService';
 import { PATHS } from '@/router/paths';
 import {
-  Bell, ChevronRight, Sparkles, TrendingUp, TrendingDown,
+  Bell, ChevronRight, Sparkles, TrendingDown,
   Shield, AlertTriangle, AlertCircle, Wallet
 } from 'lucide-react';
 
-// DB categoryName(영문) → 한글
-const CATEGORY_KO: Record<string, string> = {
-  FOOD: '식비', LIVING: '생활비', TRANSPORT: '교통',
-  FIXED: '고정지출', HEALTH: '건강', LEISURE: '여가',
-  SAVING: '저축', MAIN: '기타',
-};
+// 계좌명에서 카테고리 아이콘 매핑
 const CATEGORY_ICON: Record<string, string> = {
   FOOD: '🍱', LIVING: '🏠', TRANSPORT: '🚗',
   FIXED: '🏢', HEALTH: '💊', LEISURE: '🎬',
-  SAVING: '💰', MAIN: '🏦',
+  SAVING: '💰', MAIN: '🏦', 생활비: '🏠', 저축: '💰', 교통: '🚗',
 };
 
 const RISK_CONFIG = {
@@ -47,6 +43,7 @@ export default function HomePage() {
   const navigate = useNavigate();
   const { userId } = useAuthStore();
   const [data, setData] = useState<DashboardSummary | null>(null);
+  const [accounts, setAccounts] = useState<AccountItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -54,12 +51,15 @@ export default function HomePage() {
     setLoading(true);
     dashboardService.getDashboard(userId)
       .then((res) => {
-        // BaseResponse wrapper 대응
         const d = (res as any)?.data ?? res;
         setData(d);
       })
       .catch(() => setData(null))
       .finally(() => setLoading(false));
+
+    accountService.getAccounts(userId)
+      .then((list) => setAccounts(list))
+      .catch(() => setAccounts([]));
   }, [userId]);
 
   const riskKey = data?.overspendingRiskLevel ?? 'SAFE';
@@ -70,6 +70,23 @@ export default function HomePage() {
   const budget = data?.currentMonthBudgetAmount ?? 0;
   const remaining = data?.remainingAmount ?? 0;
   const usageRate = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
+
+  // 메인 계좌 ID를 가져와서 하단 목록에서는 제외 (백엔드 미업데이트/Lombok 문제 대비 다중 필터)
+  const subAccounts = accounts.filter(acc => {
+    // 1. Backend에서 id를 보내주면 가장 명확한 필터링
+    if (data?.mainAccount?.accountId) {
+      return acc.id !== data.mainAccount.accountId;
+    }
+    // 2. isMain 필드가 명시적으로 있으면 사용 (Jackson 기본 직렬화 'isMain' 또는 'main')
+    if (acc.isMain === true || (acc as any).main === true) {
+      return false;
+    }
+    // 3. 최후의 수단: 은행 이름과 잔고가 메인 카드와 정확히 일치하면 제외
+    if (data?.mainAccount) {
+      return acc.bankName !== data.mainAccount.bankName || acc.accountBalance !== data.mainAccount.balance;
+    }
+    return true;
+  });
 
   return (
     <div className="flex flex-col gap-5 pb-10 px-4 pt-4 min-h-screen bg-background">
@@ -90,7 +107,14 @@ export default function HomePage() {
 
       {/* 주거래 계좌 카드 */}
       {loading ? <SkeletonCard /> : data?.mainAccount ? (
-        <section className="bg-gradient-to-br from-primary to-primary/80 p-6 rounded-3xl shadow-2xl shadow-primary/25 relative overflow-hidden">
+        <section 
+          className="bg-gradient-to-br from-primary to-primary/80 p-6 rounded-3xl shadow-2xl shadow-primary/25 relative overflow-hidden cursor-pointer active:scale-[0.98] transition-all"
+          onClick={() => {
+            if (data.mainAccount?.accountId) {
+              navigate(PATHS.ACCOUNT.DETAIL(data.mainAccount.accountId));
+            }
+          }}
+        >
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 -mr-8 -mt-8 rounded-full blur-2xl" />
           <div className="flex items-center gap-2 mb-1">
             <span className="text-2xl">{getBankIcon(data.mainAccount.bankName)}</span>
@@ -138,21 +162,25 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* 카테고리 칩 */}
-          {data?.budgetChips && data.budgetChips.length > 0 && (
-            <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-50">
-              {data.budgetChips.slice(0, 6).map((chip, i) => {
-                const rate = chip.budgetAmount > 0 ? (chip.spentAmount / chip.budgetAmount) * 100 : 0;
-                const isOver = rate > 100;
-                const catKey = chip.categoryName?.toUpperCase();
+          {/* 연결 계좌 칩 (주거래 제외) */}
+          {subAccounts.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-50">
+              {subAccounts.map((acc) => {
+                const nameKey = acc.name?.replace(/계좌/g, '').trim().toUpperCase();
                 return (
-                  <div key={i} className="bg-slate-50 rounded-2xl p-2.5 text-center">
-                    <span className="text-lg">{CATEGORY_ICON[catKey] ?? '📦'}</span>
-                    <p className="text-[9px] font-bold text-slate-400 mt-0.5 truncate">
-                      {CATEGORY_KO[catKey] ?? chip.categoryName}
-                    </p>
-                    <p className={`text-[10px] font-black ${isOver ? 'text-red-500' : 'text-foreground'}`}>
-                      {Math.round(rate)}%
+                  <div 
+                    key={acc.id} 
+                    className="bg-slate-50 hover:bg-slate-100 rounded-2xl p-3 cursor-pointer active:scale-[0.98] transition-all"
+                    onClick={() => navigate(PATHS.ACCOUNT.DETAIL(acc.id))}
+                  >
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className="text-base">{CATEGORY_ICON[nameKey] ?? getBankIcon(acc.bankName)}</span>
+                      <span className="text-[10px] font-black text-slate-500 truncate">{acc.bankName}</span>
+                    </div>
+                    <p className="text-[9px] font-bold text-slate-400 truncate mb-1">{acc.name}</p>
+                    <p className="text-[12px] font-black text-foreground">
+                      {acc.accountBalance?.toLocaleString()}
+                      <span className="text-[9px] font-bold text-muted-foreground ml-0.5">원</span>
                     </p>
                   </div>
                 );

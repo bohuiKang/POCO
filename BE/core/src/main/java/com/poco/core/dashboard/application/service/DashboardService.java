@@ -72,6 +72,7 @@ public class DashboardService {
         DashboardResponse.MainAccountInfo mainAccountInfo = null;
         if (mainAccount != null) {
             mainAccountInfo = DashboardResponse.MainAccountInfo.builder()
+                    .accountId(mainAccount.getId())
                     .bankName(mainAccount.getBankName())
                     .balance(mainAccount.getAccountBalance().longValue())
                     .build();

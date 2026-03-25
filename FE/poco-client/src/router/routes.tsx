@@ -7,6 +7,7 @@ import HomePage from '@/pages/home/HomePage';
 import ReportPage from '@/pages/report/ReportPage';
 import TransactionPage from '@/pages/transaction/TransactionPage';
 import NotificationPage from '@/pages/notification/NotificationPage';
+import AccountDetailPage from '@/pages/account/AccountDetailPage';
 
 // 임시 페이지 컴포넌트 (미구현 도메인)
 const DummyPage = ({ name }: { name: string }) => (
@@ -45,6 +46,7 @@ export const router = createBrowserRouter([
           { path: PATHS.INVEST,              element: <DummyPage name="Invest" /> },
           { path: PATHS.MY,                  element: <DummyPage name="My" /> },
           { path: PATHS.TRANSACTION,         element: <TransactionPage /> },
+          { path: PATHS.ACCOUNT.DETAIL(':id'), element: <AccountDetailPage /> },
           { path: PATHS.NOTIFICATION,        element: <NotificationPage /> },
           { path: PATHS.CARD_RECOMMENDATION, element: <DummyPage name="CardRecommendation" /> },
         ],
