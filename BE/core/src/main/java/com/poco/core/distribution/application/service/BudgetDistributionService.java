@@ -12,6 +12,10 @@ import com.poco.core.notification.domain.model.Notification;
 import com.poco.core.notification.domain.repository.NotificationRepository;
 import com.poco.core.transaction.domain.model.Transaction;
 import com.poco.core.transaction.domain.repository.TransactionRepository;
+import com.poco.core.budget.domain.model.Budget;
+import com.poco.core.budget.domain.repository.BudgetRepository;
+import com.poco.core.category.domain.model.MainCategory;
+import com.poco.core.category.domain.repository.MainCategoryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +39,8 @@ public class BudgetDistributionService {
     private final BudgetDistributionProposalRepository proposalRepository;
     private final FinTransferClient finTransferClient;
     private final NotificationRepository notificationRepository;
+    private final BudgetRepository budgetRepository;
+    private final MainCategoryRepository mainCategoryRepository;
 
     /**
      * 월급 입금 감지 시 호출 — 제안 생성 + 알림 발송
@@ -82,46 +88,74 @@ public class BudgetDistributionService {
     }
 
     /**
-     * 소비 패턴 기반 분배 제안 생성
+     * 카테고리 매핑 기반 분배 제안 생성 (Option B 적용)
      */
     private BudgetDistributionProposal createProposal(Long userId, User user, String yearMonth) {
         List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId);
-        // 주거래 계좌 제외한 나머지 계좌들에 분배
         Optional<PocoAccount> mainOpt = accounts.stream().filter(a -> Boolean.TRUE.equals(a.getIsPrimary())).findFirst();
+        
         if (mainOpt.isEmpty() || accounts.size() < 2) {
             return BudgetDistributionProposal.builder()
                     .userId(userId).yearMonth(yearMonth)
                     .salaryAmount(BigDecimal.valueOf(user.getSalaryAmount()))
                     .build();
         }
+        
         PocoAccount mainAccount = mainOpt.get();
-
-        // 최근 3개월 지출 기반 비율 계산 (간소화: 계좌 수로 균등 분배)
         BigDecimal salary = BigDecimal.valueOf(user.getSalaryAmount());
-        // 분배 대상 = 총 계좌 - 주거래계좌 (최대 3개)
-        List<PocoAccount> targets = accounts.stream()
-                .filter(a -> !a.getAccountId().equals(mainAccount.getAccountId()))
-                .limit(3)
-                .toList();
-
-        // 잔액 부족 시 가용 잔액 기준으로 비례 조정
+        
+        // 1. 이번 달 예산 목록 및 카테고리 정보 조회
+        List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+        List<MainCategory> categories = mainCategoryRepository.findAll();
+        
+        // 2. 가용 잔액 산정
         BigDecimal available = mainAccount.getAccountBalance() != null
                 ? mainAccount.getAccountBalance()
                 : BigDecimal.ZERO;
-        BigDecimal distribute = salary.min(available); // 가용 잔액과 월급 중 작은 값
-
-        BigDecimal perAccount = targets.isEmpty() ? BigDecimal.ZERO
-                : distribute.divide(BigDecimal.valueOf(targets.size()), 0, RoundingMode.DOWN);
+        BigDecimal distributeMax = salary.min(available);
+        BigDecimal currentDistributed = BigDecimal.ZERO;
 
         List<BudgetDistributionProposalItem> items = new ArrayList<>();
-        for (PocoAccount target : targets) {
+        
+        // 3. 각 계좌별로 할당된 예산(mainCategoryId 비교) 매칭
+        for (PocoAccount target : accounts) {
+            // 주거래 계좌에게 스스로 이체할 필요 없음
+            if (target.getAccountId().equals(mainAccount.getAccountId())) continue;
+            
+            Long categoryId = target.getMainCategoryId();
+            if (categoryId == null) continue;
+            
+            // 해당 통장에 매핑된 카테고리의 예산 추출
+            Optional<Budget> matchedBudgetOpt = budgets.stream()
+                .filter(b -> b.getMainCategoryId().equals(categoryId))
+                .findFirst();
+                
+            if (matchedBudgetOpt.isEmpty()) continue;
+            
+            BigDecimal amount = matchedBudgetOpt.get().getTargetAmount();
+            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) continue;
+            
+            // 잔액 초과 방지 (최대 distributeMax 까지만 분배)
+            if (currentDistributed.add(amount).compareTo(distributeMax) > 0) {
+                amount = distributeMax.subtract(currentDistributed);
+                if (amount.compareTo(BigDecimal.ZERO) <= 0) break;
+            }
+            
+            String categoryName = categories.stream()
+                .filter(c -> c.getMainCategoryId().equals(categoryId))
+                .map(MainCategory::getCategoryName)
+                .findFirst()
+                .orElse("기타");
+
             items.add(BudgetDistributionProposalItem.builder()
                     .accountNo(target.getAccountNo())
                     .accountName(target.getAccountName())
                     .bankName(target.getBankName())
-                    .amount(perAccount)
-                    .categoryLabel(resolveCategoryLabel(target.getAccountName()))
+                    .amount(amount)
+                    .categoryLabel(categoryName)
                     .build());
+                    
+            currentDistributed = currentDistributed.add(amount);
         }
 
         BudgetDistributionProposal proposal = BudgetDistributionProposal.builder()
@@ -129,6 +163,7 @@ public class BudgetDistributionService {
                 .yearMonth(yearMonth)
                 .salaryAmount(salary)
                 .build();
+                
         items.forEach(item -> {
             item = BudgetDistributionProposalItem.builder()
                     .proposal(proposal)
@@ -196,16 +231,5 @@ public class BudgetDistributionService {
         // 월급 ±10% 범위 내
         return amount.compareTo(salary.multiply(new BigDecimal("0.9"))) >= 0
             && amount.compareTo(salary.multiply(new BigDecimal("1.1"))) <= 0;
-    }
-
-    /** 계좌명에서 용도 레이블 추론 (단순 룰) */
-    private String resolveCategoryLabel(String accountName) {
-        if (accountName == null) return "생활비";
-        String n = accountName;
-        if (n.contains("저축") || n.contains("적금")) return "저축";
-        if (n.contains("교통")) return "교통";
-        if (n.contains("식비") || n.contains("생활")) return "생활비";
-        if (n.contains("CMA") || n.contains("증권")) return "투자";
-        return "생활비";
     }
 }
