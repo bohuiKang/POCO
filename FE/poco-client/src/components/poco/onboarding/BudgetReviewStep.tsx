@@ -257,7 +257,7 @@ export const BudgetReviewStep = () => {
       </div>
 
       {/* 분배 현황 */}
-      <div className="fixed bottom-28 left-6 right-6 p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 shadow-2xl z-20 animate-in slide-in-from-bottom-10 duration-700">
+      <div className="fixed bottom-28 left-6 right-6 max-w-[382px] mx-auto p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 shadow-2xl z-20 animate-in slide-in-from-bottom-10 duration-700">
         <div className="flex justify-between items-center mb-2">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full animate-pulse ${isOver ? "bg-red-500" : "bg-primary"}`} />
@@ -277,7 +277,7 @@ export const BudgetReviewStep = () => {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
         <BottomCTA onClick={handleConfirm} disabled={!isValid || loading}>
           {loading ? "저장 중..." : "최종 확정 및 분배 시작"}
         </BottomCTA>

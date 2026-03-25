@@ -57,7 +57,7 @@ export const SignupStep = () => {
         </p>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-50 to-transparent z-20 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-slate-50 to-transparent z-20 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
         <BottomCTA onClick={handleSignup} disabled={loading}>
           {loading ? MSG.BTN.LOADING_SIGNUP : MSG.BTN.START}
         </BottomCTA>

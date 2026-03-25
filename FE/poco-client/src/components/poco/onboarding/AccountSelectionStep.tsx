@@ -152,7 +152,7 @@ export const AccountSelectionStep = () => {
       </div>
 
       {/* CTA */}
-      <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
+      <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
         <BottomCTA
           onClick={handleConfirm}
           disabled={selectedId === null || submitting || loading}

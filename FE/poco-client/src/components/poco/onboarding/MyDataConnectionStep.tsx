@@ -132,7 +132,7 @@ export const MyDataConnectionStep = () => {
           </div>
         </div>
 
-        <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
+        <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
           <BottomCTA
             onClick={() => setInnerStep("institution")}
             disabled={!termsAgreed}
@@ -240,7 +240,7 @@ export const MyDataConnectionStep = () => {
           </div>
         </div>
 
-        <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
+        <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20">
           <BottomCTA
             onClick={() => setInnerStep("pin")}
             disabled={selected.length === 0}
@@ -254,7 +254,7 @@ export const MyDataConnectionStep = () => {
 
   // ── B3: PIN 입력 화면 ──────────────────────────
   return (
-    <div className="fixed inset-0 z-50 bg-background animate-in slide-in-from-bottom duration-300 flex flex-col">
+    <div className="fixed inset-0 max-w-[430px] mx-auto z-50 bg-background animate-in slide-in-from-bottom duration-300 flex flex-col">
       <div className="flex items-center justify-between p-6 border-b border-border">
         <h2 className="text-lg font-bold">인증 PIN 입력</h2>
         <button onClick={() => setInnerStep("institution")} className="p-2">
