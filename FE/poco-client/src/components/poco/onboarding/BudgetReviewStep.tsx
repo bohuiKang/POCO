@@ -135,11 +135,12 @@ export const BudgetReviewStep = () => {
                 key={item.mainCategoryId}
                 className="p-4 bg-white border border-slate-100 rounded-3xl relative hover:border-primary/20 transition-all animate-in slide-in-from-right-2 duration-300"
               >
+
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xl">{item.icon}</span> {/* 카테고리 아이콘 */}
                     <div className="flex-1 min-w-0">
-                      <p className="text-lg font-bold text-[#2c3e50] opacity-80 shrink-0">{item.categoryName}</p> {/* 카테고리 이름 */}
+                      <p className="text-md font-bold text-[#2c3e50] opacity-80 truncate">{item.categoryName}</p> {/* 카테고리 이름 */}
                     </div>
                   </div>
                   <input
@@ -150,6 +151,11 @@ export const BudgetReviewStep = () => {
                     placeholder="0"
                   />
                   <span className="text-lg font-bold text-[#2c3e50] opacity-80 shrink-0">원</span>
+                  <div className="w-13 px-2 bg-primary/5 rounded-lg shrink-0 ml-1 text-right">
+                    <span className="text-[12px] font-bold text-primary/80">
+                      {((item.amount / totalSalary) * 100).toFixed(1)}%
+                    </span>
+                  </div>
                 </div>
               </div>
             ))}
