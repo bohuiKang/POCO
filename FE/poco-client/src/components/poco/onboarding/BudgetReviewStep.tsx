@@ -83,7 +83,7 @@ export const BudgetReviewStep = () => {
   const currentTotal = items.reduce((s, b) => s + b.amount, 0);
   const remaining = totalSalary - currentTotal;
   const isOver = currentTotal > totalSalary;
-  const isValid = items.length > 0 && !isOver && !fetching;
+  const isValid = items.length > 0 && currentTotal === totalSalary && !fetching;
 
   const handleConfirm = async () => {
     if (!userId || !budgetRecommendationId) return;
