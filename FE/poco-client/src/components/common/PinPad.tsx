@@ -82,8 +82,8 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
         <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[40%] bg-primary/10 blur-[100px] rounded-full" />
 
         <div className="flex-1 flex flex-col justify-center text-center relative z-10">
-          <div className="w-24 h-24 rounded-[32px] bg-white border border-emerald-50 shadow-lg shadow-emerald-500/10 flex items-center justify-center mx-auto mb-10 animate-in zoom-in-50 duration-700">
-            <Lottie animationData={successCheck} loop={false} className="w-16 h-16" />
+          <div className="w-24 h-24 border border-emerald-50 shadow-emerald-500/10 flex items-center justify-center mx-auto mb-10 animate-in zoom-in-50 duration-700">
+            <Lottie animationData={successCheck} loop={false} className="w-24 h-24" />
           </div>
 
           <h1 className="text-3xl mb-6 tracking-tight font-bold">
@@ -145,11 +145,10 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className={`w-4 h-4 rounded-full border-2 transition-all duration-300 ${
-                i < currentPin.length
-                  ? "bg-slate-900 border-slate-900 scale-125"
-                  : "bg-transparent border-slate-200"
-              }`}
+              className={`w-4 h-4 rounded-full border-2 transition-all duration-300 ${i < currentPin.length
+                ? "bg-slate-900 border-slate-900 scale-125"
+                : "bg-transparent border-slate-200"
+                }`}
             />
           ))}
         </div>

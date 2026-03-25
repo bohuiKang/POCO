@@ -21,6 +21,7 @@ public class DashboardResponse {
     @Builder
     public static class MainAccountInfo {
         private Long accountId;
+        private String accountNo;
         private String bankName;
         private Long balance;
     }
@@ -28,10 +29,14 @@ public class DashboardResponse {
     @Getter
     @Builder
     public static class BudgetChipInfo {
+        private Long categoryId;
         private String categoryName;
         private Long spentAmount;
         private Long budgetAmount;
         private String color; // 예: "#FF5733"
+        private Long accountId;
+        private String accountNo;
+        private String bankName;
     }
 
     @Getter

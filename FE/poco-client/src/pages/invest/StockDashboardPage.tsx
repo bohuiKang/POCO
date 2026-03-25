@@ -21,6 +21,7 @@ export default function StockDashboardPage() {
     const [initialHistory, setInitialHistory] = useState<CandlePoint[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [orderMode, setOrderMode] = useState<'BUY' | 'SELL' | null>(null);
+    const [viewMode, setViewMode] = useState<'LIVE' | 'ALL'>('LIVE');
 
     const { chartData, isConnected, rsi, stockName } = useStockWebSocket(stockCode, initialHistory);
 
@@ -73,9 +74,8 @@ export default function StockDashboardPage() {
                 >
                     <ArrowLeft className="w-6 h-6 text-foreground" />
                 </button>
-                <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wider ${
-                    isLive ? 'bg-red-50 text-red-500' : 'bg-gray-100 text-gray-400'
-                }`}>
+                <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wider ${isLive ? 'bg-red-50 text-red-500' : 'bg-gray-100 text-gray-400'
+                    }`}>
                     <div className={`w-1.5 h-1.5 rounded-full ${isLive ? 'bg-red-500 animate-pulse' : 'bg-gray-400'}`} />
                     {isLive ? 'LIVE' : '장 마감'}
                 </div>
@@ -105,9 +105,28 @@ export default function StockDashboardPage() {
 
             {/* 메인 차트 카드 */}
             <div className="bg-white rounded-3xl p-4 shadow-vitality border border-white/50 mb-6">
-                <div className="flex items-center gap-2 mb-4 px-2">
-                    <Activity className="w-4 h-4 text-primary" />
-                    <span className="text-xs font-semibold text-muted-foreground tracking-widest">실시간 시세 분석</span>
+                <div className="flex items-center justify-between mb-4 px-2">
+                    <div className="flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-primary" />
+                        <span className="text-xs font-semibold text-muted-foreground tracking-widest">시세 분석</span>
+                    </div>
+
+                    {/* 실시간/전체 모드 전환 버튼 */}
+                    <div className="flex gap-1 bg-slate-100 p-0.5 rounded-lg">
+                        {(['LIVE', 'ALL'] as const).map((m) => (
+                            <button
+                                key={m}
+                                onClick={() => setViewMode(m)}
+                                className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all ${
+                                    viewMode === m 
+                                        ? 'bg-white text-primary shadow-sm' 
+                                        : 'text-slate-400 hover:text-slate-600'
+                                }`}
+                            >
+                                {m === 'LIVE' ? '실시간' : '전체'}
+                            </button>
+                        ))}
+                    </div>
                 </div>
                 {isLoading ? (
                     <div className="w-full h-[280px] flex items-center justify-center">
@@ -127,7 +146,7 @@ export default function StockDashboardPage() {
                         </div>
                     </div>
                 ) : (
-                    <CandleChart data={chartData} />
+                    <CandleChart data={chartData} viewMode={viewMode} />
                 )}
             </div>
 
@@ -164,8 +183,8 @@ export default function StockDashboardPage() {
             </div>
 
             {/* 하단 플로팅 액션 바 */}
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-xl border-t border-muted z-50">
-                <div className="max-w-md mx-auto flex gap-3">
+            <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] p-4 bg-white/80 backdrop-blur-xl border-t border-muted z-50">
+                <div className="flex gap-3">
                     <button
                         onClick={() => setOrderMode('BUY')}
                         className="flex-1 h-14 bg-red-500 text-white rounded-2xl font-semibold text-lg shadow-lg shadow-red-200 active:scale-[0.98] transition-all"

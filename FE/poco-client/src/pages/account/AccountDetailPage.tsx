@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { accountService, type AccountItem } from '@/services/accountService';
 import { type TransactionPage } from '@/services/transactionService';
 import { ChevronLeft, Send, History, Zap, TrendingUp, TrendingDown } from 'lucide-react';
+import TransferModal from '@/components/poco/transfer/TransferModal';
 
 const txKindLabel = (kind: string) => {
   const map: Record<string, string> = {
@@ -42,6 +43,7 @@ export default function AccountDetailPage() {
   const [account, setAccount] = useState<AccountItem | null>(null);
   const [txData, setTxData] = useState<TransactionPage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showTransferModal, setShowTransferModal] = useState(false);
 
   useEffect(() => {
     if (!userId || !id) return;
@@ -62,8 +64,19 @@ export default function AccountDetailPage() {
   }, [userId, id]);
 
   const handleTransfer = () => {
-    // 임시 이체 모달 또는 알림
-    alert('이체 화면으로 이동합니다. (기능 준비 중)');
+    setShowTransferModal(true);
+  };
+
+  const reloadTransactions = async () => {
+    if (!id) return;
+    try {
+      const acc = await accountService.getAccount(Number(id));
+      setAccount(acc);
+      const txs = await accountService.getAccountTransactions(Number(id), 0, 50);
+      setTxData(txs);
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   if (loading) {
@@ -185,6 +198,19 @@ export default function AccountDetailPage() {
           </div>
         </div>
       </div>
+
+      {account && (
+        <TransferModal
+          isOpen={showTransferModal}
+          onClose={() => setShowTransferModal(false)}
+          fromAccountNo={account.accountNo}
+          fromBankName={account.bankName}
+          onSuccess={() => {
+            reloadTransactions();
+            setShowTransferModal(false);
+          }}
+        />
+      )}
     </div>
   );
 }

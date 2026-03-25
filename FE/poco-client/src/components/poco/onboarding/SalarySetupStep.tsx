@@ -4,7 +4,6 @@ import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
 import BottomCTA from "@/components/common/BottomCTA";
-import { CreditCard, Calendar } from "lucide-react";
 
 export const SalarySetupStep = () => {
   const { setStep, setSalaryAmount } = useOnboardingStore();
@@ -47,7 +46,7 @@ export const SalarySetupStep = () => {
   const formatAmount = (val: string) => {
     const num = val.replace(/[^0-9]/g, "");
     if (!num) return "";
-    return new Intl.NumberFormat("ko-KR").format(parseInt(num)) + " 원";
+    return new Intl.NumberFormat("ko-KR").format(parseInt(num));
   };
 
   return (
@@ -62,22 +61,23 @@ export const SalarySetupStep = () => {
 
         <div className="space-y-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <CreditCard className="w-4 h-4" />
+            <label className="text-[11px] text-slate-400 uppercase tracking-widest ml-1">
               급여액
             </label>
-            <input
-              type="text"
-              value={formatAmount(salaryAmount)}
-              onChange={(e) => setSalaryRaw(e.target.value)}
-              placeholder={MSG.PLACEHOLDER.SALARY_AMOUNT}
-              className="w-full p-4 bg-secondary/50 rounded-xl border border-transparent focus:border-primary focus:bg-background outline-none transition-all text-lg font-semibold"
-            />
+            <div className="flex items-center gap-3">
+              <input
+                type="text"
+                value={formatAmount(salaryAmount)}
+                onChange={(e) => setSalaryRaw(e.target.value)}
+                placeholder={MSG.PLACEHOLDER.SALARY_AMOUNT}
+                className="w-full h-14 px-5 bg-white rounded-xl border border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-base font-medium"
+              />
+              <span className="text-foreground font-medium">원</span>
+            </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Calendar className="w-4 h-4" />
+            <label className="text-[11px] text-slate-400 uppercase tracking-widest ml-1">
               급여일
             </label>
             <div className="flex items-center gap-3">
@@ -88,7 +88,7 @@ export const SalarySetupStep = () => {
                 value={salaryDay}
                 onChange={(e) => setSalaryDay(e.target.value)}
                 placeholder={MSG.PLACEHOLDER.SALARY_DAY}
-                className="flex-1 p-4 bg-secondary/50 rounded-xl border border-transparent focus:border-primary focus:bg-background outline-none transition-all text-lg font-semibold"
+                className="flex-1 h-14 px-5 bg-white rounded-xl border border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-base font-medium"
               />
               <span className="text-foreground font-medium">일</span>
             </div>
@@ -103,13 +103,6 @@ export const SalarySetupStep = () => {
         >
           {loading ? MSG.BTN.LOADING_SETUP : MSG.BTN.SALARY}
         </BottomCTA>
-        <button
-          className="mt-6 text-muted-foreground text-sm underline hover:text-foreground transition-colors"
-          onClick={() => setStep("BUDGET_ANALYSIS")}
-          disabled={loading}
-        >
-          {MSG.BTN.SKIP}
-        </button>
       </div>
     </div>
   );

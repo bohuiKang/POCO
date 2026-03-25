@@ -24,8 +24,12 @@ export default function SelectBottomSheet({
     setTimeout(onClose, 250); // wait for slide-out animation
   };
 
-  const handleConfirm = () => {
-    onSelect(selected);
+  const handleItemClick = (item: string) => {
+    setSelected(item);
+    // 선택된 항목에 체크 표시가 잠시 보이도록 0.4초 딜레이 후 확정 및 닫기
+    setTimeout(() => {
+      onSelect(item);
+    }, 400);
   };
 
   return (
@@ -38,10 +42,10 @@ export default function SelectBottomSheet({
 
       {/* Sheet Content */}
       <div
-        className={`relative bg-background rounded-t-3xl w-full max-w-[430px] mx-auto shadow-2xl overflow-hidden transition-transform duration-300 transform ${isClosing ? "translate-y-full" : "translate-y-0"}`}
+        className={`relative bg-background rounded-t-3xl w-full max-w-[430px] mx-auto shadow-2xl overflow-hidden pb-10 transition-transform duration-300 transform ${isClosing ? "translate-y-full" : "translate-y-0"}`}
       >
         <div className="px-6 py-5 flex items-center justify-between border-b border-border">
-          <h2 className="text-xl text-foreground">{title}</h2>
+          <h2 className="text-xl text-foreground font-bold">{title}</h2>
           <button
             onClick={handleClose}
             className="p-2 -mr-2 text-muted-foreground hover:bg-secondary rounded-full transition-colors"
@@ -50,31 +54,25 @@ export default function SelectBottomSheet({
           </button>
         </div>
 
-        <div className="max-h-[50vh] overflow-y-auto px-4 py-2">
+        <div className="max-h-[50vh] overflow-y-auto px-4 py-4 space-y-1">
           {items.map((item) => (
             <button
               key={item}
-              onClick={() => setSelected(item)}
-              className={`w-full flex items-center justify-between px-4 py-4 rounded-xl transition-all text-left group ${selected === item ? "bg-slate-100" : "hover:bg-slate-50 active:scale-[0.98]"}`}
+              onClick={() => handleItemClick(item)}
+              className={`w-full flex items-center justify-between px-4 py-4 rounded-xl transition-all text-left ${selected === item ? "bg-primary/5" : "hover:bg-slate-50 active:scale-[0.98]"}`}
             >
               <span
-                className={`text-base font-semibold ${selected === item ? "text-slate-900" : "text-slate-600 group-hover:text-slate-900"}`}
+                className={`text-base font-semibold ${selected === item ? "text-primary font-bold" : "text-slate-600"}`}
               >
                 {item}
               </span>
-              {selected === item && <Check className="w-5 h-5 text-slate-900" />}
+              {selected === item && (
+                <div className="bg-primary text-white p-0.5 rounded-full">
+                  <Check className="w-3.5 h-3.5 stroke-[4]" />
+                </div>
+              )}
             </button>
           ))}
-        </div>
-
-        <div className="px-6 pt-2 pb-8 border-t border-border bg-background/50 backdrop-blur-md">
-          <button
-            onClick={handleConfirm}
-            disabled={!selected}
-            className="w-full h-14 mt-4 bg-primary text-white text-lg rounded-xl opacity-100 disabled:opacity-50 transition-opacity font-semibold"
-          >
-            확인
-          </button>
         </div>
       </div>
     </div>

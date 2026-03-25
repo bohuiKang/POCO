@@ -37,10 +37,6 @@ export const router = createBrowserRouter([
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
   },
-  {
-    path: `${PATHS.INVEST.ROOT}/:stockCode`,
-    element: <StockDashboardPage />,
-  },
 
   // 보호 라우트 (인증 필요)
   {
@@ -49,16 +45,17 @@ export const router = createBrowserRouter([
       {
         element: <DefaultLayout />,
         children: [
-          { path: PATHS.HOME,                element: <HomePage /> },
-          { path: PATHS.ASSET.ROOT,          element: <DummyPage name="Asset" /> },
-          { path: PATHS.BUDGET,              element: <DummyPage name="Budget" /> },
-          { path: PATHS.REPORT,              element: <ReportPage /> },
-          { path: PATHS.INVEST.ROOT,         element: <InvestPage /> },
-          { path: PATHS.MY,                  element: <MyPage /> },
-          { path: PATHS.TRANSACTION,         element: <TransactionPage /> },
+          { path: PATHS.HOME, element: <HomePage /> },
+          { path: PATHS.ASSET.ROOT, element: <DummyPage name="Asset" /> },
+          { path: PATHS.BUDGET, element: <DummyPage name="Budget" /> },
+          { path: PATHS.REPORT, element: <ReportPage /> },
+          { path: PATHS.INVEST.ROOT, element: <InvestPage /> },
+          { path: PATHS.MY, element: <MyPage /> },
+          { path: PATHS.TRANSACTION, element: <TransactionPage /> },
           { path: PATHS.ACCOUNT.DETAIL(':id'), element: <AccountDetailPage /> },
-          { path: PATHS.NOTIFICATION,        element: <NotificationPage /> },
+          { path: PATHS.NOTIFICATION, element: <NotificationPage /> },
           { path: PATHS.CARD_RECOMMENDATION, element: <CardRecommendationPage /> },
+          { path: `${PATHS.INVEST.ROOT}/:stockCode`, element: <StockDashboardPage /> },
         ],
       },
     ],
