@@ -124,7 +124,7 @@ export function CandleChart({ data }: CandleChartProps) {
 
     return (
         <div className="w-full mt-4 flex flex-col">
-            <div 
+            <div
                 ref={scrollRef}
                 onScroll={handleScroll}
                 className="w-full h-[280px] overflow-x-auto relative scrollbar-hide select-none"
@@ -133,10 +133,10 @@ export function CandleChart({ data }: CandleChartProps) {
                 {/* 전체 길이를 확보하는 유령 엘리먼트 */}
                 <div style={{ width: totalWidth, height: '100%', position: 'relative' }}>
                     {/* 실제 차트 영역: 보이는 부분만 렌더링하도록 startIndex만큼 밀어서 배치 */}
-                    <div 
-                        style={{ 
-                            position: 'absolute', 
-                            left: startIndex * ITEM_WIDTH, 
+                    <div
+                        style={{
+                            position: 'absolute',
+                            left: startIndex * ITEM_WIDTH,
                             width: visibleData.length * ITEM_WIDTH,
                             height: '100%'
                         }}
