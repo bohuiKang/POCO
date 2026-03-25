@@ -1,34 +1,39 @@
 import { useEffect, useState } from "react";
-import { X, PieChart, AlertCircle, Sparkles } from "lucide-react";
+import { PieChart, AlertCircle, Sparkles } from "lucide-react";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
 import BottomCTA from "@/components/common/BottomCTA";
 
-// 은행명 → 이모지 아이콘 매핑
-const getBankIcon = (bankName: string): string => {
-  if (!bankName) return "🏦";
-  const n = bankName.toLowerCase();
-  if (n.includes("신한")) return "🔷";
-  if (n.includes("kb") || n.includes("국민")) return "🟡";
-  if (n.includes("하나")) return "🟢";
-  if (n.includes("우리")) return "🔵";
-  if (n.includes("농협")) return "💚";
-  if (n.includes("카카오")) return "💛";
-  if (n.includes("토스")) return "💙";
-  if (n.includes("케이뱅크") || n.includes("k뱅크")) return "🔶";
-  if (n.includes("기업")) return "🏢";
-  if (n.includes("산업")) return "🏭";
-  if (n.includes("수협")) return "🐟";
-  return "🏦";
+// 카테고리별 이모지 아이콘 매핑 (임시)
+const getCategoryIcon = (categoryId: number): string => {
+  switch (categoryId) {
+    case 1: return "🍔"; // 식비
+    case 2: return "☕"; // 카페
+    case 3: return "🚌"; // 교통
+    case 4: return "🏠"; // 주거/통신
+    case 5: return "🎁"; // 선물/경조사
+    case 8: return "🏥"; // 의료/건강
+    default: return "💰";
+  }
 };
 
-interface AccountBudgetItem {
-  accountId: number;
-  bankName: string;
-  accountName: string;
-  accountNo: string;
-  isMain: boolean;
+const getCategoryName = (categoryId: number): string => {
+  switch (categoryId) {
+    case 1: return "식비";
+    case 2: return "카페/간식";
+    case 3: return "교통";
+    case 4: return "주거/통신";
+    case 5: return "선물/경조사";
+    case 8: return "의료/건강";
+    default: return `카테고리 ${categoryId}`;
+  }
+};
+
+interface CategoryBudgetItem {
+  id: number; // budgetRecommendationItemId
+  mainCategoryId: number;
+  categoryName: string;
   amount: number;
   icon: string;
 }
@@ -39,97 +44,41 @@ export const BudgetReviewStep = () => {
   const totalSalary = salaryAmount ?? 3_000_000;
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
-  const [items, setItems] = useState<AccountBudgetItem[]>([]);
+  const [items, setItems] = useState<CategoryBudgetItem[]>([]);
 
-  // 연결된 계좌 로드 → 계좌 수 기반 예산 초기값 분배
+  // AI 추천 데이터 로드
   useEffect(() => {
-    if (!userId) return;
+    if (!budgetRecommendationId) {
+      setFetching(false);
+      return;
+    }
     setFetching(true);
 
-    onboardingService.getAccounts(userId)
+    onboardingService.getBudgetRecommendation(budgetRecommendationId)
       .then((res) => {
-        const accountList = res?.data?.items ?? res?.data ?? res?.items ?? [];
-        if (!Array.isArray(accountList) || accountList.length === 0) {
-          // 계좌 없으면 기본 1개로 폴백
-          setItems([{
-            accountId: 0,
-            bankName: "주계좌",
-            accountName: "급여 계좌",
-            accountNo: "",
-            isMain: true,
-            amount: totalSalary,
-            icon: "🏦",
-          }]);
-          return;
-        }
+        const data = res?.data ?? res;
+        const recommendationItems = data?.items ?? [];
 
-        // 계좌 수 기반 균등 분배 (주계좌는 조금 더 할당)
-        const mainCount = accountList.filter((a: { isMain?: boolean }) => a.isMain).length || 1;
-        const total = totalSalary;
-
-        const budgetItems: AccountBudgetItem[] = accountList.map((acc: {
-          id: number;
-          accountId?: number;
-          bankName: string;
-          name?: string;
-          accountName?: string;
-          accountNo?: string;
-          isMain?: boolean;
-        }, idx: number) => {
-          const isMain = !!acc.isMain;
-          // 주계좌 40%, 나머지 균등 분배
-          const otherCount = accountList.length - mainCount;
-          let amount = 0;
-          if (isMain) {
-            amount = Math.round((total * 0.4) / mainCount);
-          } else {
-            amount = otherCount > 0 ? Math.round((total * 0.6) / otherCount) : Math.round(total / accountList.length);
-          }
-          // 마지막 항목에서 잔액 보정
-          if (idx === accountList.length - 1) {
-            const currentSum = accountList.slice(0, idx).reduce((_s: number, _a: { isMain?: boolean }, i: number) => {
-              const _isMain = !!accountList[i].isMain;
-              const _otherCount = accountList.length - mainCount;
-              if (_isMain) return _s + Math.round((total * 0.4) / mainCount);
-              return _s + (_otherCount > 0 ? Math.round((total * 0.6) / _otherCount) : Math.round(total / accountList.length));
-            }, 0);
-            amount = total - currentSum;
-          }
-
-          return {
-            accountId: acc.id ?? acc.accountId,
-            bankName: acc.bankName ?? "",
-            accountName: acc.name ?? acc.accountName ?? `계좌 ${idx + 1}`,
-            accountNo: acc.accountNo ?? "",
-            isMain,
-            amount,
-            icon: getBankIcon(acc.bankName ?? ""),
-          };
-        });
+        const budgetItems: CategoryBudgetItem[] = recommendationItems.map((item: any) => ({
+          id: item.budgetRecommendationItemId,
+          mainCategoryId: item.mainCategoryId,
+          categoryName: getCategoryName(item.mainCategoryId),
+          amount: item.recommendedAmount ?? 0,
+          icon: getCategoryIcon(item.mainCategoryId),
+        }));
 
         setItems(budgetItems);
       })
-      .catch(() => {
-        setItems([{
-          accountId: 0,
-          bankName: "주계좌",
-          accountName: "급여 계좌",
-          accountNo: "",
-          isMain: true,
-          amount: totalSalary,
-          icon: "🏦",
-        }]);
+      .catch((err) => {
+        console.error("추천 데이터 로드 실패:", err);
       })
       .finally(() => setFetching(false));
-  }, [userId, totalSalary]);
+  }, [budgetRecommendationId]);
 
-  const updateAmount = (accountId: number, val: string) => {
+  const updateAmount = (categoryId: number, val: string) => {
     const num = Number(val.replace(/[^0-9]/g, ""));
-    setItems(items.map((b) => (b.accountId === accountId ? { ...b, amount: num } : b)));
+    setItems(items.map((b) => (b.mainCategoryId === categoryId ? { ...b, amount: num } : b)));
   };
-
-  const removeItem = (accountId: number) =>
-    setItems(items.filter((b) => b.accountId !== accountId));
 
   const currentTotal = items.reduce((s, b) => s + b.amount, 0);
   const remaining = totalSalary - currentTotal;
@@ -137,25 +86,23 @@ export const BudgetReviewStep = () => {
   const isValid = items.length > 0 && !isOver && !fetching;
 
   const handleConfirm = async () => {
-    if (!userId) return;
+    if (!userId || !budgetRecommendationId) return;
     try {
       setLoading(true);
-      const today = new Date();
-      const yearMonth = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}`;
+      
+      // 1. 카테고리별 수정된 내역 저장
+      const updatedItems = items.map(item => ({
+        mainCategoryId: item.mainCategoryId,
+        recommendedAmount: item.amount
+      }));
+      await onboardingService.updateBudgetRecommendationItems(budgetRecommendationId, updatedItems);
 
-      if (budgetRecommendationId) {
-        // AI 추천안 확정 (계좌별 금액을 무시하고 총액만 저장)
-        await onboardingService.confirmBudgetRecommendation(budgetRecommendationId);
-      } else {
-        // 총액 기준 예산 저장 (계좌별 합산)
-        await onboardingService.setupInitialBudget(userId, {
-          yearMonth,
-          totalBudgetAmount: currentTotal,
-          budgetItems: [],
-        });
-      }
+      // 2. 추천안 확정
+      await onboardingService.confirmBudgetRecommendation(budgetRecommendationId);
+      
       setStep("BUDGET_COMPLETE");
-    } catch {
+    } catch (err) {
+      console.error(err);
       alert("예산 저장에 실패했습니다. 다시 시도해주세요.");
     } finally {
       setLoading(false);
@@ -166,12 +113,12 @@ export const BudgetReviewStep = () => {
     <div className="flex-1 flex flex-col px-6 pt-10 pb-6 min-h-[100dvh] bg-background overflow-hidden">
       <div className="flex items-center gap-2 mb-1">
         <PieChart className="w-5 h-5 text-primary" />
-        <h1 className="text-xl font-bold text-foreground">내 예산 조정하기</h1>
+        <h1 className="text-xl font-bold text-foreground">AI 추천 예산 조정</h1>
       </div>
       <p className="text-muted-foreground mb-6 text-xs font-medium leading-relaxed">
-        연결된 통장별로 이번 달 예산을 배분해주세요.
+        AI가 분석한 소비 패턴에 따라 이번 달 예산을 추천해 드려요.
         <br />
-        기준 금액:{" "}
+        총 예산:{" "}
         <span className="text-primary font-black">{totalSalary.toLocaleString()}원</span>
       </p>
 
@@ -179,39 +126,25 @@ export const BudgetReviewStep = () => {
         {fetching ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs text-muted-foreground">연결된 계좌를 불러오는 중...</p>
+            <p className="text-xs text-muted-foreground">AI 추천 예산을 불러오는 중...</p>
           </div>
         ) : (
           <div className="space-y-3 mb-8">
             {items.map((item) => (
               <div
-                key={item.accountId}
+                key={item.mainCategoryId}
                 className="p-4 bg-white border border-slate-100 rounded-3xl relative shadow-sm hover:border-primary/20 transition-all animate-in slide-in-from-right-2 duration-300"
               >
-                {!item.isMain && (
-                  <button
-                    onClick={() => removeItem(item.accountId)}
-                    className="absolute top-4 right-4 p-1 text-slate-300 hover:text-red-500 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-
                 <div className="flex items-center gap-2 mb-3">
                   <span className="text-lg">{item.icon}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 overflow-hidden">
                       <p className="text-[11px] font-black text-[#2c3e50] uppercase tracking-[0.08em] truncate opacity-70">
-                        {item.bankName}
+                        소비 카테고리
                       </p>
-                      {item.isMain && (
-                        <span className="shrink-0 text-[9px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
-                          주거래
-                        </span>
-                      )}
                       <Sparkles className="shrink-0 w-2.5 h-2.5 text-primary fill-primary opacity-40" />
                     </div>
-                    <p className="text-[10px] text-[#2c3e50] font-medium truncate opacity-50">{item.accountName}</p>
+                    <p className="text-[10px] text-[#2c3e50] font-medium truncate opacity-50">{item.categoryName}</p>
                   </div>
                 </div>
 
@@ -219,7 +152,7 @@ export const BudgetReviewStep = () => {
                   <input
                     type="text"
                     value={item.amount === 0 ? "" : item.amount.toLocaleString()}
-                    onChange={(e) => updateAmount(item.accountId, e.target.value)}
+                    onChange={(e) => updateAmount(item.mainCategoryId, e.target.value)}
                     className="flex-1 min-w-0 text-xl font-black text-[#1A2B51] bg-transparent outline-none placeholder:text-slate-100"
                     placeholder="0"
                   />
