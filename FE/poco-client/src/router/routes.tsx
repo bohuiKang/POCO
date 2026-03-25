@@ -36,10 +36,6 @@ export const router = createBrowserRouter([
     path: PATHS.ONBOARDING,
     element: <OnboardingPage />,
   },
-  {
-    path: `${PATHS.INVEST.ROOT}/:stockCode`,
-    element: <StockDashboardPage />,
-  },
 
   // 보호 라우트 (인증 필요)
   {
@@ -58,6 +54,7 @@ export const router = createBrowserRouter([
           { path: PATHS.ACCOUNT.DETAIL(':id'), element: <AccountDetailPage /> },
           { path: PATHS.NOTIFICATION,        element: <NotificationPage /> },
           { path: PATHS.CARD_RECOMMENDATION, element: <DummyPage name="CardRecommendation" /> },
+          { path: `${PATHS.INVEST.ROOT}/:stockCode`, element: <StockDashboardPage /> },
         ],
       },
     ],
