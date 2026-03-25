@@ -17,6 +17,7 @@ import com.poco.core.budget.domain.repository.BudgetRepository;
 import com.poco.core.category.domain.model.MainCategory;
 import com.poco.core.category.domain.repository.MainCategoryRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BudgetDistributionService {
@@ -209,6 +211,75 @@ public class BudgetDistributionService {
         }
 
         proposal.confirm();
+    }
+
+    /**
+     * 온보딩 완료 시 즉시 초기 예산 분배 이체 실행
+     * - 이미 이번 달 CONFIRMED 제안이 있으면 skip (중복 방지)
+     * - 주거래 계좌 없음 / 서브 계좌 없음 / 잔액 부족 / fin 서버 오류 등은 graceful하게 처리
+     */
+    @Transactional
+    public void executeInitialDistribution(Long userId) {
+        String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+
+        // 이미 이번 달 CONFIRMED 제안 있으면 skip
+        if (proposalRepository.existsByUserIdAndYearMonthAndStatus(userId, yearMonth, "CONFIRMED")) {
+            log.info("Initial distribution skipped — already CONFIRMED for userId: {}, yearMonth: {}", userId, yearMonth);
+            return;
+        }
+
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            log.warn("Initial distribution skipped — user not found: {}", userId);
+            return;
+        }
+
+        // 제안 생성
+        BudgetDistributionProposal proposal;
+        try {
+            proposal = createProposal(userId, user, yearMonth);
+        } catch (Exception e) {
+            log.warn("Initial distribution: createProposal failed for userId: {}. reason: {}", userId, e.getMessage());
+            return;
+        }
+
+        if (proposal.getItems() == null || proposal.getItems().isEmpty()) {
+            log.info("Initial distribution skipped — no items to transfer for userId: {}", userId);
+            return;
+        }
+
+        proposalRepository.save(proposal);
+
+        // 주거래 계좌 조회
+        List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId);
+        Optional<PocoAccount> mainOpt = accounts.stream().filter(a -> Boolean.TRUE.equals(a.getIsPrimary())).findFirst();
+        if (mainOpt.isEmpty()) {
+            log.warn("Initial distribution skipped — no primary account for userId: {}", userId);
+            proposal.cancel();
+            return;
+        }
+        PocoAccount main = mainOpt.get();
+
+        // 각 항목별 이체 실행 (graceful: 실패해도 나머지 계속)
+        int successCount = 0;
+        for (BudgetDistributionProposalItem item : proposal.getItems()) {
+            try {
+                finTransferClient.transfer(
+                        main.getAccountNo(),
+                        item.getAccountNo(),
+                        item.getAmount(),
+                        "POCO 초기분배 - " + item.getCategoryLabel()
+                );
+                successCount++;
+            } catch (Exception e) {
+                log.warn("Initial distribution transfer failed for accountNo: {}, amount: {}, reason: {}",
+                        item.getAccountNo(), item.getAmount(), e.getMessage());
+            }
+        }
+
+        proposal.confirm();
+        log.info("Initial distribution completed for userId: {} — {}/{} transfers succeeded",
+                userId, successCount, proposal.getItems().size());
     }
 
     /**

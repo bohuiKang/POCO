@@ -127,6 +127,31 @@ public class MyDataService {
         getAndVerifyConnection(userId, connectionId).disconnect();
     }
 
+    /**
+     * 수동 마이데이터 싱크 — 홈 진입 시 호출
+     * bankUserId가 없거나 연동 정보가 없으면 예외 없이 skip
+     */
+    public void syncMyData(Long userId) {
+        UserSummaryResponse user;
+        try {
+            user = authQueryFacade.getUserById(userId);
+        } catch (Exception e) {
+            log.warn("syncMyData skipped — user lookup failed for userId: {}", userId);
+            return;
+        }
+        Long bankUserId = user.getBankUserId();
+        if (bankUserId == null) {
+            log.info("syncMyData skipped — no bankUserId for userId: {}", userId);
+            return;
+        }
+        try {
+            myDataSyncService.syncAll(bankUserId, userId);
+            log.info("Manual MyData sync completed for userId: {}", userId);
+        } catch (Exception e) {
+            log.warn("syncMyData failed for userId: {}, reason: {}", userId, e.getMessage());
+        }
+    }
+
     private Long getBankUserId(Long userId) {
         UserSummaryResponse user = authQueryFacade.getUserById(userId);
         Long bankUserId = user.getBankUserId();

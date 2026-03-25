@@ -109,4 +109,16 @@ public class MyDataController {
         myDataService.disconnectMyData(userId, myDataConnectionId);
         return BaseResponse.ok();
     }
+
+    @Operation(summary = "마이데이터 수동 동기화", description = "홈 진입 시 최신 거래 내역 및 계좌 정보를 동기화합니다.")
+    @PostMapping("/users/{userId}/mydata-connections/sync")
+    public BaseResponse<Void> syncMyData(
+            @PathVariable Long userId,
+            @Parameter(hidden = true) @LoginUser Long loginUserId) {
+        if (!userId.equals(loginUserId)) {
+            throw new CustomException(ErrorCode.FORBIDDEN);
+        }
+        myDataService.syncMyData(userId);
+        return BaseResponse.ok();
+    }
 }

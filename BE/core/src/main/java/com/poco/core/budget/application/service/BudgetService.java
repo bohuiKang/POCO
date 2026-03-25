@@ -44,6 +44,7 @@ public class BudgetService {
     private final com.poco.core.budget.infrastructure.client.AiAnalysisClient aiAnalysisClient;
     private final com.poco.core.category.domain.repository.MainCategoryRepository mainCategoryRepository;
     private final com.poco.core.account.domain.repository.PocoAccountRepository pocoAccountRepository;
+    private final com.poco.core.distribution.application.service.BudgetDistributionService budgetDistributionService;
 
     /**
      * AI 분석 서버를 호출하여 개인화된 예산 추천안을 생성하고 DB에 저장합니다.
@@ -192,6 +193,17 @@ public class BudgetService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         user.updateOnboardingStatus(com.poco.core.auth.api.common.OnboardingStatus.COMPLETED);
+
+        // 4. 초기 분배 이체 실행 (graceful: 실패해도 온보딩 완료에 영향 없음)
+        triggerInitialDistribution(userId);
+    }
+
+    private void triggerInitialDistribution(Long userId) {
+        try {
+            budgetDistributionService.executeInitialDistribution(userId);
+        } catch (Exception e) {
+            log.warn("온보딩 초기 분배 이체 실패 (무시하고 진행) - userId: {}, reason: {}", userId, e.getMessage());
+        }
     }
 
 

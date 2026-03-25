@@ -17,7 +17,7 @@ import type {
   DashboardBudgetChip,
   DashboardTransaction,
 } from '@/services/dashboardService';
-import { fetchUserInfo } from '@/services/myService';
+import { fetchUserInfo, syncMyData } from '@/services/myService';
 import { useState } from 'react';
 
 /* ── 위험도 뱃지 매핑 ── */
@@ -55,12 +55,17 @@ export default function HomePage() {
   const [salaryDay, setSalaryDay] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchDashboard();
+    // 1. 백그라운드 MyData 싱크 (실패해도 진행)
+    syncMyData().then(() => {
+      // 2. 싱크 완료 후 대시보드 최신화
+      fetchDashboard();
+    });
     // 급여일 정보 가져오기
     fetchUserInfo().then((info) => {
       if (info?.salaryDay) setSalaryDay(info.salaryDay);
     });
   }, [fetchDashboard]);
+
 
   /* ── 로딩 ── */
   if (isLoading && !dashboard) {
