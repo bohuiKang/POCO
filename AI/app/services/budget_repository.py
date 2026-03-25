@@ -61,11 +61,27 @@ async def fetch_budget_recommend_features(session: AsyncSession, user_id: int, y
             "transaction_count": int(row[3] or 0)
         })
 
+    # 5. category_accounts: 유저가 보유한 계좌 목록 및 매핑된 카테고리
+    accounts_query = text("""
+        SELECT a.account_name, a.account_balance, mc.category_name
+        FROM poco_core.accounts a
+        LEFT JOIN poco_core.main_categories mc ON a.main_category_id = mc.main_category_id
+        WHERE a.user_id = :user_id AND a.status = 'ACTIVE'
+    """)
+    accounts_result = await session.execute(accounts_query, {"user_id": user_id})
+    category_accounts = []
+    for row in accounts_result:
+        category_accounts.append({
+            "account_name": row[0],
+            "balance": int(row[1] or 0),
+            "linked_category_name": row[2]
+        })
+
     return {
         "user_id": str(user_id),
         "year_month": year_month,
         "total_budget": total_budget,
         "available_categories": available_categories,
         "last_month_spending": last_month_spending,
-        "category_accounts": []  # DB 스키마 구조상 통장 잔액은 추후 별도 API로 연동
+        "category_accounts": category_accounts
     }
