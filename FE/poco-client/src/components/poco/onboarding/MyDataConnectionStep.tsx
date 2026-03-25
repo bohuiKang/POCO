@@ -82,9 +82,8 @@ export const MyDataConnectionStep = () => {
             className="flex items-center gap-3 p-4 bg-slate-50 border border-slate-100 rounded-xl mb-4 cursor-pointer hover:opacity-90 active:scale-[0.99] transition-all"
           >
             <div
-              className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                termsAgreed ? "bg-primary" : "bg-muted-foreground/30"
-              }`}
+              className={`w-6 h-6 rounded-full flex items-center justify-center ${termsAgreed ? "bg-primary" : "bg-muted-foreground/30"
+                }`}
             >
               {termsAgreed && <Check className="w-4 h-4 text-primary-foreground" />}
             </div>
@@ -103,9 +102,8 @@ export const MyDataConnectionStep = () => {
               >
                 <div className="flex items-center gap-3">
                   <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                      termsAgreed ? "bg-primary" : "bg-muted-foreground/30"
-                    }`}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center ${termsAgreed ? "bg-primary" : "bg-muted-foreground/30"
+                      }`}
                   >
                     {termsAgreed && <Check className="w-4 h-4 text-primary-foreground" />}
                   </div>
@@ -144,11 +142,10 @@ export const MyDataConnectionStep = () => {
           </h1>
           <button
             onClick={toggleAll}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all ${
-              isAllSelected
-                ? "bg-primary text-white"
-                : "bg-secondary text-muted-foreground"
-            }`}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all ${isAllSelected
+              ? "bg-primary text-white"
+              : "bg-secondary text-muted-foreground"
+              }`}
           >
             <CheckCircle2 className="w-3 h-3" />
             <span className="text-[10px] font-bold tracking-tight">전체 선택</span>
@@ -169,17 +166,15 @@ export const MyDataConnectionStep = () => {
                 <button
                   key={item.id}
                   onClick={() => toggleOne(item.id)}
-                  className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${
-                    selected.includes(item.id)
-                      ? "bg-primary/5 border-primary shadow-sm"
-                      : "bg-white border-slate-100 active:bg-slate-50"
-                  }`}
+                  className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${selected.includes(item.id)
+                    ? "bg-primary/5 border-primary shadow-sm"
+                    : "bg-white border-slate-100 active:bg-slate-50"
+                    }`}
                 >
                   <BankIcon bankName={item.id} size="w-8 h-8" />
                   <span
-                    className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${
-                      selected.includes(item.id) ? "text-primary" : "text-slate-500"
-                    }`}
+                    className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${selected.includes(item.id) ? "text-primary" : "text-slate-500"
+                      }`}
                   >
                     {item.name}
                   </span>
@@ -203,17 +198,15 @@ export const MyDataConnectionStep = () => {
                 <button
                   key={item.id}
                   onClick={() => toggleOne(item.id)}
-                  className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${
-                    selected.includes(item.id)
-                      ? "bg-primary/5 border-primary shadow-sm"
-                      : "bg-white border-slate-100 active:bg-slate-50"
-                  }`}
+                  className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${selected.includes(item.id)
+                    ? "bg-primary/5 border-primary shadow-sm"
+                    : "bg-white border-slate-100 active:bg-slate-50"
+                    }`}
                 >
                   <BankIcon bankName={item.id} size="w-8 h-8" />
                   <span
-                    className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${
-                      selected.includes(item.id) ? "text-primary" : "text-slate-500"
-                    }`}
+                    className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${selected.includes(item.id) ? "text-primary" : "text-slate-500"
+                      }`}
                   >
                     {item.name}
                   </span>
@@ -243,7 +236,7 @@ export const MyDataConnectionStep = () => {
   // ── B3: PIN 입력 화면 ──────────────────────────
   return (
     <div className="fixed inset-0 max-w-[430px] mx-auto z-50 bg-background animate-in slide-in-from-bottom duration-300 flex flex-col">
-      <div className="flex items-center justify-between p-6 border-b border-border">
+      <div className="flex items-center justify-between p-6 bg-white">
         <h2 className="text-lg font-bold">인증 PIN 입력</h2>
         <button onClick={() => setInnerStep("institution")} className="p-2">
           <X className="w-6 h-6" />
