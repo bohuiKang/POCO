@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+
 import { authService } from "@/services/authService";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -42,10 +42,8 @@ export const SignupStep = () => {
       <div className="absolute top-[-20%] right-[-10%] w-[60%] h-[50%] bg-primary/10 blur-[120px] rounded-full" />
 
       <div className="flex-1 flex flex-col justify-center text-center relative z-10 animate-in zoom-in-95 fade-in duration-700">
-        <div className="w-24 h-24 rounded-[32px] bg-white shadow-2xl shadow-primary/10 flex items-center justify-center mx-auto mb-10 border border-slate-100/50">
-          <div className="w-16 h-16 rounded-[24px] bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/20">
-            <CheckCircle2 className="w-8 h-8 text-white" />
-          </div>
+        <div className="w-24 h-24 rounded-[32px] bg-white shadow-2xl shadow-primary/10 flex items-center justify-center mx-auto mb-10 border border-slate-100/50 p-4">
+          <img src="/POCO_logo.png" alt="POCO" className="w-full h-full object-contain" />
         </div>
 
         <h1 className="text-3xl text-slate-900 mb-6 tracking-tight">
