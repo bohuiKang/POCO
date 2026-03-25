@@ -9,7 +9,7 @@ import toss from '@/assets/banks/toss.png';
 import woori from '@/assets/banks/woori.png';
 import kbank from '@/assets/banks/kbank.png';
 import kdb from '@/assets/banks/kdb.png';
-import suhyup from '@/assets/banks/suhyup.png';
+import suhyup from '@/assets/banks/suhyup.jpg';
 
 
 /**
