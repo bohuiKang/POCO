@@ -4,7 +4,6 @@ import { useAuthStore } from '@/store/useAuthStore';
 /* ── BE: DashboardResponse 타입 매핑 ── */
 
 export interface DashboardMainAccount {
-  accountId: number;
   bankName: string;
   balance: number;
 }

@@ -1,259 +1,250 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '@/store/useAuthStore';
-import { fetchDashboard, type DashboardData } from '@/services/dashboardService';
-import { accountService, type AccountItem } from '@/services/accountService';
 import { PATHS } from '@/router/paths';
+import { useDashboardStore } from '@/store/useDashboardStore';
+import BankIcon from '@/components/common/BankIcon';
 import {
-  Bell, ChevronRight, Sparkles, TrendingDown,
-  ShieldCheck, AlertTriangle, AlertCircle, Wallet
+  Wallet,
+  TrendingDown,
+  TrendingUp,
+  ShieldCheck,
+  AlertTriangle,
+  ChevronRight,
+  PieChart,
+  Receipt,
 } from 'lucide-react';
-
-// 계좌명에서 카테고리 아이콘 매핑
-const CATEGORY_ICON: Record<string, string> = {
-  FOOD: '🍱', LIVING: '🏠', TRANSPORT: '🚗',
-  FIXED: '🏢', HEALTH: '💊', LEISURE: '🎬',
-  SAVING: '💰', MAIN: '🏦', 생활비: '🏠', 저축: '💰', 교통: '🚗',
-};
-
-const getBankIcon = (bankName: string) => {
-  const n = (bankName ?? '').toLowerCase();
-  if (n.includes('신한')) return '🔷';
-  if (n.includes('kb') || n.includes('국민')) return '🟡';
-  if (n.includes('하나')) return '🟢';
-  if (n.includes('우리')) return '🔵';
-  if (n.includes('농협')) return '💚';
-  if (n.includes('카카오')) return '💛';
-  if (n.includes('토스')) return '💙';
-  return '🏦';
-};
+import type {
+  DashboardBudgetChip,
+  DashboardTransaction,
+} from '@/services/dashboardService';
 
 /* ── 위험도 뱃지 매핑 ── */
 function riskBadge(level: string | undefined) {
   switch (level) {
-    case 'DANGER':
     case 'HIGH':
-      return { label: '위험', icon: AlertCircle, bg: 'bg-red-50', text: 'text-red-500', bar: 'bg-red-500' };
-    case 'WARNING':
-      return { label: '경고', icon: AlertCircle, bg: 'bg-orange-50', text: 'text-orange-500', bar: 'bg-orange-400' };
-    case 'CAUTION':
+      return { label: '과소비 위험', icon: AlertTriangle, bg: 'bg-red-50', text: 'text-red-600', bar: 'bg-red-500' };
     case 'MEDIUM':
-      return { label: '주의', icon: AlertTriangle, bg: 'bg-amber-50', text: 'text-amber-500', bar: 'bg-amber-400' };
+      return { label: '주의', icon: TrendingDown, bg: 'bg-amber-50', text: 'text-amber-600', bar: 'bg-amber-500' };
     default:
-      return { label: '안전', icon: ShieldCheck, bg: 'bg-emerald-50', text: 'text-emerald-500', bar: 'bg-emerald-400' };
+      return { label: '안전', icon: ShieldCheck, bg: 'bg-emerald-50', text: 'text-emerald-600', bar: 'bg-emerald-500' };
   }
-}
-
-function SkeletonCard() {
-  return <div className="animate-pulse bg-slate-100 rounded-3xl h-36" />;
 }
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { userId } = useAuthStore();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [accounts, setAccounts] = useState<AccountItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
 
   useEffect(() => {
-    if (!userId) return;
-    setLoading(true);
-    fetchDashboard()
-      .then((res) => {
-        setData(res);
-      })
-      .catch(() => setData(null))
-      .finally(() => setLoading(false));
+    fetchDashboard();
+  }, [fetchDashboard]);
 
-    accountService.getAccounts(userId)
-      .then((list) => setAccounts(list))
-      .catch((e) => {
-        console.error(e);
-        setAccounts([]);
-      });
-  }, [userId]);
+  /* ── 로딩 ── */
+  if (isLoading && !dashboard) {
+    return (
+      <div className="flex flex-col gap-4 p-5 animate-pulse">
+        <div className="h-40 rounded-3xl bg-muted" />
+        <div className="h-20 rounded-2xl bg-muted" />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="h-28 rounded-2xl bg-muted" />
+          <div className="h-28 rounded-2xl bg-muted" />
+        </div>
+      </div>
+    );
+  }
 
-  const risk = riskBadge(data?.overspendingRiskLevel);
+  /* ── 에러 / 데이터 없음 ── */
+  if (error || !dashboard) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
+        <Wallet className="w-12 h-12 text-muted-foreground/40 mb-4" />
+        <p className="text-sm font-bold text-muted-foreground">
+          {error || '대시보드 데이터가 없습니다.'}
+        </p>
+        <button
+          onClick={() => fetchDashboard()}
+          className="mt-4 px-5 py-2.5 text-sm font-bold text-primary bg-primary/10 rounded-xl active:scale-95 transition-transform"
+        >
+          다시 시도
+        </button>
+      </div>
+    );
+  }
+
+  const risk = riskBadge(dashboard.overspendingRiskLevel);
   const RiskIcon = risk.icon;
-
-  const spent = data?.currentMonthSpentAmount ?? 0;
-  const budget = data?.currentMonthBudgetAmount ?? 0;
-  const remaining = data?.remainingAmount ?? 0;
-  const usageRate = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
-
-  // 메인 계좌 ID를 가져와서 하단 목록에서는 제외
-  const subAccounts = accounts.filter(acc => {
-    if (data?.mainAccount?.accountId) {
-      return acc.id !== data.mainAccount.accountId;
-    }
-    if (acc.isMain === true || (acc as any).main === true) {
-      return false;
-    }
-    if (data?.mainAccount) {
-      return acc.bankName !== data.mainAccount.bankName || acc.accountBalance !== data.mainAccount.balance;
-    }
-    return true;
-  });
+  const spentRatio =
+    dashboard.currentMonthBudgetAmount > 0
+      ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
+      : 0;
 
   return (
-    <div className="flex flex-col gap-4 p-5 pb-24 bg-slate-50/50 min-h-screen">
-      {/* 헤더 */}
-      <header className="flex items-center justify-between mb-2">
-        <div>
-          <h1 className="text-xl font-black text-foreground tracking-tight">Poco</h1>
-          <p className="text-[12px] font-bold text-muted-foreground mt-0.5">자산을 한 곳에서 관리하세요</p>
-        </div>
-        <button
-          onClick={() => navigate(PATHS.NOTIFICATION)}
-          className="w-10 h-10 rounded-full bg-white border border-slate-100 flex items-center justify-center shadow-sm relative active:scale-95 transition-transform"
-        >
-          <Bell className="w-5 h-5 text-slate-600" />
-          <span className="absolute top-2.5 right-2.5 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+    <div className="flex flex-col gap-5 px-5 pt-6 pb-4">
+      {/* ─── 주거래 계좌 카드 ─── */}
+      {dashboard.mainAccount && (
+        <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white shadow-lg">
+          <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative z-10 flex items-center gap-4 mb-4">
+            <BankIcon bankName={dashboard.mainAccount.bankName} size="w-11 h-11" />
+            <div>
+              <p className="text-xs font-bold text-white/60">주거래 계좌</p>
+              <p className="text-sm font-bold text-white/80">{dashboard.mainAccount.bankName}</p>
+            </div>
+          </div>
+          <p className="relative z-10 text-3xl font-black tracking-tight">
+            {dashboard.mainAccount.balance.toLocaleString()}
+            <span className="text-lg font-bold text-white/70 ml-0.5">원</span>
+          </p>
+        </section>
+      )}
+
+      {/* ─── 예산 소진율 ─── */}
+      <section className="rounded-2xl bg-white border border-slate-100 p-5 shadow-sm">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${risk.bg}`}>
+              <RiskIcon className={`w-3.5 h-3.5 ${risk.text}`} />
+              <span className={`text-[11px] font-black ${risk.text}`}>{risk.label}</span>
+            </div>
+          </div>
+          <span className="text-xs font-bold text-muted-foreground">
+            {Math.round(spentRatio)}% 사용
           </span>
-        </button>
-      </header>
-
-      {/* 주거래 통장 */}
-      {loading ? <SkeletonCard /> : (
-        <section
-          onClick={() => {
-            if (data?.mainAccount?.accountId) {
-              navigate(PATHS.ACCOUNT.DETAIL(data.mainAccount.accountId.toString()));
-            }
-          }}
-          className="relative overflow-hidden bg-primary rounded-3xl p-6 shadow-xl shadow-primary/20 text-white cursor-pointer active:scale-[0.98] transition-transform"
-        >
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">{getBankIcon(data?.mainAccount?.bankName ?? '')}</span>
-                <span className="text-[13px] font-bold text-white/90">
-                  {data?.mainAccount?.bankName ?? '주거래 은행 설정 없음'}
-                </span>
-              </div>
-              <div className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-black text-white border border-white/10">
-                주거래
-              </div>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-3xl font-black tracking-tight drop-shadow-sm">
-                {data?.mainAccount?.balance?.toLocaleString() ?? 0}
-                <span className="text-lg font-bold ml-1 text-white/80">원</span>
-              </span>
-            </div>
-          </div>
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10" />
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/5 rounded-full blur-xl -ml-6 -mb-6" />
-        </section>
-      )}
-
-      {/* 이번 달 예산 요약 */}
-      {loading ? <SkeletonCard /> : (
-        <section className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-[15px] font-black text-foreground">이번 달 예산</h2>
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black ${risk.bg} ${risk.text}`}>
-              <RiskIcon className="w-3.5 h-3.5" />
-              {risk.label}
-            </div>
-          </div>
-
-          <div className="mb-4">
-            <div className="flex justify-between text-[12px] font-bold text-slate-500 mb-2">
-              <span>지출 {spent.toLocaleString()}원</span>
-              <span>예산 {budget.toLocaleString()}원</span>
-            </div>
-            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ${risk.bar}`}
-                style={{ width: `${usageRate}%` }}
-              />
-            </div>
-            <p className="text-[11px] text-slate-500 mt-2 font-medium text-right">
-              잔여 <span className="font-black text-foreground text-[13px]">{remaining.toLocaleString()}원</span>
-            </p>
-          </div>
-
-          {/* 서브 계좌 목록 */}
-          {subAccounts.length > 0 && (
-            <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-50">
-              {subAccounts.map((acc) => {
-                const nameKey = acc.name?.replace(/계좌/g, '').trim().toUpperCase() || acc.bankName;
-                return (
-                  <div 
-                    key={acc.id} 
-                    className="bg-slate-50 hover:bg-slate-100 rounded-2xl p-3 cursor-pointer active:scale-[0.98] transition-all"
-                    onClick={() => navigate(PATHS.ACCOUNT.DETAIL(acc.id.toString()))}
-                  >
-                    <div className="flex items-center gap-1.5 mb-1.5">
-                      <span className="text-base">{CATEGORY_ICON[nameKey] ?? getBankIcon(acc.bankName)}</span>
-                      <span className="text-[11px] font-black text-slate-600 truncate">{acc.bankName}</span>
-                    </div>
-                    <p className="text-[10px] font-bold text-slate-400 truncate mb-1">{acc.name || '자유입출금'}</p>
-                    <p className="text-[13px] font-black text-foreground">
-                      {acc.accountBalance?.toLocaleString()}
-                      <span className="text-[9px] font-bold text-slate-500 ml-0.5">원</span>
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* 리포트 배너 */}
-      <button
-        onClick={() => navigate(PATHS.REPORT)}
-        className="w-full relative overflow-hidden bg-gradient-to-r from-slate-900 to-slate-800 p-6 rounded-3xl flex items-center justify-between active:scale-[0.98] transition-all shadow-lg"
-      >
-        <div className="z-10 text-left">
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-white/50 fill-white/30" />
-            <span className="text-[10px] font-black text-white/50 uppercase tracking-widest">AI Report</span>
-          </div>
-          <h3 className="text-base font-black text-white leading-tight">
-            내 소비 패턴을 분석한<br />월간 리포트 보기
-          </h3>
         </div>
-        <ChevronRight className="w-6 h-6 text-white/30 z-10" />
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 -mr-10 -mt-10 rounded-full blur-2xl" />
-      </button>
 
-      {/* 최근 결제 내역 */}
-      {!loading && data?.recentTransactions && data.recentTransactions.length > 0 && (
-        <section className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-[15px] font-black text-foreground">최근 내역</h2>
+        {/* 프로그레스 바 */}
+        <div className="h-3 rounded-full bg-slate-100 overflow-hidden mb-3">
+          <div
+            className={`h-full rounded-full transition-all duration-1000 ease-out ${risk.bar}`}
+            style={{ width: `${spentRatio}%` }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-bold text-foreground">
+            {dashboard.currentMonthSpentAmount.toLocaleString()}원
+            <span className="text-muted-foreground font-medium"> 사용</span>
+          </span>
+          <span className="font-bold text-muted-foreground">
+            / {dashboard.currentMonthBudgetAmount.toLocaleString()}원
+          </span>
+        </div>
+
+        {dashboard.remainingAmount != null && (
+          <p className="mt-2 text-xs font-bold text-muted-foreground">
+            남은 예산{' '}
+            <span className={dashboard.remainingAmount >= 0 ? 'text-emerald-600' : 'text-red-500'}>
+              {dashboard.remainingAmount.toLocaleString()}원
+            </span>
+          </p>
+        )}
+      </section>
+
+      {/* ─── 카테고리 예산 칩 ─── */}
+      {dashboard.budgetChips && dashboard.budgetChips.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between mb-3 px-0.5">
+            <h2 className="text-[15px] font-black text-foreground flex items-center gap-1.5">
+              <PieChart className="w-4 h-4 text-primary" />
+              카테고리 예산
+            </h2>
             <button
-              onClick={() => navigate(PATHS.TRANSACTION)}
-              className="text-[11px] font-bold text-primary flex items-center gap-0.5"
+              onClick={() => navigate(PATHS.BUDGET)}
+              className="text-xs font-bold text-muted-foreground flex items-center gap-0.5 active:opacity-60"
             >
-              전체보기 <ChevronRight className="w-3 h-3" />
+              전체 보기 <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="space-y-3">
-            {data.recentTransactions.map((tx) => (
-              <div key={tx.transactionId} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-slate-50 rounded-2xl flex items-center justify-center shrink-0">
-                    <TrendingDown className="w-5 h-5 text-slate-400" />
-                  </div>
-                  <p className="text-[13px] font-bold text-foreground line-clamp-1">
-                    {tx.merchantName ?? '결제'}
-                  </p>
-                </div>
-                <p className="text-[14px] font-black text-foreground">
-                  -{tx.transactionAmount?.toLocaleString()}원
-                </p>
-              </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {dashboard.budgetChips.map((chip, i) => (
+              <BudgetChipCard key={i} chip={chip} />
             ))}
           </div>
         </section>
       )}
 
+      {/* ─── 최근 거래 ─── */}
+      {dashboard.recentTransactions && dashboard.recentTransactions.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between mb-3 px-0.5">
+            <h2 className="text-[15px] font-black text-foreground flex items-center gap-1.5">
+              <Receipt className="w-4 h-4 text-primary" />
+              최근 거래
+            </h2>
+          </div>
+
+          <div className="rounded-2xl bg-white border border-slate-100 divide-y divide-slate-50 shadow-sm overflow-hidden">
+            {dashboard.recentTransactions.slice(0, 5).map((tx) => (
+              <TransactionRow key={tx.transactionId} tx={tx} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ─── 리포트 바로가기 ─── */}
+      <section className="mt-1">
+        <button
+          onClick={() => navigate(PATHS.REPORT)}
+          className="w-full flex items-center justify-between p-5 rounded-2xl bg-primary/5 border border-primary/10 active:scale-[0.98] transition-transform group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-primary" />
+            </div>
+            <div className="text-left">
+              <p className="text-sm font-black text-foreground">이번 달 소비 리포트</p>
+              <p className="text-[11px] font-bold text-muted-foreground">AI가 분석한 소비 패턴 확인하기</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+        </button>
+      </section>
+    </div>
+  );
+}
+
+/* ── 서브 컴포넌트: 카테고리 예산 칩 ── */
+function BudgetChipCard({ chip }: { chip: DashboardBudgetChip }) {
+  const ratio = chip.budgetAmount > 0 ? chip.spentAmount / chip.budgetAmount : 0;
+  const remaining = chip.budgetAmount - chip.spentAmount;
+  const pct = Math.round(ratio * 100);
+
+  // 색상: BE에서 내려주는 color 사용, 없으면 비율 기반
+  const bgColor = chip.color || (ratio >= 0.9 ? '#ef4444' : ratio >= 0.7 ? '#f59e0b' : '#10b981');
+
+  return (
+    <div
+      className="relative overflow-hidden rounded-2xl p-4 text-white shadow-sm"
+      style={{ backgroundColor: bgColor }}
+    >
+      <p className="text-sm font-bold truncate mb-3 text-white/90">{chip.categoryName}</p>
+      <p className="text-[11px] text-white/60 mb-0.5">남은 예산</p>
+      <p className="text-lg font-black">{remaining.toLocaleString()}원</p>
+      <p className="text-[11px] text-white/50 mt-1">
+        {chip.spentAmount.toLocaleString()} / {chip.budgetAmount.toLocaleString()}원 · {pct}%
+      </p>
+
+      {/* 하단 프로그레스 */}
+      <div className="absolute bottom-0 left-0 w-full h-1.5 bg-white/15">
+        <div
+          className="h-full bg-white/40 transition-all duration-700"
+          style={{ width: `${Math.min(pct, 100)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ── 서브 컴포넌트: 최근 거래 행 ── */
+function TransactionRow({ tx }: { tx: DashboardTransaction }) {
+  return (
+    <div className="flex items-center justify-between px-4 py-3.5">
+      <span className="text-sm font-bold text-foreground truncate max-w-[60%]">
+        {tx.merchantName}
+      </span>
+      <span className="text-sm font-black text-foreground">
+        -{tx.transactionAmount.toLocaleString()}원
+      </span>
     </div>
   );
 }
