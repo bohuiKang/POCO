@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 /* ── BE: DashboardResponse 타입 매핑 ── */
 
 export interface DashboardMainAccount {
+  accountId: number;
   bankName: string;
   balance: number;
 }
@@ -25,7 +26,7 @@ export interface DashboardData {
   currentMonthSpentAmount: number;
   currentMonthBudgetAmount: number;
   remainingAmount: number;
-  overspendingRiskLevel: string;
+  overspendingRiskLevel: 'DANGER' | 'CAUTION' | 'NORMAL';
   onboardingStatus: string;
   mainAccount: DashboardMainAccount | null;
   budgetChips: DashboardBudgetChip[];
