@@ -164,20 +164,20 @@ export const BudgetReviewStep = () => {
             {/* 잔액 표시 */}
             {items.length > 0 && (
               <div
-                className={`p-4 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center py-6 transition-all duration-500 ${isOver
+                className={`p-4 rounded-3xl border-2 border-dashed flex flex-col items-center justify-center py-6 transition-all duration-500 ${remaining !== 0
                   ? "bg-red-50 border-red-100 text-red-500"
-                  : "bg-slate-50 border-slate-100 text-slate-400"
+                  : "bg-emerald-50 border-emerald-100 text-emerald-500"
                   }`}
               >
                 {isOver ? (
                   <>
-                    <AlertCircle className="w-5 h-5 mb-2" />
-                    <p className="text-[11px] font-bold tracking-tight">
+                    <AlertCircle className="w-6 h-6 mb-2" />
+                    <p className="text-base font-black tracking-tight uppercase">
                       기준 예산을 {(currentTotal - totalSalary).toLocaleString()}원 초과했습니다.
                     </p>
                   </>
                 ) : (
-                  <p className="text-[11px] font-black tracking-tight">
+                  <p className="text-base font-black tracking-tight uppercase">
                     {remaining === 0
                       ? "딱 맞춰 분배되었어요! ✨"
                       : `남은 금액 : ${remaining.toLocaleString()}원`}
