@@ -324,19 +324,24 @@ export default function HomePage() {
   );
 }
 
+/* ── BE chip.color → 파도 색상 매핑 ── */
+function chipColorToWater(hex: string): string {
+  switch (hex) {
+    case '#FF6B6B': return 'rgba(248, 113, 113, 0.35)';  // DANGER — 연빨강
+    case '#FCC419': return 'rgba(251, 191, 36, 0.32)';   // CAUTION — 연주황
+    default:        return 'rgba(96, 165, 250, 0.28)';    // NORMAL — 연파랑 (원본)
+  }
+}
+
 /* ── 서브 컴포넌트: 카테고리 예산 칩 ── */
 function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; onTransferClick: () => void }) {
   const ratio = chip.budgetAmount > 0 ? chip.spentAmount / chip.budgetAmount : 0;
   const remaining = chip.budgetAmount - chip.spentAmount;
   const pct = Math.min(Math.round(ratio * 100), 100);
 
-  // 소진율 기반 물 색상 (파스텔, 파랑 계열 기준)
-  const waterColor =
-    ratio >= 0.9
-      ? 'rgba(248, 113, 113, 0.35)'   // DANGER  — 연빨강
-      : ratio >= 0.7
-      ? 'rgba(251, 191, 36, 0.32)'    // CAUTION — 연주황
-      : 'rgba(96, 165, 250, 0.28)';   // NORMAL  — 연파랑
+  // BE resolveChipColor()가 내려주는 chip.color(hex)를 파도 색상으로 변환
+  // BE: #FF6B6B(DANGER ≥90%), #FCC419(CAUTION ≥70%), #51CF66(NORMAL)
+  const waterColor = chipColorToWater(chip.color);
   return (
     <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-sm p-4 flex flex-col justify-between min-h-[130px]">
 
