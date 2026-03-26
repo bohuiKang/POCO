@@ -61,27 +61,40 @@ async def fetch_budget_recommend_features(session: AsyncSession, user_id: int, y
             "transaction_count": int(row[3] or 0)
         })
 
-    # 5. category_accounts: 유저가 보유한 계좌 목록 및 매핑된 카테고리
+    # 5. category_accounts: 주거래 통장 제외 Poco 계좌 목록 (카테고리 배정 대상)
+    #    is_primary = true 인 계좌는 주거래 통장으로, 카테고리 배정 대상에서 제외
     accounts_query = text("""
-        SELECT a.account_name, a.account_balance, mc.category_name
+        SELECT a.account_id, a.account_name, a.account_balance, mc.category_name, a.is_primary
         FROM poco_core.accounts a
         LEFT JOIN poco_core.main_categories mc ON a.main_category_id = mc.main_category_id
         WHERE a.user_id = :user_id AND a.status = 'ACTIVE'
+        ORDER BY a.is_primary ASC, a.account_id ASC
     """)
     accounts_result = await session.execute(accounts_query, {"user_id": user_id})
-    category_accounts = []
+    category_accounts = []    # 카테고리 배정 대상 (주거래 제외)
+    primary_accounts = []     # 주거래 통장 (참고용)
     for row in accounts_result:
-        category_accounts.append({
-            "account_name": row[0],
-            "balance": int(row[1] or 0),
-            "linked_category_name": row[2]
-        })
+        entry = {
+            "account_id": row[0],
+            "account_name": row[1],
+            "balance": int(row[2] or 0),
+            "linked_category_name": row[3]
+        }
+        if row[4]:   # is_primary = true → 주거래 통장
+            primary_accounts.append(entry)
+        else:
+            category_accounts.append(entry)
+
+    # 카테고리 배정 대상 계좌 수 (주거래 통장 제외)
+    account_count = len(category_accounts)
 
     return {
         "user_id": str(user_id),
         "year_month": year_month,
         "total_budget": total_budget,
+        "account_count": account_count,              # 카테고리 배정 대상 계좌 수 (주거래 제외)
         "available_categories": available_categories,
         "last_month_spending": last_month_spending,
-        "category_accounts": category_accounts
+        "category_accounts": category_accounts,      # 카테고리 배정 대상 계좌 (poco_account_id 포함)
+        "primary_accounts": primary_accounts         # 주거래 통장 (참고용, 카테고리 배정 제외)
     }
