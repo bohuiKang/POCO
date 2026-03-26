@@ -84,3 +84,12 @@
     @apply bg-white rounded-2xl border-none shadow-vitality hover:shadow-vitality-hover transition-shadow duration-300;
   }
 }
+
+@keyframes wave {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-wave {
+  animation: wave 4s linear infinite;
+}
