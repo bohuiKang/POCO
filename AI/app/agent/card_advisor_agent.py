@@ -13,6 +13,7 @@ from app.models.spending_profile import SpendingProfile
 from app.models.card_candidate import CardCandidate
 from app.services.card_ranker import rank_cards
 from app.services.caution_generator import generate_cautions
+from app.services.card_retriever import get_retriever
 
 def analyze_node(state: AgentState) -> dict:
     """비즈니스 로직을 통해 카드들을 평가하고 순위를 매깁니다."""
@@ -27,7 +28,16 @@ def analyze_node(state: AgentState) -> dict:
     for card in cards:
         cautions_map[card.card_id] = generate_cautions(spending, card)
         
-    return {"ranked_cards": ranked, "cautions_map": cautions_map, "retry_count": 0}
+    # RAG 검색 (후보 카드의 상세 혜택 중 사용자의 주 소비 카테고리와 관련된 조항 추출)
+    card_ids_for_search = [int(card.card_id) for card in cards if card.card_id.isdigit()]
+    retrieved_context = get_retriever().retrieve_relevant_benefits(state["spending_profile"], card_ids_for_search, k=7)
+        
+    return {
+        "ranked_cards": ranked, 
+        "cautions_map": cautions_map, 
+        "retrieved_context": retrieved_context,
+        "retry_count": 0
+    }
 
 def advise_node(state: AgentState) -> dict:
     """LLM을 호출하여 JSON 형태의 제안서를 생성합니다."""
@@ -43,11 +53,14 @@ def advise_node(state: AgentState) -> dict:
     # 프롬프트 구성 (시스템 프롬프트 + 문맥 정보)
     context_msg = f"""
     [분석된 컨텍스트 데이터]
-    - 사용자 소비 프로파일: {json.dumps(state["spending_profile"], ensure_ascii=False)}
-    - 카드 평가 및 순위 결과: {json.dumps(state["ranked_cards"], ensure_ascii=False, indent=2)}
-    - 카드별 주의사항 진단: {json.dumps(state["cautions_map"], ensure_ascii=False, indent=2)}
+    - 사용자 소비 프로파일: {json.dumps(state['spending_profile'], ensure_ascii=False)}
+    - 카드 평가 및 순위 결과: {json.dumps(state['ranked_cards'], ensure_ascii=False, indent=2)}
+    - 카드별 주의사항 진단: {json.dumps(state['cautions_map'], ensure_ascii=False, indent=2)}
     
-    위 데이터를 활용하여 사용자에게 설명가능성이 높은 추천 JSON을 생성해라.
+    [RAG 기반 추천 카드 상세 혜택 검색 내용]
+    {state.get('retrieved_context', '')}
+    
+    위 데이터를 비판적으로 활용하여 사용자에게 설명가능성이 높고 신뢰할 수 있는 추천 JSON을 생성해라. 특히 [RAG 기반 추천 카드 상세 혜택 검색 내용]을 참고하여 카드 혜택에 대해 더 생생하고 구체적이며 매운맛 팩폭을 곁들인 분석을 제공하라.
     마크다운 포맷(```json) 없이 첫 글자 {{ 로 시작하고 }} 로 끝나는 순수 JSON만 반환하라.
     만약 이전 시도에서 파싱 에러가 발생했다면(retry_count > 0), 반드시 엄격한 올바른 JSON 포맷을 지켜서 출력하라.
     """

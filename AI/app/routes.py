@@ -37,6 +37,7 @@ def simulate_card_benefits(payload: Dict[str, Any]):
         "card_candidates": [c.model_dump() for c in card_candidates],
         "ranked_cards": [],
         "cautions_map": {},
+        "retrieved_context": "",
         "raw_response": "",
         "parsed_json": {},
         "error": "",

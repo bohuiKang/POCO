@@ -8,6 +8,7 @@ class AgentState(TypedDict):
     # Analyzed context
     ranked_cards: List[Dict[str, Any]]
     cautions_map: Dict[str, List[str]]
+    retrieved_context: str
     
     # Output
     raw_response: str
