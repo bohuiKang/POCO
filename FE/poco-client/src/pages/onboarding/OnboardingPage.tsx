@@ -17,7 +17,6 @@ import { SalarySetupStep } from "@/components/poco/onboarding/SalarySetupStep";
 import { BudgetAnalysisStep } from "@/components/poco/onboarding/BudgetAnalysisStep";
 import { BudgetReviewStep } from "@/components/poco/onboarding/BudgetReviewStep";
 import { BudgetCompleteStep } from "@/components/poco/onboarding/BudgetCompleteStep";
-import { WelcomeStep } from "@/components/poco/onboarding/WelcomeStep";
 
 export const OnboardingPage = () => {
   const { currentStep, setStep, setPendingOnboardingStatus } = useOnboardingStore();
@@ -32,7 +31,7 @@ export const OnboardingPage = () => {
       // 미인증 사용자 → 본인인증 첫 화면
       if (!isAuthenticated || !userId) {
         setIsResuming(false);
-        setStep("WELCOME");
+        setStep("IDENTITY_VERIFICATION");
         return;
       }
 
@@ -101,7 +100,7 @@ export const OnboardingPage = () => {
       isMounted = false;
       clearTimeout(timer);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, userId, pinVerified]);
 
   if (isResuming) {
@@ -114,8 +113,6 @@ export const OnboardingPage = () => {
 
   const renderStep = () => {
     switch (currentStep) {
-      case "WELCOME":
-        return <WelcomeStep onNext={() => setStep("IDENTITY_VERIFICATION")} />;
       case "TERMS_CONSENT":
       case "IDENTITY_VERIFICATION":
         return <IdentityVerificationStep />;
