@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { PieChart, AlertCircle, Sparkles } from "lucide-react";
+import { PieChart, AlertCircle, ChevronDown } from "lucide-react";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
+import { accountService } from "@/services/accountService";
+import type { AccountItem } from "@/services/accountService";
 import BottomCTA from "@/components/common/BottomCTA";
 
 // 카테고리별 이모지 아이콘 매핑
@@ -36,6 +38,7 @@ interface CategoryBudgetItem {
   categoryName: string;
   icon: string;
   amount: number;
+  accountId: number | null;  // ← 연결 계좌 ID
 }
 
 export const BudgetReviewStep = () => {
@@ -46,17 +49,27 @@ export const BudgetReviewStep = () => {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [items, setItems] = useState<CategoryBudgetItem[]>([]);
+  const [accounts, setAccounts] = useState<AccountItem[]>([]);
 
-  // AI 추천 데이터 로드
+  // AI 추천 데이터 + 서브 계좌 목록 동시 로드
   useEffect(() => {
-    if (!budgetRecommendationId) {
-      setFetching(false);
-      return;
-    }
-    setFetching(true);
+    if (!userId) return;
 
-    onboardingService.getBudgetRecommendation(budgetRecommendationId)
-      .then((res) => {
+    const loadData = async () => {
+      try {
+        setFetching(true);
+
+        const [accRes] = await Promise.all([
+          accountService.getAccounts(userId),
+        ]);
+
+        // 주거래 계좌 제외한 서브 계좌만 선택 대상
+        const subAccounts = accRes.filter((a) => !a.isMain);
+        setAccounts(subAccounts);
+
+        if (!budgetRecommendationId) return;
+
+        const res = await onboardingService.getBudgetRecommendation(budgetRecommendationId);
         const data = res?.data ?? res;
         const recommendationItems = data?.items ?? [];
 
@@ -66,19 +79,27 @@ export const BudgetReviewStep = () => {
           categoryName: getCategoryName(item.mainCategoryId),
           icon: getCategoryIcon(item.mainCategoryId),
           amount: item.recommendedAmount ?? 0,
+          accountId: item.accountId ?? null,
         }));
 
         setItems(budgetItems);
-      })
-      .catch((err) => {
-        console.error("추천 데이터 로드 실패:", err);
-      })
-      .finally(() => setFetching(false));
-  }, [budgetRecommendationId]);
+      } catch (err) {
+        console.error("데이터 로드 실패:", err);
+      } finally {
+        setFetching(false);
+      }
+    };
+
+    loadData();
+  }, [budgetRecommendationId, userId]);
 
   const updateAmount = (categoryId: number, val: string) => {
     const num = Number(val.replace(/[^0-9]/g, ""));
     setItems(items.map((b) => (b.mainCategoryId === categoryId ? { ...b, amount: num } : b)));
+  };
+
+  const updateAccount = (categoryId: number, accountId: number | null) => {
+    setItems(items.map((b) => (b.mainCategoryId === categoryId ? { ...b, accountId } : b)));
   };
 
   const currentTotal = items.reduce((s, b) => s + b.amount, 0);
@@ -91,14 +112,15 @@ export const BudgetReviewStep = () => {
     try {
       setLoading(true);
 
-      // 1. 카테고리별 수정된 내역 저장
+      // accountId 포함하여 전달 → 백엔드에서 계좌 카테고리 매핑 처리
       const updatedItems = items.map((item) => ({
         mainCategoryId: item.mainCategoryId,
         recommendedAmount: item.amount,
+        accountId: item.accountId ?? undefined,
       }));
       await onboardingService.updateBudgetRecommendationItems(budgetRecommendationId, updatedItems);
 
-      // 2. 추천안 확정
+      // 추천안 확정
       await onboardingService.confirmBudgetRecommendation(budgetRecommendationId);
 
       setStep("BUDGET_COMPLETE");
@@ -119,6 +141,8 @@ export const BudgetReviewStep = () => {
       <p className="text-muted-foreground mb-6 text-xs font-medium leading-relaxed">
         AI가 분석한 소비 패턴에 따라 이번 달 예산을 추천해 드려요.
         <br />
+        카테고리별 계좌를 연결하면 월급을 자동으로 분배해 드려요.
+        <br />
         총 예산:{" "}
         <span className="text-primary font-black">{totalSalary.toLocaleString()}원</span>
       </p>
@@ -134,15 +158,13 @@ export const BudgetReviewStep = () => {
             {items.map((item) => (
               <div
                 key={item.mainCategoryId}
-                className="p-4 bg-white border border-slate-100 rounded-3xl relative hover:border-primary/20 transition-all animate-in slide-in-from-right-2 duration-300"
+                className="p-4 bg-white border border-slate-100 rounded-3xl hover:border-primary/20 transition-all animate-in slide-in-from-right-2 duration-300"
               >
-
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{item.icon}</span> {/* 카테고리 아이콘 */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-md font-bold text-[#2c3e50] opacity-80 truncate">{item.categoryName}</p> {/* 카테고리 이름 */}
-                    </div>
+                {/* 카테고리명 + 금액 */}
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-xl">{item.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-md font-bold text-[#2c3e50] opacity-80 truncate">{item.categoryName}</p>
                   </div>
                   <input
                     type="text"
@@ -158,15 +180,37 @@ export const BudgetReviewStep = () => {
                     </span>
                   </div>
                 </div>
+
+                {/* 계좌 연결 선택 */}
+                {accounts.length > 0 && (
+                  <div className="relative">
+                    <select
+                      value={item.accountId ?? ""}
+                      onChange={(e) =>
+                        updateAccount(
+                          item.mainCategoryId,
+                          e.target.value ? Number(e.target.value) : null
+                        )
+                      }
+                      className="w-full text-xs font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 pr-8 outline-none appearance-none cursor-pointer hover:border-primary/40 transition-colors"
+                    >
+                      <option value="">계좌 연결 안 함</option>
+                      {accounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.bankName} · {acc.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                  </div>
+                )}
               </div>
             ))}
 
             {/* 잔액 표시 */}
             {items.length > 0 && (
               <div
-                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${remaining !== 0
-                  ? "text-red-500" : "text-emerald-500"
-                  }`}
+                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${remaining !== 0 ? "text-red-500" : "text-emerald-500"}`}
               >
                 {isOver ? (
                   <>

@@ -80,7 +80,7 @@ export const onboardingService = {
   // 11. AI 예산 추천안 항목 수정 (B9 조정 반영)
   updateBudgetRecommendationItems: async (
     recommendationId: number,
-    items: Array<{ mainCategoryId: number; recommendedAmount: number }>
+    items: Array<{ mainCategoryId: number; recommendedAmount: number; accountId?: number }>
   ) => {
     const response = await apiClient.put(`/v1/budget-recommendations/${recommendationId}/items`, items);
     return response.data;

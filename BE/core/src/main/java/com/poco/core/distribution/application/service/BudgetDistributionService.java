@@ -53,27 +53,36 @@ public class BudgetDistributionService {
         if (isFirstSync) return;
 
         User user = userRepository.findById(userId).orElse(null);
-        if (user == null || user.getSalaryAmount() == null || user.getSalaryDay() == null) return;
+        if (user == null) { log.warn("[distribution] user not found: {}", userId); return; }
+        if (user.getSalaryAmount() == null || user.getSalaryDay() == null) {
+            log.warn("[distribution] salaryAmount/salaryDay not set for userId: {}", userId); return;
+        }
 
         String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
 
         // 이미 이번 달 PENDING 또는 CONFIRMED 제안이 있으면 Skip
         if (proposalRepository.existsByUserIdAndYearMonthAndStatus(userId, yearMonth, "PENDING") ||
             proposalRepository.existsByUserIdAndYearMonthAndStatus(userId, yearMonth, "CONFIRMED")) {
+            log.info("[distribution] proposal already exists for userId: {}, yearMonth: {}", userId, yearMonth);
             return;
         }
 
         // 최근 입금 중 월급으로 추정되는 항목 탐색
         LocalDateTime monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay();
-        boolean hasSalary = transactionRepository
-                .findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, monthStart, LocalDateTime.now())
-                .stream()
-                .anyMatch(tx -> isSalaryDeposit(tx, user));
+        List<Transaction> monthTxs = transactionRepository
+                .findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, monthStart, LocalDateTime.now());
+
+        log.info("[distribution] this-month txs count: {} for userId: {}", monthTxs.size(), userId);
+        monthTxs.forEach(tx -> log.info("[distribution] tx kind={} amount={}", tx.getTransactionKind(), tx.getTransactionAmount()));
+
+        boolean hasSalary = monthTxs.stream().anyMatch(tx -> isSalaryDeposit(tx, user));
+        log.info("[distribution] hasSalary={} for userId: {} (salaryAmount={})", hasSalary, userId, user.getSalaryAmount());
 
         if (!hasSalary) return;
 
         // 제안 생성
         BudgetDistributionProposal proposal = createProposal(userId, user, yearMonth);
+        log.info("[distribution] proposal items count: {}", proposal.getItems().size());
         if (proposal.getItems().isEmpty()) return;
 
         proposalRepository.save(proposal);
@@ -90,95 +99,140 @@ public class BudgetDistributionService {
     }
 
     /**
-     * 카테고리 매핑 기반 분배 제안 생성 (Option B 적용)
+     * 제안 생성 진입점 — 조립(계좌/잔액 준비) 후 계산 위임
+     *
+     * TODO(AI 고도화): calculateDistribution() 호출 부분을 AI 서버 응답으로 교체할 것.
+     *   - AI 서버에서 List<DistributionItemDto> 형태로 받아 그대로 매핑하면 됨.
      */
     private BudgetDistributionProposal createProposal(Long userId, User user, String yearMonth) {
         List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId);
-        Optional<PocoAccount> mainOpt = accounts.stream().filter(a -> Boolean.TRUE.equals(a.getIsPrimary())).findFirst();
-        
+        Optional<PocoAccount> mainOpt = accounts.stream()
+                .filter(a -> Boolean.TRUE.equals(a.getIsPrimary()))
+                .findFirst();
+
+        BigDecimal salary = BigDecimal.valueOf(user.getSalaryAmount());
+
+        // 주거래 계좌 없거나 서브 계좌가 없으면 빈 제안 반환
         if (mainOpt.isEmpty() || accounts.size() < 2) {
             return BudgetDistributionProposal.builder()
                     .userId(userId).yearMonth(yearMonth)
-                    .salaryAmount(BigDecimal.valueOf(user.getSalaryAmount()))
+                    .salaryAmount(salary)
                     .build();
         }
-        
+
         PocoAccount mainAccount = mainOpt.get();
-        BigDecimal salary = BigDecimal.valueOf(user.getSalaryAmount());
-        
-        // 1. 이번 달 예산 목록 및 카테고리 정보 조회
+        BigDecimal available = mainAccount.getAccountBalance() != null
+                ? mainAccount.getAccountBalance() : BigDecimal.ZERO;
+        // 분배 가능 상한 = min(월급, 주거래 계좌 잔액)
+        BigDecimal distributeMax = salary.min(available);
+
         List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
         List<MainCategory> categories = mainCategoryRepository.findAll();
-        
-        // 2. 가용 잔액 산정
-        BigDecimal available = mainAccount.getAccountBalance() != null
-                ? mainAccount.getAccountBalance()
-                : BigDecimal.ZERO;
-        BigDecimal distributeMax = salary.min(available);
-        BigDecimal currentDistributed = BigDecimal.ZERO;
+        List<PocoAccount> subAccounts = accounts.stream()
+                .filter(a -> !a.getAccountId().equals(mainAccount.getAccountId()))
+                .toList();
 
-        List<BudgetDistributionProposalItem> items = new ArrayList<>();
-        
-        // 3. 각 계좌별로 할당된 예산(mainCategoryId 비교) 매칭
-        for (PocoAccount target : accounts) {
-            // 주거래 계좌에게 스스로 이체할 필요 없음
-            if (target.getAccountId().equals(mainAccount.getAccountId())) continue;
-            
-            Long categoryId = target.getMainCategoryId();
-            if (categoryId == null) continue;
-            
-            // 해당 통장에 매핑된 카테고리의 예산 추출
-            Optional<Budget> matchedBudgetOpt = budgets.stream()
-                .filter(b -> b.getMainCategoryId().equals(categoryId))
-                .findFirst();
-                
-            if (matchedBudgetOpt.isEmpty()) continue;
-            
-            BigDecimal amount = matchedBudgetOpt.get().getTargetAmount();
-            if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) continue;
-            
-            // 잔액 초과 방지 (최대 distributeMax 까지만 분배)
-            if (currentDistributed.add(amount).compareTo(distributeMax) > 0) {
-                amount = distributeMax.subtract(currentDistributed);
-                if (amount.compareTo(BigDecimal.ZERO) <= 0) break;
-            }
-            
-            String categoryName = categories.stream()
-                .filter(c -> c.getMainCategoryId().equals(categoryId))
-                .map(MainCategory::getCategoryName)
-                .findFirst()
-                .orElse("기타");
-
-            items.add(BudgetDistributionProposalItem.builder()
-                    .accountNo(target.getAccountNo())
-                    .accountName(target.getAccountName())
-                    .bankName(target.getBankName())
-                    .amount(amount)
-                    .categoryLabel(categoryName)
-                    .build());
-                    
-            currentDistributed = currentDistributed.add(amount);
-        }
+        // ── 계산 로직 (여기만 AI 서버 응답으로 교체하면 됨) ──────────────────
+        List<BudgetDistributionProposalItem> rawItems =
+                calculateDistribution(subAccounts, budgets, categories, distributeMax);
+        // ────────────────────────────────────────────────────────────────────
 
         BudgetDistributionProposal proposal = BudgetDistributionProposal.builder()
                 .userId(userId)
                 .yearMonth(yearMonth)
                 .salaryAmount(salary)
                 .build();
-                
-        items.forEach(item -> {
-            item = BudgetDistributionProposalItem.builder()
-                    .proposal(proposal)
-                    .accountNo(item.getAccountNo())
-                    .accountName(item.getAccountName())
-                    .bankName(item.getBankName())
-                    .amount(item.getAmount())
-                    .categoryLabel(item.getCategoryLabel())
-                    .build();
-            proposal.getItems().add(item);
-        });
+
+        rawItems.forEach(raw -> proposal.getItems().add(
+                BudgetDistributionProposalItem.builder()
+                        .proposal(proposal)
+                        .accountNo(raw.getAccountNo())
+                        .accountName(raw.getAccountName())
+                        .bankName(raw.getBankName())
+                        .amount(raw.getAmount())
+                        .categoryLabel(raw.getCategoryLabel())
+                        .build()
+        ));
 
         return proposal;
+    }
+
+    /**
+     * 예산 비율 기반 분배 계산 (Option A — 룰 기반)
+     *
+     * 로직:
+     *   1. 서브 계좌에 mainCategoryId가 매핑돼 있고, 해당 카테고리에 예산이 설정된 항목만 대상
+     *   2. 대상 예산 합계 대비 각 카테고리 비중으로 distributeMax를 배분
+     *   3. 각 항목 금액은 100원 단위로 내림(이체 편의)
+     *   4. 누적 합계가 distributeMax를 초과하지 않도록 마지막 항목에서 조정
+     *
+     * TODO(AI 고도화): 이 메서드 전체를 AI 서버 호출 결과 매핑으로 교체.
+     */
+    private List<BudgetDistributionProposalItem> calculateDistribution(
+            List<PocoAccount> subAccounts,
+            List<Budget> budgets,
+            List<MainCategory> categories,
+            BigDecimal distributeMax) {
+
+        // 1. 계좌-카테고리-예산 매핑 후보 수집
+        record Candidate(PocoAccount account, Budget budget, String categoryName) {}
+        List<Candidate> candidates = new ArrayList<>();
+
+        for (PocoAccount account : subAccounts) {
+            Long cid = account.getMainCategoryId();
+            if (cid == null) continue;
+
+            budgets.stream()
+                    .filter(b -> b.getMainCategoryId().equals(cid))
+                    .filter(b -> b.getTargetAmount() != null && b.getTargetAmount().compareTo(BigDecimal.ZERO) > 0)
+                    .findFirst()
+                    .ifPresent(budget -> {
+                        String catName = categories.stream()
+                                .filter(c -> c.getMainCategoryId().equals(cid))
+                                .map(MainCategory::getCategoryName)
+                                .findFirst()
+                                .orElse("기타");
+                        candidates.add(new Candidate(account, budget, catName));
+                    });
+        }
+
+        if (candidates.isEmpty()) return List.of();
+
+        // 2. 예산 총합 계산
+        BigDecimal totalBudget = candidates.stream()
+                .map(c -> c.budget().getTargetAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // 3. 비율 기반으로 distributeMax 배분 (100원 단위 내림)
+        BigDecimal unit = new BigDecimal("10000");
+        List<BudgetDistributionProposalItem> items = new ArrayList<>();
+        BigDecimal allocated = BigDecimal.ZERO;
+
+        for (int i = 0; i < candidates.size(); i++) {
+            Candidate c = candidates.get(i);
+            BigDecimal ratio = c.budget().getTargetAmount()
+                    .divide(totalBudget, 10, RoundingMode.HALF_UP);
+
+            BigDecimal raw = distributeMax.multiply(ratio);
+            // 마지막 항목은 나머지 금액 전부 할당 (반올림 오차 방지)
+            BigDecimal amount = (i == candidates.size() - 1)
+                    ? distributeMax.subtract(allocated)
+                    : raw.divide(unit, 0, RoundingMode.DOWN).multiply(unit);
+
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) continue;
+
+            items.add(BudgetDistributionProposalItem.builder()
+                    .accountNo(c.account().getAccountNo())
+                    .accountName(c.account().getAccountName())
+                    .bankName(c.account().getBankName())
+                    .amount(amount)
+                    .categoryLabel(c.categoryName())
+                    .build());
+
+            allocated = allocated.add(amount);
+        }
+
+        return items;
     }
 
     /**
