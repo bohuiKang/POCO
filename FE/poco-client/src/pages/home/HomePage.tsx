@@ -52,6 +52,41 @@ function calculateDDay(salaryDay: number): string {
   return `D-${diffDays}`;
 }
 
+/* ── 롤링 넘버 자릿수 컬럼 ── */
+function DigitColumn({ digit }: { digit: number }) {
+  const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  return (
+    <div className="relative h-[1em] overflow-hidden inline-flex flex-col items-center">
+      <div
+        className="transition-transform duration-[800ms] ease-[cubic-bezier(0,0,0.2,1)] flex flex-col"
+        style={{ transform: `translateY(-${digit * 10}%)` }}
+      >
+        {digits.map((n) => (
+          <span key={n} className="leading-[1em]">{n}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── 메인 롤링 넘버 컴포넌트 ── */
+function RollingNumber({ value }: { value: number }) {
+  const charArray = value.toLocaleString().split('');
+
+  return (
+    <span className="inline-flex items-baseline h-[1em] leading-none">
+      {charArray.map((char, i) => {
+        if (char === ',') {
+          return <span key={i} className="leading-[1em] opacity-70">,</span>;
+        }
+        const digit = parseInt(char);
+        if (isNaN(digit)) return <span key={i}>{char}</span>;
+        return <DigitColumn key={i} digit={digit} />;
+      })}
+    </span>
+  );
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   /** persist로 캐시된 dashboard 데이터 — 마운트 즉시 사용 가능 */
@@ -100,6 +135,15 @@ export default function HomePage() {
       if (info?.salaryDay) setSalaryDay(info.salaryDay);
     });
   }, []);
+
+  /* ── 애니메이션 테스트 기능 ── */
+  const [testBalance, setTestBalance] = useState<number | null>(null);
+  const handleTestRolling = () => {
+    // 현재 잔액에서 ±500,000원 사이의 무작위 금액 생성
+    const current = testBalance ?? dashboard?.mainAccount?.balance ?? 0;
+    const randomShift = Math.floor(Math.random() * 1000000) - 500000;
+    setTestBalance(Math.max(0, current + randomShift));
+  };
 
 
 
@@ -175,8 +219,9 @@ export default function HomePage() {
               <p className="text-sm font-bold text-white/80">{dashboard.mainAccount.bankName}</p>
             </div>
           </div>
-          <p className="relative z-10 text-3xl font-black tracking-tight mb-6">
-            {dashboard.mainAccount.balance.toLocaleString()}
+          <p className="relative z-10 text-3xl font-black tracking-tight mb-6 flex items-baseline">
+            <RollingNumber value={testBalance ?? dashboard.mainAccount.balance} />
+            {/* <RollingNumber value={dashboard.mainAccount.balance} /> 원본 */}
             <span className="text-lg font-bold text-white/70 ml-0.5">원</span>
           </p>
 
@@ -200,6 +245,15 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      {/* ── 애니메이션 테스트 버튼 ── */}
+      <button
+        onClick={handleTestRolling}
+        className="mx-0.5 py-2 px-4 rounded-xl bg-primary/5 text-[11px] font-black text-primary hover:bg-primary/10 transition-colors border border-primary/20 shadow-sm"
+      >
+        롤링 넘버 애니메이션 테스트(나중에 버튼 제거)
+        {/* 관련된 로직도 제거 필요 */}
+      </button>
 
       {/* ─── 예산 소진율 ─── */}
       <section className="rounded-2xl bg-white border border-slate-100 p-5 shadow-sm">
@@ -256,21 +310,15 @@ export default function HomePage() {
           <div className="flex items-center justify-between mb-3 px-0.5">
             <h2 className="text-[15px] font-black text-foreground flex items-center gap-1.5">
               <PieChart className="w-4 h-4 text-primary" />
-              카테고리 예산 통장
+              카테고리 예산 및 통장
             </h2>
-            <button
-              onClick={() => navigate(PATHS.BUDGET)}
-              className="text-xs font-bold text-muted-foreground flex items-center gap-0.5 active:opacity-60"
-            >
-              전체 보기 <ChevronRight className="w-3.5 h-3.5" />
-            </button>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             {dashboard.budgetChips.map((chip, i) => (
-              <BudgetChipCard 
-                key={i} 
-                chip={chip} 
+              <BudgetChipCard
+                key={i}
+                chip={chip}
                 onTransferClick={() => {
                   setTransferTarget({
                     accountId: chip.accountId ?? dashboard.mainAccount?.accountId,
@@ -281,24 +329,6 @@ export default function HomePage() {
                   });
                 }}
               />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ─── 최근 거래 ─── */}
-      {dashboard.recentTransactions && dashboard.recentTransactions.length > 0 && (
-        <section>
-          <div className="flex items-center justify-between mb-3 px-0.5">
-            <h2 className="text-[15px] font-black text-foreground flex items-center gap-1.5">
-              <Receipt className="w-4 h-4 text-primary" />
-              최근 거래
-            </h2>
-          </div>
-
-          <div className="rounded-2xl bg-white border border-slate-100 divide-y divide-slate-50 shadow-sm overflow-hidden">
-            {dashboard.recentTransactions.slice(0, 5).map((tx) => (
-              <TransactionRow key={tx.transactionId} tx={tx} />
             ))}
           </div>
         </section>
@@ -348,7 +378,7 @@ function chipColorToWater(hex: string): string {
   switch (hex) {
     case '#FF6B6B': return 'rgba(248, 113, 113, 0.35)';  // DANGER — 연빨강
     case '#FCC419': return 'rgba(251, 191, 36, 0.32)';   // CAUTION — 연주황
-    default:        return 'rgba(96, 165, 250, 0.28)';    // NORMAL — 연파랑 (원본)
+    default: return 'rgba(96, 165, 250, 0.28)';    // NORMAL — 연파랑 (원본)
   }
 }
 

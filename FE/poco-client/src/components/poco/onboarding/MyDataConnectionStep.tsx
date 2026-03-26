@@ -22,18 +22,28 @@ const INSTITUTIONS = {
     { id: "ibk", name: "IBK" },
   ],
   cards: [
-    { id: "hyundai-card", name: "현대" },
-    { id: "samsung-card", name: "삼성" },
-    { id: "shinhan-card", name: "신한" },
-    { id: "kb-card", name: "국민" },
-    { id: "lotte-card", name: "롯데" },
-    { id: "bc-card", name: "BC" },
+    { id: "hyundai-card", name: "현대카드" },
+    { id: "samsung-card", name: "삼성카드" },
+    { id: "shinhan-card", name: "신한카드" },
+    { id: "kb-card", name: "국민카드" },
+    { id: "lotte-card", name: "롯데카드" },
+    { id: "bc-card", name: "BC카드" },
+  ],
+  invests: [
+    { id: "240", name: "삼성증권" },
+    { id: "238", name: "미래에셋증권" },
+    { id: "278", name: "신한증권" },
+    { id: "247", name: "NH투자증권" },
+    { id: "243", name: "한국투자증권" },
+    { id: "264", name: "키움증권" },
+    { id: "290", name: "KB증권" },
   ],
 };
 
 const ALL_IDS = [
   ...INSTITUTIONS.banks.map((i) => i.id),
   ...INSTITUTIONS.cards.map((i) => i.id),
+  ...INSTITUTIONS.invests.map((i) => i.id),
 ];
 
 export const MyDataConnectionStep = () => {
@@ -144,7 +154,7 @@ export const MyDataConnectionStep = () => {
             onClick={toggleAll}
             className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all ${isAllSelected
               ? "bg-primary text-white"
-              : "bg-secondary text-muted-foreground"
+              : "bg-white border border-slate-10 text-muted-foreground"
               }`}
           >
             <CheckCircle2 className="w-3 h-3" />
@@ -158,8 +168,8 @@ export const MyDataConnectionStep = () => {
         <div className="flex-1 overflow-y-auto pr-1 pb-36">
           {/* 은행 */}
           <div className="mb-5">
-            <h2 className="text-[9px] font-black text-slate-300 uppercase tracking-[0.15em] mb-2">
-              Banks
+            <h2 className="text-[12px] font-black text-slate-500 uppercase tracking-[0.15em] mb-2">
+              은행
             </h2>
             <div className="grid grid-cols-5 gap-1.5">
               {INSTITUTIONS.banks.map((item) => (
@@ -188,10 +198,42 @@ export const MyDataConnectionStep = () => {
             </div>
           </div>
 
+          {/* 증권 */}
+          <div className="mb-5">
+            <h2 className="text-[12px] font-black text-slate-500 uppercase tracking-[0.15em] mb-2">
+              증권
+            </h2>
+            <div className="grid grid-cols-5 gap-1.5">
+              {INSTITUTIONS.invests.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => toggleOne(item.id)}
+                  className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${selected.includes(item.id)
+                    ? "bg-primary/5 border-primary shadow-sm"
+                    : "bg-white border-slate-100 active:bg-slate-50"
+                    }`}
+                >
+                  <InstitutionIcon type="invest" name={item.id} size="w-8 h-8" />
+                  <span
+                    className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${selected.includes(item.id) ? "text-primary" : "text-slate-500"
+                      }`}
+                  >
+                    {item.name}
+                  </span>
+                  {selected.includes(item.id) && (
+                    <div className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-primary flex items-center justify-center">
+                      <Check className="w-2 h-2 text-white stroke-[5]" />
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* 카드 */}
           <div className="mb-5">
-            <h2 className="text-[9px] font-black text-slate-300 uppercase tracking-[0.15em] mb-2">
-              Cards
+            <h2 className="text-[12px] font-black text-slate-500 uppercase tracking-[0.15em] mb-2">
+              카드
             </h2>
             <div className="grid grid-cols-5 gap-1.5">
               {INSTITUTIONS.cards.map((item) => (
