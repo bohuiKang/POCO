@@ -14,19 +14,34 @@ export default function TopCategoryList({ categories, selectedCategoryId, onSele
 
   return (
     <div className="mx-6 mb-4">
-      <h2 className="text-lg font-bold text-foreground mb-4">이번달 주로 소비한 항목 탑3</h2>
+      <h2 className="text-lg font-bold text-foreground mb-2">이번달 주요 소비 항목</h2>
 
       <div className="flex flex-col gap-3">
         {top3.map((cat, index) => (
           <button
             key={cat.categoryId}
             onClick={() => onSelectCategory(cat.categoryId)}
-            className={`flex items-center p-4 rounded-2xl border transition-all active:scale-[0.98] ${
-              selectedCategoryId === cat.categoryId
-                ? "bg-primary/5 border-primary shadow-sm"
-                : "bg-background hover:bg-secondary/50 border-transparent hover:border-border/50"
-            }`}
+            className={`group relative flex items-center p-4 rounded-2xl border border-transparent transition-all active:scale-[0.98]`}
           >
+            {/* gradient line — bottom: right→left */}
+            <span
+              className={`pointer-events-none absolute left-4 right-4 bottom-1 h-[2px] rounded-full origin-right transition-transform duration-[400ms] ease-out ${
+                selectedCategoryId === cat.categoryId
+                  ? "scale-x-100"
+                  : "scale-x-0 group-hover:scale-x-100"
+              }`}
+              style={{ background: "linear-gradient(to right, hsl(223 75% 64%), hsl(162 55% 63%))" }}
+            />
+            {/* gradient line — top: left→right */}
+            <span
+              className={`pointer-events-none absolute left-4 right-4 top-1 h-[2px] rounded-full origin-left transition-transform duration-[400ms] ease-out ${
+                selectedCategoryId === cat.categoryId
+                  ? "scale-x-100"
+                  : "scale-x-0 group-hover:scale-x-100"
+              }`}
+              style={{ background: "linear-gradient(to right, hsl(162 55% 63%), hsl(223 75% 64%))" }}
+            />
+
             <div className="flex items-center justify-center w-8 h-8 rounded-full bg-secondary text-sm font-black mr-3">
               {index + 1}
             </div>
