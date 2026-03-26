@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PATHS } from '@/router/paths';
 import { useDashboardStore } from '@/store/useDashboardStore';
-import BankIcon from '@/components/common/BankIcon';
+import InstitutionIcon from '@/components/common/InstitutionIcon';
 import {
   Wallet,
   TrendingDown,
@@ -150,7 +150,11 @@ export default function HomePage() {
         <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white shadow-lg">
           <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
           <div className="relative z-10 flex items-center gap-4 mb-4">
-            <BankIcon bankName={dashboard.mainAccount.bankName} size="w-11 h-11" />
+            <InstitutionIcon
+              type={dashboard.mainAccount.bankName.includes("증권") ? "invest" : "bank"}
+              name={dashboard.mainAccount.bankName}
+              size="w-11 h-11"
+            />
             <div>
               <p className="text-xs font-bold text-white/60">주거래 계좌</p>
               <p className="text-sm font-bold text-white/80">{dashboard.mainAccount.bankName}</p>

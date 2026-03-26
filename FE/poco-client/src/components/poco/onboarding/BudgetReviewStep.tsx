@@ -1,32 +1,37 @@
 import { useEffect, useState } from "react";
-import { PieChart, AlertCircle, Sparkles } from "lucide-react";
+import { PieChart, AlertCircle } from "lucide-react";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
 import BottomCTA from "@/components/common/BottomCTA";
+import { getCategoryImage } from "@/lib/categoryUtils";
 
-// 카테고리별 이모지 아이콘 매핑
-const getCategoryIcon = (categoryId: number): string => {
+// 이모지 폴백 (SVG 이미지 매핑이 없을 때만 사용)
+const getCategoryFallbackEmoji = (categoryId: number): string => {
   switch (categoryId) {
-    case 1: return "🍔"; // 식비
-    case 2: return "☕"; // 카페/간식
-    case 3: return "🚌"; // 교통
-    case 4: return "🏠"; // 주거/통신
-    case 5: return "🎁"; // 선물/경조사
-    case 8: return "🏥"; // 의료/건강
-    default: return "💰";
+    case 1: return "🍔";
+    case 2: return "☕";
+    case 3: return "🚌";
+    case 4: return "🏠";
+    case 5: return "🏥";
+    case 6: return "🎡";
+    case 7: return "💰";
+    case 8: return "💳";
+    default: return "💳";
   }
 };
 
 const getCategoryName = (categoryId: number): string => {
   switch (categoryId) {
-    case 1: return "식비";
-    case 2: return "카페/간식";
-    case 3: return "교통";
-    case 4: return "주거/통신";
-    case 5: return "선물/경조사";
-    case 8: return "의료/건강";
-    default: return `카테고리 ${categoryId}`;
+    case 1: return "식비 통장";
+    case 2: return "생활비 통장";
+    case 3: return "교통비 통장";
+    case 4: return "주거/고정비 통장";
+    case 5: return "의료/건강 통장";
+    case 6: return "쇼핑/여가 통장";
+    case 7: return "저축/목표 통장";
+    case 8: return "주거래 통장";
+    default: return "주거래 통장";
   }
 };
 
@@ -34,7 +39,6 @@ interface CategoryBudgetItem {
   id: number;
   mainCategoryId: number;
   categoryName: string;
-  icon: string;
   amount: number;
 }
 
@@ -64,7 +68,6 @@ export const BudgetReviewStep = () => {
           id: item.budgetRecommendationItemId,
           mainCategoryId: item.mainCategoryId,
           categoryName: getCategoryName(item.mainCategoryId),
-          icon: getCategoryIcon(item.mainCategoryId),
           amount: item.recommendedAmount ?? 0,
         }));
 
@@ -139,9 +142,15 @@ export const BudgetReviewStep = () => {
 
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">{item.icon}</span> {/* 카테고리 아이콘 */}
+                    {/* 카테고리 아이콘: SVG 우선, 없으면 이모지 폴백 */}
+                    {(() => {
+                      const imgSrc = getCategoryImage(item.mainCategoryId);
+                      return imgSrc
+                        ? <img src={imgSrc} alt={item.categoryName} className="w-7 h-7 object-contain shrink-0" />
+                        : <span className="text-xl shrink-0">{getCategoryFallbackEmoji(item.mainCategoryId)}</span>;
+                    })()}
                     <div className="flex-1 min-w-0">
-                      <p className="text-md font-bold text-[#2c3e50] opacity-80 truncate">{item.categoryName}</p> {/* 카테고리 이름 */}
+                      <p className="text-md font-bold text-[#2c3e50] opacity-80 truncate">{item.categoryName}</p>
                     </div>
                   </div>
                   <input
