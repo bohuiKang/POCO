@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PATHS } from '@/router/paths';
 import { useDashboardStore } from '@/store/useDashboardStore';
@@ -54,6 +54,7 @@ function calculateDDay(salaryDay: number): string {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  /** persist로 캐시된 dashboard 데이터 — 마운트 즉시 사용 가능 */
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
   const [salaryDay, setSalaryDay] = useState<number | null>(null);
   const [showDistribution, setShowDistribution] = useState(false);
@@ -66,32 +67,41 @@ export default function HomePage() {
   } | null>(null);
   const { fetchProposal, proposal } = useDistributionStore();
 
+  /** sync 중복 실행 방지 ref */
+  const syncRef = useRef(false);
+
   useEffect(() => {
-    // 1. 백그라운드 MyData 싱크 (실패해도 진행)
-    syncMyData()
-      .catch((e) => { console.warn('[Home] syncMyData failed:', e); })
-      .finally(async () => {
-        console.log('[Home] syncMyData finally - fetching proposal');
-        // 2. 싱크 완료 후 대시보드 최신화
-        fetchDashboard();
-        // 3. PENDING 분배 제안 있으면 시트 자동 표시
-        try {
-          await fetchProposal();
-          const p = useDistributionStore.getState().proposal;
-          console.log('[Home] proposal after fetch:', p);
-          if (p) {
-            console.log('[Home] setting showDistribution = true');
-            setShowDistribution(true);
-          }
-        } catch (e) {
-          console.error('[Home] fetchProposal error:', e);
-        }
-      });
-    // 급여일 정보 가져오기
+    if (syncRef.current) return; // StrictMode 이중 실행 방지
+    syncRef.current = true;
+
+    // 즉시 렌더링: persist 캐시가 있으면 사용자는 이미 기존 화면을 보고 있음
+    // sync + dashboard 최신화 후 store가 업데이트되면 자동으로 화면 교체됨
+    (async () => {
+      try {
+        // 1. MyData 싱크 (완료 대기 — 동기 유형 유지)
+        await syncMyData();
+      } catch (e) {
+        console.warn('[Home] syncMyData failed:', e);
+      }
+      // 2. 싱크 완료 후 dashboard 최신화 → store 업데이트 → 화면 "샥" 교체
+      fetchDashboard();
+      // 3. PENDING 분배 제안 있으면 시트 자동 표시
+      try {
+        await fetchProposal();
+        const p = useDistributionStore.getState().proposal;
+        if (p) setShowDistribution(true);
+      } catch (e) {
+        console.error('[Home] fetchProposal error:', e);
+      }
+    })();
+
+    // 급여일 정보
     fetchUserInfo().then((info) => {
       if (info?.salaryDay) setSalaryDay(info.salaryDay);
     });
   }, []);
+
+
 
   /* ── 시트는 dashboard 상태와 무관하게 렌더링 ── */
   const distributionSheet = showDistribution && proposal && (
@@ -115,8 +125,8 @@ export default function HomePage() {
     );
   }
 
-  /* ── 에러 / 데이터 없음 ── */
-  if (error || !dashboard) {
+  /* ── 에러 / 데이터 없음: 캐시도 없고 로딩도 끝난 경우만 표시 ── */
+  if (!dashboard && !isLoading) {
     return (
       <>
         {distributionSheet}
@@ -136,12 +146,17 @@ export default function HomePage() {
     );
   }
 
+  /* dashboard가 null이면 아직 캐시도 없고 로딩 중 — 이미 위에서 skeleton 처리됨 */
+  if (!dashboard) return null;
+
   const risk = riskBadge(dashboard.overspendingRiskLevel);
   const RiskIcon = risk.icon;
   const spentRatio =
     dashboard.currentMonthBudgetAmount > 0
       ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
       : 0;
+
+
 
   return (
     <div className="flex flex-col gap-5 px-5 pt-6 pb-4">
@@ -328,41 +343,72 @@ export default function HomePage() {
   );
 }
 
+/* ── BE chip.color → 파도 색상 매핑 ── */
+function chipColorToWater(hex: string): string {
+  switch (hex) {
+    case '#FF6B6B': return 'rgba(248, 113, 113, 0.35)';  // DANGER — 연빨강
+    case '#FCC419': return 'rgba(251, 191, 36, 0.32)';   // CAUTION — 연주황
+    default:        return 'rgba(96, 165, 250, 0.28)';    // NORMAL — 연파랑 (원본)
+  }
+}
+
 /* ── 서브 컴포넌트: 카테고리 예산 칩 ── */
 function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; onTransferClick: () => void }) {
   const ratio = chip.budgetAmount > 0 ? chip.spentAmount / chip.budgetAmount : 0;
   const remaining = chip.budgetAmount - chip.spentAmount;
-  const pct = Math.round(ratio * 100);
+  const pct = Math.min(Math.round(ratio * 100), 100);
 
-  // 색상: BE에서 내려주는 color 사용, 없으면 비율 기반
-  const bgColor = chip.color || (ratio >= 0.9 ? '#ef4444' : ratio >= 0.7 ? '#f59e0b' : '#10b981');
-
+  // BE resolveChipColor()가 내려주는 chip.color(hex)를 파도 색상으로 변환
+  // BE: #FF6B6B(DANGER ≥90%), #FCC419(CAUTION ≥70%), #51CF66(NORMAL)
+  const waterColor = chipColorToWater(chip.color);
   return (
-    <div
-      className="relative overflow-hidden rounded-2xl p-4 text-white shadow-sm"
-      style={{ backgroundColor: bgColor }}
-    >
-      <div className="flex justify-between items-start mb-3">
-        <p className="text-sm font-bold truncate text-white/90">{chip.categoryName}</p>
-        <button
-          onClick={onTransferClick}
-          className="ml-1 shrink-0 text-[10px] px-2 py-0.5 bg-white/20 hover:bg-white/30 rounded-md font-bold transition-colors shadow-sm"
-        >
-          이체
-        </button>
-      </div>
-      <p className="text-[11px] text-white/60 mb-0.5">남은 예산</p>
-      <p className="text-lg font-black">{remaining.toLocaleString()}원</p>
-      <p className="text-[11px] text-white/50 mt-1">
-        {chip.spentAmount.toLocaleString()} / {chip.budgetAmount.toLocaleString()}원 · {pct}%
-      </p>
+    <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-sm p-4 flex flex-col justify-between min-h-[130px]">
 
-      {/* 하단 프로그레스 */}
-      <div className="absolute bottom-0 left-0 w-full h-1.5 bg-white/15">
-        <div
-          className="h-full bg-white/40 transition-all duration-700"
-          style={{ width: `${Math.min(pct, 100)}%` }}
-        />
+      {/* ── 물 레이어: SVG 한 장으로 파형 경계면 + 물 내부 통합 ── */}
+      <div
+        className="absolute bottom-0 left-0 w-full overflow-hidden transition-all duration-1000 ease-out"
+        style={{ height: `${100 - pct}%` }}
+      >
+        {pct > 0 && pct < 100 ? (
+          /* 파형이 물 표면 경계면 — SVG가 컨테이너 전체 높이를 채움 */
+          <div className="absolute top-0 left-0 w-[200%] h-full animate-wave">
+            <svg
+              viewBox="0 0 200 100"
+              xmlns="http://www.w3.org/2000/svg"
+              preserveAspectRatio="none"
+              style={{ width: '100%', height: '100%', display: 'block' }}
+            >
+              <path
+                d="M0 8 Q10 2 20 8 Q30 14 40 8 Q50 2 60 8 Q70 14 80 8 Q90 2 100 8 Q110 2 120 8 Q130 14 140 8 Q150 2 160 8 Q170 14 180 8 Q190 2 200 8 L200 100 L0 100 Z"
+                fill={waterColor}
+              />
+            </svg>
+          </div>
+        ) : (
+          /* 0% 또는 100% 극단 — 직사각형 물만 표시 */
+          <div className="absolute inset-0" style={{ backgroundColor: waterColor }} />
+        )}
+      </div>
+
+      {/* ── 콘텐츠 (z-10으로 물 위에 표시) ── */}
+      <div className="relative z-10">
+        <div className="flex justify-between items-start">
+          <p className="text-sm font-bold text-slate-700 truncate max-w-[70%]">{chip.categoryName}</p>
+          <button
+            onClick={onTransferClick}
+            className="shrink-0 text-[10px] px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded-md font-bold text-slate-500 transition-colors"
+          >
+            이체
+          </button>
+        </div>
+      </div>
+
+      <div className="relative z-10 mt-2">
+        <p className="text-[10px] text-slate-400 mb-0.5">남은 예산</p>
+        <p className="text-lg font-black text-slate-800">{remaining.toLocaleString()}원</p>
+        <p className="text-[10px] text-slate-400 mt-1">
+          {chip.spentAmount.toLocaleString()} / {chip.budgetAmount.toLocaleString()}원 · {pct}%
+        </p>
       </div>
     </div>
   );

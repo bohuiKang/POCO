@@ -52,6 +52,39 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void saveAllTransactions(java.util.List<TransactionSyncDto> dtos, Long userId) {
+        if (dtos == null || dtos.isEmpty()) return;
+
+        java.util.List<Transaction> transactions = dtos.stream().map(dto -> {
+            java.time.LocalDateTime transactionAt = java.time.LocalDateTime.of(dto.getTransactionDate(),
+                    dto.getTransactionTime());
+
+            // 하드매핑 분류 서비스 호출 (실제 등록 계좌 대조 포함)
+            TransactionClassificationService.ClassificationResult classification = classificationService
+                    .classify(dto.getTransactionTypeName(), dto.getBankUserId(), dto.getTransactionAccountNo());
+
+            return Transaction.builder()
+                    .accountId(dto.getAccountId())
+                    .finTransactionId(dto.getFinTransactionId())
+                    .transactionUniqueNo(dto.getTransactionUniqueNo())
+                    .transactionAt(transactionAt)
+                    .transactionAmount(dto.getTransactionBalance().abs())
+                    .transactionKind(dto.getTransactionType())
+                    .transactionSummary(dto.getTransactionSummary())
+                    .transactionMemo(dto.getTransactionMemo())
+                    .transactionAfterBalance(dto.getTransactionAfterBalance())
+                    .userId(userId)
+                    .mainCategoryId(classification.getMainCategoryId())
+                    .subCategoryId(classification.getSubCategoryId())
+                    .isReflectedInSpending(classification.isReflectedInSpending())
+                    .build();
+        }).collect(java.util.stream.Collectors.toList());
+        
+        transactionRepository.saveAll(transactions);
+    }
+
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public boolean existsByFinTransactionId(Long finTransactionId) {
         return transactionRepository.existsByFinTransactionId(finTransactionId);
@@ -61,5 +94,11 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public boolean existsByTransactionUniqueNo(String transactionUniqueNo) {
         return transactionRepository.existsByTransactionUniqueNo(transactionUniqueNo);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<Long> findAllFinTransactionIdsByAccountId(Long accountId) {
+        return transactionRepository.findAllFinTransactionIdsByAccountId(accountId);
     }
 }

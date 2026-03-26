@@ -26,6 +26,17 @@ public class InvestmentOrderService {
     private final com.poco.core.certificate.application.service.VerificationTokenService verificationTokenService;
     private final com.poco.core.account.domain.repository.AccountRepository accountRepository;
 
+    /** 지원하는 증권사 bankCode 목록 (우선순위 순) */
+    private static final List<String> SECURITIES_BANK_CODES = List.of(
+            "240", // 삼성증권
+            "238", // 미래에셋증권
+            "278", // 신한투자증권
+            "247", // NH투자증권
+            "243", // 한국투자증권
+            "264", // 키움증권
+            "290"  // KB증권
+    );
+
     public void createConnection(Long userId, com.poco.core.invest.api.request.InvestmentAccountConnectionRequest request) {
         // 0. 단기 인증 토큰 검증 및 즉시 소진
         verificationTokenService.verifyAndConsumeToken(userId, request.getVerificationToken(), "INVEST_CONNECTION");
@@ -40,17 +51,22 @@ public class InvestmentOrderService {
                 investUser = investInternalClient.registerUser(userId, user.getName(), user.getPhoneNumber());
             }
 
-            // 2. 미래에셋 증권 계좌번호 조회 (bankCode=238)
+            // 2. 보유 증권 계좌번호 조회 (삼성/미래에셋 등 우선순위 탐색)
             String finAccountNo = null;
+            String usedBrokerCode = "240";
             if (user.getBankUserId() != null) {
-                finAccountNo = accountRepository
-                        .findFirstByBankUserIdAndBankCode(user.getBankUserId(), "238")
-                        .map(acc -> acc.getAccountNo())
-                        .orElse(null);
+                for (String code : SECURITIES_BANK_CODES) {
+                    var found = accountRepository.findFirstByBankUserIdAndBankCode(user.getBankUserId(), code);
+                    if (found.isPresent()) {
+                        finAccountNo = found.get().getAccountNo();
+                        usedBrokerCode = code;
+                        break;
+                    }
+                }
             }
 
             // 3. Create account connection in invest server
-            investInternalClient.createAccountConnection(investUser.investmentUserId(), "238", finAccountNo);
+            investInternalClient.createAccountConnection(investUser.investmentUserId(), usedBrokerCode, finAccountNo);
         } catch (Exception e) {
             throw new CustomException(ErrorCode.EXTERNAL_SERVER_ERROR, "증권 서버 연동에 실패했습니다. 잠시 후 다시 시도해주세요.");
         }
@@ -310,13 +326,19 @@ public class InvestmentOrderService {
             return;
         }
 
-        var miraeAccount = accountRepository.findFirstByBankUserIdAndBankCode(user.getBankUserId(), "238");
-        if (miraeAccount.isEmpty()) {
+        // 증권사 계좌 탐색 (삼성/미래에셋 등 우선순위 순)
+        java.util.Optional<com.poco.core.account.domain.model.Account> securitiesAccount = java.util.Optional.empty();
+        for (String code : SECURITIES_BANK_CODES) {
+            securitiesAccount = accountRepository.findFirstByBankUserIdAndBankCode(user.getBankUserId(), code);
+            if (securitiesAccount.isPresent()) break;
+        }
+        if (securitiesAccount.isEmpty()) {
+            log.warn("[invest sync] no securities account found for userId={}", userId);
             return;
         }
 
-        java.math.BigDecimal balance = miraeAccount.get().getAccountBalance() != null
-                ? miraeAccount.get().getAccountBalance()
+        java.math.BigDecimal balance = securitiesAccount.get().getAccountBalance() != null
+                ? securitiesAccount.get().getAccountBalance()
                 : java.math.BigDecimal.ZERO;
 
         // 4. invest 계좌 예수금 갱신 (첫 번째 계좌 기준)

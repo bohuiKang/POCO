@@ -33,8 +33,9 @@ public class DashboardService {
     private final MainCategoryRepository mainCategoryRepository;
 
     public DashboardResponse getDashboardSummary(Long userId, String yearMonth) {
-        // 0. 연월 설정
+        // 0. 연월 설정 + 사용자 1회 로드 (중복 제거)
         String targetMonth = (yearMonth != null) ? yearMonth : LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        com.poco.core.auth.domain.model.User user = userRepository.findById(userId).orElse(null);
 
         // 1. 예산 및 지출 정보 조회
         List<BudgetStatusResponse> budgetStatuses = budgetService.getBudgetStatuses(userId, targetMonth);
@@ -49,11 +50,9 @@ public class DashboardService {
         
         Long remainingAmount = budgetAmount - spentAmount;
 
-        // 2. 현재 위험도 산출 (급여일 기준 시점 기반 분석)
-        // TODO: AI 분석 서버를 통해 보다 정교한 소비 패턴 및 예측 기반 위험도를 수신하도록 확장 가능
-        String overspendingRiskLevel = calculateRiskLevel(userRepository.findById(userId).orElse(null), budgetAmount, spentAmount);
+        // 2. 현재 위험도 산출
+        String overspendingRiskLevel = calculateRiskLevel(user, budgetAmount, spentAmount);
         
-        // 개별 카테고리 중 이미 위험 상태가 있다면 전체 상태도 위험으로 처리 (Fallback)
         if (!"DANGER".equals(overspendingRiskLevel) && budgetStatuses.stream().anyMatch(s -> "위험".equals(s.getStatusMessage()))) {
             overspendingRiskLevel = "DANGER";
         }
@@ -83,21 +82,28 @@ public class DashboardService {
                     .build();
         }
 
-        // 5. 예산 칩 (TOP 4) 추출 및 색상 할당
-        String[] colors = {"#FF6B6B", "#4DABF7", "#51CF66", "#FCC419"}; 
-        List<DashboardResponse.BudgetChipInfo> budgetChips = new java.util.ArrayList<>();
-        List<PocoAccount> allUserAccounts = pocoAccountRepository.findAllByUserId(userId);
-        
-        // 지출액 순으로 정렬하여 상위 4개 추출
+        // 5. 예산 칩 (TOP 4) — 카테고리 N+1 제거: 한 번에 배치 조회 후 Map 캐시
         List<BudgetStatusResponse> sortedStatuses = budgetStatuses.stream()
                 .sorted(Comparator.comparing(BudgetStatusResponse::getCurrentSpentAmount).reversed())
                 .collect(Collectors.toList());
 
-        for (int i = 0; i < Math.min(sortedStatuses.size(), 4); i++) {
-            BudgetStatusResponse status = sortedStatuses.get(i);
-            String categoryName = mainCategoryRepository.findById(status.getMainCategoryId())
-                    .map(com.poco.core.category.domain.model.MainCategory::getCategoryName)
-                    .orElse("기타");
+        List<BudgetStatusResponse> top4 = sortedStatuses.subList(0, Math.min(sortedStatuses.size(), 4));
+
+        // 카테고리 ID 목록으로 배치 조회
+        List<Long> categoryIds = top4.stream()
+                .map(BudgetStatusResponse::getMainCategoryId)
+                .collect(Collectors.toList());
+        java.util.Map<Long, String> categoryNameMap = mainCategoryRepository.findAllById(categoryIds).stream()
+                .collect(Collectors.toMap(
+                        com.poco.core.category.domain.model.MainCategory::getMainCategoryId,
+                        com.poco.core.category.domain.model.MainCategory::getCategoryName
+                ));
+
+        List<PocoAccount> allUserAccounts = pocoAccountRepository.findAllByUserId(userId);
+
+        List<DashboardResponse.BudgetChipInfo> budgetChips = new java.util.ArrayList<>();
+        for (BudgetStatusResponse status : top4) {
+            String categoryName = categoryNameMap.getOrDefault(status.getMainCategoryId(), "기타");
 
             PocoAccount categoryAccount = allUserAccounts.stream()
                     .filter(a -> status.getMainCategoryId().equals(a.getMainCategoryId()))
@@ -109,17 +115,15 @@ public class DashboardService {
                     .categoryName(categoryName)
                     .spentAmount(status.getCurrentSpentAmount().longValue())
                     .budgetAmount(status.getTotalBudgetAmount().longValue())
-                    .color(colors[i])
+                    .color(resolveChipColor(status.getCurrentSpentAmount(), status.getTotalBudgetAmount()))
                     .accountId(categoryAccount != null ? categoryAccount.getAccountId() : null)
                     .accountNo(categoryAccount != null ? categoryAccount.getAccountNo() : null)
                     .bankName(categoryAccount != null ? categoryAccount.getBankName() : null)
                     .build());
         }
 
-        // 6. 사용자 온보딩 상태 확인 (라우팅용)
-        String onboardingStatus = userRepository.findById(userId)
-                .map(u -> u.getOnboardingStatus().name())
-                .orElse("NONE");
+        // 6. 온보딩 상태 (재사용)
+        String onboardingStatus = user != null ? user.getOnboardingStatus().name() : "NONE";
 
         return DashboardResponse.builder()
                 .currentMonthSpentAmount(spentAmount)
@@ -132,6 +136,7 @@ public class DashboardService {
                 .recentTransactions(recentTransactions)
                 .build();
     }
+
 
     /**
      * 급여일과 현재 시점을 고려하여 비례적 지출 위험도를 계산합니다.
@@ -166,5 +171,19 @@ public class DashboardService {
         }
         
         return "NORMAL";
+    }
+
+    /**
+     * 카테고리 소진율에 따라 경고 색상을 반환합니다.
+     * < 70%  → NORMAL  (#51CF66 초록)
+     * 70~90% → CAUTION (#FCC419 주황)
+     * ≥ 90%  → DANGER  (#FF6B6B 빨강)
+     */
+    private String resolveChipColor(java.math.BigDecimal spent, java.math.BigDecimal budget) {
+        if (budget == null || budget.compareTo(java.math.BigDecimal.ZERO) == 0) return "#51CF66";
+        double ratio = spent.divide(budget, 4, java.math.RoundingMode.HALF_UP).doubleValue();
+        if (ratio >= 0.9) return "#FF6B6B";  // DANGER
+        if (ratio >= 0.7) return "#FCC419";  // CAUTION
+        return "#51CF66";                     // NORMAL
     }
 }
