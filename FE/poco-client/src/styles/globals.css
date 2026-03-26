@@ -28,8 +28,10 @@
   --color-border: hsl(214.3 31.8% 91.4%);
 
   /* Stock Chart Colors */
-  --color-candle-up: #ef4444;   /* Red for Bullish */
-  --color-candle-down: #3b82f6; /* Blue for Bearish */
+  --color-candle-up: #ef4444;
+  /* Red for Bullish */
+  --color-candle-down: #3b82f6;
+  /* Blue for Bearish */
 
   /* 반경 및 그림자 */
   --radius-xl: 1rem;
@@ -41,37 +43,49 @@
 @layer base {
   * {
     @apply border-border;
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* IE/Edge */
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* IE/Edge */
   }
+
   *::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Opera */
+    display: none;
+    /* Chrome, Safari, Opera */
   }
+
   body {
     @apply bg-background text-foreground antialiased font-sans;
   }
+
   h1 {
     @apply font-semibold;
   }
 }
 
 @layer components {
+
   /* 타이포그래피 계층 (디자인 가이드 기준) */
   .typo-amount {
     @apply text-2xl md:text-3xl tracking-tight text-foreground;
   }
+
   .typo-rate {
     @apply text-sm flex items-center gap-1;
   }
+
   .typo-rate.positive {
     @apply text-profit;
   }
+
   .typo-rate.negative {
     @apply text-loss;
   }
+
   .typo-label {
     @apply text-sm text-muted-foreground flex items-center gap-1.5;
   }
+
   .typo-caption {
     @apply text-xs md:text-sm text-muted-foreground;
   }
@@ -80,14 +94,20 @@
   .glass-nav {
     @apply bg-white/85 backdrop-blur-md border-b sticky top-0 z-50;
   }
+
   .card-vitality {
     @apply bg-white rounded-2xl border-none shadow-vitality hover:shadow-vitality-hover transition-shadow duration-300;
   }
 }
 
 @keyframes wave {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 .animate-wave {
