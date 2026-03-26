@@ -139,13 +139,28 @@ export default function CardRecommendationPage() {
                         {getIcon(idx)}
                      </div>
                      <div className="flex-1">
-                        <p className="text-[17px] font-bold text-slate-700 leading-snug">
-                           {reason.split(/(\d+[,0-9]*)/).map((part, i) => (
-                             <span key={i} className={cn(/^\d+[,0-9]*$/.test(part) ? "text-[#3182F6] font-black" : "font-bold text-slate-800")}>
-                               {part}
-                             </span>
-                           ))}
-                           <span className="text-slate-800"> 할인</span>
+                        <p className="text-[17px] font-normal text-slate-600 leading-snug">
+                           {reason.split(/(\*\*.*?\*\*|\d+[,0-9]*(?:원|%)?)/).map((part, i) => {
+                             if (part.startsWith('**') && part.endsWith('**')) {
+                               return (
+                                 <span key={i} className="font-extrabold text-slate-900">
+                                   {part.slice(2, -2)}
+                                 </span>
+                               );
+                             }
+                             if (/^(\d+[,0-9]*(?:원|%)?)$/.test(part) && part.length > 0) {
+                               return (
+                                 <span key={i} className="text-[#3182F6] font-black">
+                                   {part}
+                                 </span>
+                               );
+                             }
+                             return (
+                               <span key={i} className="text-slate-700 font-medium">
+                                 {part}
+                               </span>
+                             );
+                           })}
                         </p>
                      </div>
                    </div>

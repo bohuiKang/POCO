@@ -8,6 +8,8 @@ import { useReportStore } from "@/store/useReportStore";
 import { fetchUserInfo } from "@/services/myService";
 import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
+import Lottie from "lottie-react";
+import loadingAnim from "@/assets/animations/loading.json";
 
 import { CreditCard, Sparkles } from "lucide-react";
 
@@ -34,8 +36,25 @@ export default function ReportPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-background">
-        <p className="font-semibold animate-pulse text-lg text-primary">데이터를 분석 중입니다...</p>
+      <div className="flex flex-col items-center justify-center min-h-[100dvh] bg-background px-8 text-center">
+        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-3 duration-1000 mb-12">
+          <h2 className="text-[26px] font-black text-foreground leading-tight tracking-tight">
+            소비 리포트를<br />분석하고 있어요
+          </h2>
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-[15px] font-bold text-muted-foreground">
+              지난 달 소비 패턴을 분석해<br />가장 똑똑한 인사이트를 준비 중...
+            </p>
+          </div>
+        </div>
+
+        <div className="w-56 h-56 flex items-center justify-center">
+          <Lottie 
+            animationData={loadingAnim} 
+            loop={true} 
+            className="w-full h-full"
+          />
+        </div>
       </div>
     );
   }
