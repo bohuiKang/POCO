@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 
 export type OnboardingStep =
-  | 'WELCOME'
   | 'TERMS_CONSENT'
   | 'IDENTITY_VERIFICATION'
   | 'SIGNUP'
