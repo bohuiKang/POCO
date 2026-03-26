@@ -74,3 +74,5 @@ cover/
 # Mac OS
 .DS_Store
 docs/
+tests/
+/app/chroma_db/f2565c0b-04a1-4aa3-829c-9168d8ebe4ac
