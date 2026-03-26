@@ -1,3 +1,9 @@
+/**
+ * @deprecated 이 파일은 institutionUtils.ts로 통합 예정입니다.
+ * 신규 개발 시 institutionUtils.ts를 사용하세요.
+ * 기존 import를 유지하기 위해 삭제하지 않으며, institutionUtils.ts 안정화 후 삭제됩니다.
+ */
+
 // ─── 은행 로고 이미지 임포트 (Vite 번들링) ───────────────────────────────────
 import hana from '@/assets/banks/hana.png';
 import ibk from '@/assets/banks/ibk.svg';

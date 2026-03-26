@@ -14,7 +14,7 @@ import type {
   UserInfo, AccountInfo, NotificationItem, MyDataConnection,
 } from '@/services/myService';
 import PageContainer from '@/components/common/PageContainer';
-import BankIcon from '@/components/common/BankIcon';
+import InstitutionIcon from '@/components/common/InstitutionIcon';
 import { PATHS } from '@/router/paths';
 
 export default function MyPage() {
@@ -259,7 +259,11 @@ export default function MyPage() {
             <div className="divide-y divide-slate-100 border-t border-slate-100">
               {accounts.map((acc) => (
                 <div key={acc.id} className="flex items-center gap-3 px-5 py-3.5">
-                  <BankIcon bankName={acc.bankName} size="w-9 h-9" />
+                  <InstitutionIcon
+                    type={acc.bankName.includes('증권') ? 'invest' : 'bank'}
+                    name={acc.bankName}
+                    size="w-9 h-9"
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold text-foreground truncate">{acc.bankName}</p>
@@ -355,7 +359,11 @@ export default function MyPage() {
             <div className="divide-y divide-slate-100 border-t border-slate-100">
               {mydataConnections.map((conn) => (
                 <div key={conn.myDataConnectionId} className="flex items-center gap-3 px-5 py-3.5">
-                  <BankIcon bankName={conn.institutionId} size="w-9 h-9" />
+                  <InstitutionIcon
+                    type={conn.institutionId.includes('card') ? 'card' : 'bank'}
+                    name={conn.institutionId}
+                    size="w-9 h-9"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-foreground">{institutionLabel(conn.institutionId)}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">

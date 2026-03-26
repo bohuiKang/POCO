@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
-import BankIcon from "@/components/common/BankIcon";
+import InstitutionIcon from "@/components/common/InstitutionIcon";
 
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -119,7 +119,11 @@ export const AccountSelectionStep = () => {
                 }`}
               >
                 {/* 아이콘 */}
-                <BankIcon bankName={acc.bankName} size="w-12 h-12" />
+                <InstitutionIcon 
+                  type={acc.bankName.includes("증권") ? "invest" : "bank"} 
+                  name={acc.bankName} 
+                  size="w-12 h-12" 
+                />
 
 
                 {/* 계좌 정보 */}
