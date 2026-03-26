@@ -10,8 +10,9 @@ import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/router/paths";
 import Lottie from "lottie-react";
 import loadingAnim from "@/assets/animations/loading.json";
+import cardAnim from "@/assets/animations/card.json";
 
-import { CreditCard, Sparkles } from "lucide-react";
+import PocoLogo from '@/assets/POCO_logo.png';
 
 export default function ReportPage() {
   const {
@@ -49,9 +50,9 @@ export default function ReportPage() {
         </div>
 
         <div className="w-56 h-56 flex items-center justify-center">
-          <Lottie 
-            animationData={loadingAnim} 
-            loop={true} 
+          <Lottie
+            animationData={loadingAnim}
+            loop={true}
             className="w-full h-full"
           />
         </div>
@@ -125,20 +126,19 @@ export default function ReportPage() {
           />
           <div className="flex flex-col items-start gap-1 z-10">
             <div className="flex items-center gap-1.5 mb-1">
-              <Sparkles className="w-3.5 h-3.5 text-primary fill-primary/50" />
-              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Smart Suggestion</span>
+              <img src={PocoLogo} alt="Poco Logo" className="w-4 h-4 shrink-0" />
+              <span className="text-[12px] font-black text-muted-foreground uppercase tracking-widest">POCO의 추천!</span>
             </div>
             <h3 className="text-lg font-black text-foreground text-left leading-tight">
               내 소비 성향에 딱 맞는<br />카드를 찾아 드릴까요?
             </h3>
           </div>
 
-          <div className="relative flex items-center justify-center w-12 h-12 rounded-2xl z-10">
-            <CreditCard className="w-6 h-6 text-primary" />
-            <div className="absolute -top-1 -right-1 flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
-            </div>
+          <div className="w-30 h-30">
+            <Lottie
+              animationData={cardAnim}
+              loop={true}
+            />
           </div>
         </button>
       </div>
