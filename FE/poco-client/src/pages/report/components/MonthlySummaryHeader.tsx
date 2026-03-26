@@ -1,17 +1,19 @@
 interface MonthlySummaryHeaderProps {
+  userName?: string;
   month: number;
   totalSpent: number;
 }
 
-export default function MonthlySummaryHeader({ month, totalSpent }: MonthlySummaryHeaderProps) {
+export default function MonthlySummaryHeader({ userName, month, totalSpent }: MonthlySummaryHeaderProps) {
+  const displayName = userName || "회원";
+
   return (
-    <div className="pt-8 pb-4 px-6 flex flex-col gap-2 shrink-0 bg-background z-10">
-      <h1 className="text-2xl font-black text-foreground">
-        {month}월 소비 브리핑
-      </h1>
-      <p className="text-muted-foreground text-sm font-medium">
-        이번 달 지출 누적 총액{" "}
-        <span className="text-foreground font-bold">{totalSpent.toLocaleString()}원</span>
+    <div className="pt-6 pb-2 px-6 bg-background">
+      <p className="text-[15px] text-muted-foreground font-medium leading-snug">
+        {displayName}님, {month}월 소비를 살펴봤어요.
+      </p>
+      <p className="mt-3 text-[28px] font-black text-foreground leading-tight tracking-tight">
+        총 <span className="text-primary">{totalSpent.toLocaleString()}원</span> 썼어요.
       </p>
     </div>
   );

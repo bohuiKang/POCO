@@ -4,7 +4,7 @@ import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
 import { Check, CheckCircle2, ChevronRight, X } from "lucide-react";
 import BottomCTA from "@/components/common/BottomCTA";
 import PinPad from "@/components/common/PinPad";
-import BankIcon from "@/components/common/BankIcon";
+import InstitutionIcon from "@/components/common/InstitutionIcon";
 
 // B1: 약관 동의 → B2: 금융사 선택 → B3: PIN 입력
 type InnerStep = "terms" | "institution" | "pin";
@@ -171,7 +171,7 @@ export const MyDataConnectionStep = () => {
                     : "bg-white border-slate-100 active:bg-slate-50"
                     }`}
                 >
-                  <BankIcon bankName={item.id} size="w-8 h-8" />
+                  <InstitutionIcon type="bank" name={item.id} size="w-8 h-8" />
                   <span
                     className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${selected.includes(item.id) ? "text-primary" : "text-slate-500"
                       }`}
@@ -203,7 +203,7 @@ export const MyDataConnectionStep = () => {
                     : "bg-white border-slate-100 active:bg-slate-50"
                     }`}
                 >
-                  <BankIcon bankName={item.id} size="w-8 h-8" />
+                  <InstitutionIcon type="card" name={item.id} size="w-8 h-8" />
                   <span
                     className={`text-[9px] font-bold truncate px-0.5 w-full text-center ${selected.includes(item.id) ? "text-primary" : "text-slate-500"
                       }`}

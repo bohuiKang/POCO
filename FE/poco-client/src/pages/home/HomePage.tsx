@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PATHS } from '@/router/paths';
 import { useDashboardStore } from '@/store/useDashboardStore';
-import BankIcon from '@/components/common/BankIcon';
+import InstitutionIcon from '@/components/common/InstitutionIcon';
 import {
   Wallet,
   TrendingDown,
@@ -54,6 +54,7 @@ function calculateDDay(salaryDay: number): string {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  /** persist로 캐시된 dashboard 데이터 — 마운트 즉시 사용 가능 */
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
   const [salaryDay, setSalaryDay] = useState<number | null>(null);
   const [showDistribution, setShowDistribution] = useState(false);
@@ -66,32 +67,41 @@ export default function HomePage() {
   } | null>(null);
   const { fetchProposal, proposal } = useDistributionStore();
 
+  /** sync 중복 실행 방지 ref */
+  const syncRef = useRef(false);
+
   useEffect(() => {
-    // 1. 백그라운드 MyData 싱크 (실패해도 진행)
-    syncMyData()
-      .catch((e) => { console.warn('[Home] syncMyData failed:', e); })
-      .finally(async () => {
-        console.log('[Home] syncMyData finally - fetching proposal');
-        // 2. 싱크 완료 후 대시보드 최신화
-        fetchDashboard();
-        // 3. PENDING 분배 제안 있으면 시트 자동 표시
-        try {
-          await fetchProposal();
-          const p = useDistributionStore.getState().proposal;
-          console.log('[Home] proposal after fetch:', p);
-          if (p) {
-            console.log('[Home] setting showDistribution = true');
-            setShowDistribution(true);
-          }
-        } catch (e) {
-          console.error('[Home] fetchProposal error:', e);
-        }
-      });
-    // 급여일 정보 가져오기
+    if (syncRef.current) return; // StrictMode 이중 실행 방지
+    syncRef.current = true;
+
+    // 즉시 렌더링: persist 캐시가 있으면 사용자는 이미 기존 화면을 보고 있음
+    // sync + dashboard 최신화 후 store가 업데이트되면 자동으로 화면 교체됨
+    (async () => {
+      try {
+        // 1. MyData 싱크 (완료 대기 — 동기 유형 유지)
+        await syncMyData();
+      } catch (e) {
+        console.warn('[Home] syncMyData failed:', e);
+      }
+      // 2. 싱크 완료 후 dashboard 최신화 → store 업데이트 → 화면 "샥" 교체
+      fetchDashboard();
+      // 3. PENDING 분배 제안 있으면 시트 자동 표시
+      try {
+        await fetchProposal();
+        const p = useDistributionStore.getState().proposal;
+        if (p) setShowDistribution(true);
+      } catch (e) {
+        console.error('[Home] fetchProposal error:', e);
+      }
+    })();
+
+    // 급여일 정보
     fetchUserInfo().then((info) => {
       if (info?.salaryDay) setSalaryDay(info.salaryDay);
     });
   }, []);
+
+
 
   /* ── 시트는 dashboard 상태와 무관하게 렌더링 ── */
   const distributionSheet = showDistribution && proposal && (
@@ -115,8 +125,8 @@ export default function HomePage() {
     );
   }
 
-  /* ── 에러 / 데이터 없음 ── */
-  if (error || !dashboard) {
+  /* ── 에러 / 데이터 없음: 캐시도 없고 로딩도 끝난 경우만 표시 ── */
+  if (!dashboard && !isLoading) {
     return (
       <>
         {distributionSheet}
@@ -136,12 +146,17 @@ export default function HomePage() {
     );
   }
 
+  /* dashboard가 null이면 아직 캐시도 없고 로딩 중 — 이미 위에서 skeleton 처리됨 */
+  if (!dashboard) return null;
+
   const risk = riskBadge(dashboard.overspendingRiskLevel);
   const RiskIcon = risk.icon;
   const spentRatio =
     dashboard.currentMonthBudgetAmount > 0
       ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
       : 0;
+
+
 
   return (
     <div className="flex flex-col gap-5 px-5 pt-6 pb-4">
@@ -150,7 +165,11 @@ export default function HomePage() {
         <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white shadow-lg">
           <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
           <div className="relative z-10 flex items-center gap-4 mb-4">
-            <BankIcon bankName={dashboard.mainAccount.bankName} size="w-11 h-11" />
+            <InstitutionIcon
+              type={dashboard.mainAccount.bankName.includes("증권") ? "invest" : "bank"}
+              name={dashboard.mainAccount.bankName}
+              size="w-11 h-11"
+            />
             <div>
               <p className="text-xs font-bold text-white/60">주거래 계좌</p>
               <p className="text-sm font-bold text-white/80">{dashboard.mainAccount.bankName}</p>
@@ -324,19 +343,24 @@ export default function HomePage() {
   );
 }
 
+/* ── BE chip.color → 파도 색상 매핑 ── */
+function chipColorToWater(hex: string): string {
+  switch (hex) {
+    case '#FF6B6B': return 'rgba(248, 113, 113, 0.35)';  // DANGER — 연빨강
+    case '#FCC419': return 'rgba(251, 191, 36, 0.32)';   // CAUTION — 연주황
+    default:        return 'rgba(96, 165, 250, 0.28)';    // NORMAL — 연파랑 (원본)
+  }
+}
+
 /* ── 서브 컴포넌트: 카테고리 예산 칩 ── */
 function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; onTransferClick: () => void }) {
   const ratio = chip.budgetAmount > 0 ? chip.spentAmount / chip.budgetAmount : 0;
   const remaining = chip.budgetAmount - chip.spentAmount;
   const pct = Math.min(Math.round(ratio * 100), 100);
 
-  // 소진율 기반 물 색상 (파스텔, 파랑 계열 기준)
-  const waterColor =
-    ratio >= 0.9
-      ? 'rgba(248, 113, 113, 0.35)'   // DANGER  — 연빨강
-      : ratio >= 0.7
-      ? 'rgba(251, 191, 36, 0.32)'    // CAUTION — 연주황
-      : 'rgba(96, 165, 250, 0.28)';   // NORMAL  — 연파랑
+  // BE resolveChipColor()가 내려주는 chip.color(hex)를 파도 색상으로 변환
+  // BE: #FF6B6B(DANGER ≥90%), #FCC419(CAUTION ≥70%), #51CF66(NORMAL)
+  const waterColor = chipColorToWater(chip.color);
   return (
     <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-sm p-4 flex flex-col justify-between min-h-[130px]">
 
