@@ -113,3 +113,10 @@
 .animate-wave {
   animation: wave 4s linear infinite;
 }
+
+/* Recharts 섹션 및 전체 컨테이너 클릭 시 나타나는 브라우저 기본 포커스 테두리 제거 */
+.recharts-sector:focus,
+.recharts-surface:focus,
+.recharts-wrapper:focus {
+  outline: none;
+}
