@@ -10,7 +10,6 @@ export const PATHS = {
     ROOT: '/asset',
     DETAIL: (id: string) => `/asset/${id}`,
   },
-  BUDGET: '/budget',
   REPORT: '/report',
   INVEST: {
     ROOT: '/invest',

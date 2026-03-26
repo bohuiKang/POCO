@@ -47,7 +47,6 @@ export const router = createBrowserRouter([
         children: [
           { path: PATHS.HOME, element: <HomePage /> },
           { path: PATHS.ASSET.ROOT, element: <DummyPage name="Asset" /> },
-          { path: PATHS.BUDGET, element: <DummyPage name="Budget" /> },
           { path: PATHS.REPORT, element: <ReportPage /> },
           { path: PATHS.INVEST.ROOT, element: <InvestPage /> },
           { path: PATHS.MY, element: <MyPage /> },
