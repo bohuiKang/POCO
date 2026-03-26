@@ -41,3 +41,4 @@ class RecommendedCategory(BaseModel):
     main_category_id: int = Field(description="대분류 ID")
     category_name: str = Field(description="대분류명")
     recommended_amount: int = Field(description="추천 예산액, 원")
+    account_id: Optional[int] = Field(None, description="연결할 계좌 ID (poco_core.accounts.account_id)")

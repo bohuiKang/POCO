@@ -121,5 +121,8 @@ public class AiAnalysisClient {
 
         @JsonProperty("recommended_amount")
         private Long recommendedAmount;
+
+        @JsonProperty("account_id")
+        private Long accountId;  // AI가 자동 배정한 계좌 ID (null 가능)
     }
 }

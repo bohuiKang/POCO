@@ -27,8 +27,11 @@ def generate_budget_recommend_node(state: BudgetRecommendState) -> dict:
 {json.dumps(state["feature_json"], ensure_ascii=False, indent=2)}
 
 위 데이터를 분석하여 카테고리별 예산 추천 결과를 JSON 형식으로 반환하라.
-반드시 total_recommended가 total_budget({state["feature_json"].get("total_budget", 0):,}원)을 초과하지 않도록 하라.
-마크다운 포맷(```json) 없이 첫 글자 {{ 로 시작하고 }} 로 끝나는 순수 JSON만 반환하라.
+
+⚠️ 핵심 제약 조건:
+1. recommended_budgets 배열의 항목 수는 반드시 {state["feature_json"].get("account_count", "N")}개(account_count)여야 한다.
+2. 총 추천 예산 합계가 total_budget({state["feature_json"].get("total_budget", 0):,}원)을 초과하면 안 된다.
+3. 마크다운 포맷(```json) 없이 첫 글자 {{ 로 시작하고 }} 로 끝나는 순수 JSON만 반환하라.
 """
 
     messages = [
@@ -42,7 +45,8 @@ def generate_budget_recommend_node(state: BudgetRecommendState) -> dict:
                 content=(
                     f"이전 출력에서 다음 파싱 에러가 발생했다: {state['error']}. "
                     "이번에는 완벽한 JSON 구조를 반환하라. "
-                    "특히 total_recommended가 total_budget을 초과하지 않도록 확인하라."
+                    f"특히 recommended_budgets 항목 수는 정확히 {state['feature_json'].get('account_count', 'N')}개여야 하며, "
+                    "total_recommended가 total_budget을 초과하지 않도록 확인하라."
                 )
             )
         )
@@ -73,9 +77,19 @@ def validate_json_node(state: BudgetRecommendState) -> dict:
         if missing:
             raise ValueError(f"필수 필드 누락: {missing}")
 
+        budgets = parsed.get("recommended_budgets", [])
+
+        # 계좌 수 일치 검증
+        account_count = state["feature_json"].get("account_count", 0)
+        if account_count > 0 and len(budgets) != account_count:
+            raise ValueError(
+                f"recommended_budgets 항목 수({len(budgets)})가 "
+                f"account_count({account_count})와 다릅니다."
+            )
+
         # 총 예산 초과 여부 확인
         total_budget = state["feature_json"].get("total_budget", 0)
-        total_recommended = sum(item.get("recommended_amount", 0) for item in parsed.get("recommended_budgets", []))
+        total_recommended = sum(item.get("recommended_amount", 0) for item in budgets)
         if total_recommended > total_budget:
             raise ValueError(
                 f"추천 총합({total_recommended:,})이 "

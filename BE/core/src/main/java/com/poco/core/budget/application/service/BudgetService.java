@@ -67,12 +67,12 @@ public class BudgetService {
         if (aiItems == null || aiItems.isEmpty()) {
             long salary = user.getSalaryAmount() != null ? user.getSalaryAmount() : 3_000_000L;
             aiItems = List.of(
-                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(1L, "식비",       Math.round(salary * 0.30)),
-                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(2L, "생활비",     Math.round(salary * 0.20)),
-                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(3L, "교통",       Math.round(salary * 0.10)),
-                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(4L, "주거/고정비", Math.round(salary * 0.15)),
-                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(5L, "쇼핑/여가",  Math.round(salary * 0.10)),
-                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(8L, "주거래",     Math.round(salary * 0.15))
+                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(1L, "식비",       Math.round(salary * 0.30), null),
+                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(2L, "생활비",     Math.round(salary * 0.20), null),
+                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(3L, "교통",       Math.round(salary * 0.10), null),
+                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(4L, "주거/고정비", Math.round(salary * 0.15), null),
+                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(5L, "쇼핑/여가",  Math.round(salary * 0.10), null),
+                new com.poco.core.budget.infrastructure.client.AiAnalysisClient.AiBudgetRecommendationItem(8L, "주거래",     Math.round(salary * 0.15), null)
             );
             log.info("급여({}) 기반 폴백 예산 추천 생성 완료 - userId: {}", salary, userId);
         }
@@ -96,6 +96,7 @@ public class BudgetService {
                 com.poco.core.budget.domain.model.BudgetRecommendationItem.builder()
                     .mainCategoryId(item.getMainCategoryId())
                     .recommendedAmount(java.math.BigDecimal.valueOf(item.getRecommendedAmount()))
+                    .accountId(item.getAccountId())   // AI가 자동 배정한 계좌 ID
                     .build();
             recommendation.addItem(recItem);
         });

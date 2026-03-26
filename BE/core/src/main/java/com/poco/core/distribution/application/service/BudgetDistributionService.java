@@ -19,6 +19,7 @@ import com.poco.core.category.domain.repository.MainCategoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -269,10 +270,12 @@ public class BudgetDistributionService {
 
     /**
      * 온보딩 완료 시 즉시 초기 예산 분배 이체 실행
+     * - REQUIRES_NEW: finalizeBudget()의 트랜잭션(계좌 카테고리 매핑 save)이 commit된 후
+     *   새 트랜잭션에서 실행되어야 계좌의 mainCategoryId를 정상적으로 읽을 수 있음
      * - 이미 이번 달 CONFIRMED 제안이 있으면 skip (중복 방지)
      * - 주거래 계좌 없음 / 서브 계좌 없음 / 잔액 부족 / fin 서버 오류 등은 graceful하게 처리
      */
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void executeInitialDistribution(Long userId) {
         String yearMonth = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
 
