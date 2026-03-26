@@ -321,7 +321,7 @@ export default function HomePage() {
                 chip={chip}
                 onTransferClick={() => {
                   setTransferTarget({
-                    accountId: chip.accountId ?? dashboard.mainAccount?.accountId,
+                    accountId: chip.accountId ?? undefined,  // null이면 balance 표시 안 함
                     accountNo: chip.accountNo || dashboard.mainAccount?.accountNo || '',
                     bankName: chip.bankName || chip.categoryName + ' 통장',
                     defaultToAccountNo: dashboard.mainAccount?.accountNo || undefined,
@@ -365,7 +365,8 @@ export default function HomePage() {
         fromBankName={transferTarget?.bankName || ''}
         defaultToAccountNo={transferTarget?.defaultToAccountNo}
         defaultToBankName={transferTarget?.defaultToBankName}
-        onSuccess={() => {
+        onSuccess={async () => {
+          try { await syncMyData(); } catch (e) { /* 실패해도 진행 */ }
           fetchDashboard();
         }}
       />

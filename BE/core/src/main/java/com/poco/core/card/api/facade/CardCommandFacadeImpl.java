@@ -14,6 +14,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import com.poco.core.account.domain.model.PocoAccount;
+import com.poco.core.account.domain.repository.PocoAccountRepository;
 
 @Component
 @RequiredArgsConstructor
@@ -24,6 +29,7 @@ public class CardCommandFacadeImpl implements CardCommandFacade {
     private final TransactionRepository transactionRepository;
     private final TransactionClassificationService classificationService;
     private final UserRepository userRepository;
+    private final PocoAccountRepository pocoAccountRepository;
 
     @Override
     @Transactional
@@ -71,8 +77,18 @@ public class CardCommandFacadeImpl implements CardCommandFacade {
             TransactionClassificationService.ClassificationResult classification = classificationService
                     .classify(dto.getCategoryName(), dto.getBankUserId(), null);
 
+            Long targetAccountId = null;
+            if (classification.getMainCategoryId() != null) {
+                targetAccountId = pocoAccountRepository.findAllByUserId(user.getUserId()).stream()
+                        .filter(acc -> classification.getMainCategoryId().equals(acc.getMainCategoryId()))
+                        .map(PocoAccount::getAccountId)
+                        .findFirst()
+                        .orElse(null);
+            }
+
             Transaction tx = Transaction.builder()
                     .userId(user.getUserId()) // 실제 userId 매핑
+                    .accountId(targetAccountId) // 매핑된 봉투 통장
                     .cardId(dto.getCardId())
                     .finTransactionId(dto.getFinCardTransactionId()) // 카드 거래 식별자도 통합 필드에 저장
                     .transactionUniqueNo(dto.getTransactionUniqueNo())
@@ -124,10 +140,21 @@ public class CardCommandFacadeImpl implements CardCommandFacade {
             TransactionClassificationService.ClassificationResult classification = classificationService
                     .classify(dto.getCategoryName(), dto.getBankUserId(), null);
 
+            Long targetAccountId = null;
+            if (classification.getMainCategoryId() != null) {
+                targetAccountId = pocoAccountRepository.findAllByUserId(userId).stream()
+                        .filter(acc -> classification.getMainCategoryId().equals(acc.getMainCategoryId()))
+                        .map(PocoAccount::getAccountId)
+                        .findFirst()
+                        .orElse(null);
+            }
+
             Transaction tx = Transaction.builder()
                     .userId(userId)
+                    .accountId(targetAccountId)
                     .cardId(dto.getCardId())
-                    .finTransactionId(dto.getFinCardTransactionId())
+                    // finTransactionId는 account_transactions의 고유 식별자용이므로,
+                    // 카드 결제의 번호(finCardTransactionId)를 매핑하면 Unique 제약조건 충돌이 발생하여 제거함.
                     .transactionUniqueNo(dto.getTransactionUniqueNo())
                     .transactionAt(transactionAt)
                     .transactionAmount(dto.getTransactionBalance().abs())
