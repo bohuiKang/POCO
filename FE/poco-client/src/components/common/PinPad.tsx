@@ -7,13 +7,14 @@ import successCheck from "@/assets/animations/success_check.json";
 interface PinPadProps {
   onComplete: (pin: string) => void;
   mode?: "setup" | "verify";
+  compact?: boolean;
 }
 
 type PinStep = "first" | "confirm" | "success" | "verify";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 
-export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
+export default function PinPad({ onComplete, mode = "setup", compact = false }: PinPadProps) {
   const [step, setStep] = useState<PinStep>(
     mode === "verify" ? "verify" : "first",
   );
@@ -112,17 +113,18 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col pt-16 pb-12 bg-white relative h-full">
+    <div className={`flex-1 flex flex-col bg-white relative min-h-full ${compact ? 'pt-2 pb-0' : 'pt-16 pb-12'}`}>
       <div className="px-6 flex flex-col items-center">
-        <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center mb-8">
+        {/* compact 모드에서는 아이콘 영역을 최소화하거나 마진을 대폭 줄임 */}
+        <div className={`w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center ${compact ? 'mb-2 h-8 w-8' : 'mb-8'}`}>
           {isError ? (
-            <ShieldAlert className="w-6 h-6 text-destructive" />
+            <ShieldAlert className={`text-destructive ${compact ? 'w-4 h-4' : 'w-6 h-6'}`} />
           ) : (
-            <ShieldCheck className="w-6 h-6 text-primary" />
+            <ShieldCheck className={`text-primary ${compact ? 'w-4 h-4' : 'w-6 h-6'}`} />
           )}
         </div>
 
-        <h1 className="text-2xl text-slate-900 mb-2">
+        <h1 className={`${compact ? 'text-xl mb-1' : 'text-2xl mb-2'} text-slate-900`}>
           {step === "first"
             ? "간편 비밀번호 등록"
             : step === "confirm"
@@ -130,7 +132,7 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
               : "비밀번호 입력"}
         </h1>
         <p
-          className={`text-sm mb-12 ${isError ? "text-destructive" : "text-slate-400"}`}
+          className={`text-sm ${compact ? 'mb-4' : 'mb-12'} ${isError ? "text-destructive" : "text-slate-400"}`}
         >
           {isError
             ? "비밀번호가 일치하지 않습니다. 다시 입력해주세요."
@@ -141,7 +143,7 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
                 : "등록하신 PIN 번호 6자리를 입력해주세요."}
         </p>
 
-        <div className="flex gap-4 mb-16">
+        <div className={`flex gap-4 ${compact ? 'mb-6' : 'mb-16'}`}>
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
@@ -154,7 +156,7 @@ export default function PinPad({ onComplete, mode = "setup" }: PinPadProps) {
         </div>
       </div>
 
-      <div className="mt-auto grid grid-cols-3 gap-0 border-t border-slate-50">
+      <div className="mt-auto grid grid-cols-3 gap-0 border-t border-slate-50 pb-[env(safe-area-inset-bottom,_0px)]">
         {shuffledKeys.map((key, i) => (
           <button
             key={i}

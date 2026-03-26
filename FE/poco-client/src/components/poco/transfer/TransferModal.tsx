@@ -28,6 +28,7 @@ export default function TransferModal({
   const [step, setStep] = useState<TransferStep>('input');
   
   const [actualAccountNo, setActualAccountNo] = useState<string>('');
+  const [balance, setBalance] = useState<number | null>(null);
   const [isLoadingAccount, setIsLoadingAccount] = useState<boolean>(false);
   const [toAccountNo, setToAccountNo] = useState('');
   const [amountStr, setAmountStr] = useState('');
@@ -43,23 +44,29 @@ export default function TransferModal({
       setAmountStr('');
       setMemo('');
       setErrorMsg('');
+      setBalance(null);
 
-      // 백엔드 캐시 등으로 accountNo가 누락된 경우 직접 fetch
-      if (!fromAccountNo && fromAccountId) {
-        console.log('Fetching account info for accountId:', fromAccountId);
-        setIsLoadingAccount(true);
+      // fromAccountId가 있으면 항상 getAccount() 호출 (잔액 포함)
+      if (fromAccountId) {
+        setIsLoadingAccount(!fromAccountNo); // 계좌번호도 없을 때만 로딩 표시
         accountService.getAccount(fromAccountId).then(acc => {
           console.log('Fetched account:', acc);
-          if (acc) setActualAccountNo(acc.accountNo || '계좌번호 미등록');
+          if (acc) {
+            if (!fromAccountNo) setActualAccountNo(acc.accountNo || '계좌번호 미등록');
+            setBalance(acc.accountBalance ?? null);
+          }
         }).catch(err => {
-          console.error('Failed to fetch accountNo', err);
-          setActualAccountNo('조회 실패');
+          console.error('Failed to fetch account', err);
+          if (!fromAccountNo) setActualAccountNo('조회 실패');
         }).finally(() => {
           setIsLoadingAccount(false);
         });
-      } else {
-        setActualAccountNo(fromAccountNo || '');
-        setIsLoadingAccount(false);
+      }
+      if (fromAccountNo) {
+        setActualAccountNo(fromAccountNo);
+      }
+      if (!fromAccountId && !fromAccountNo) {
+        setActualAccountNo('계좌 정보 없음');
       }
     }
   }, [isOpen, fromAccountNo, fromAccountId]);
@@ -112,7 +119,7 @@ export default function TransferModal({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in">
-      <div className="relative w-full max-w-[430px] h-[85vh] sm:h-[80vh] bg-white rounded-t-[32px] sm:rounded-[32px] overflow-hidden flex flex-col shadow-2xl animate-in slide-in-from-bottom-full duration-300 pb-safe">
+      <div className="relative w-full max-w-[430px] h-[85vh] sm:h-[80vh] bg-white rounded-t-[32px] sm:rounded-[32px] overflow-hidden flex flex-col shadow-2xl animate-in slide-in-from-bottom-full duration-300">
         
         {/* 헤더 */}
         <div className="flex items-center justify-between p-5 shrink-0 relative z-10">
@@ -132,11 +139,21 @@ export default function TransferModal({
           <div className="flex-1 overflow-y-auto px-6 pb-24">
             <div className="mb-8">
               <p className="text-xs font-bold text-slate-400 mb-1">출금 계좌</p>
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex justify-between items-center">
-                <span className="text-sm font-black text-slate-700">{fromBankName}</span>
-                <span className="text-xs font-bold text-slate-500 tracking-wider">
-                  {isLoadingAccount ? '계좌 정보 불러오는 중...' : actualAccountNo}
-                </span>
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-black text-slate-700">{fromBankName}</span>
+                  <span className="text-xs font-bold text-slate-500 tracking-wider">
+                    {isLoadingAccount ? '계좌 정보 불러오는 중...' : actualAccountNo}
+                  </span>
+                </div>
+                {balance !== null && (
+                  <p className="text-right text-xs font-bold text-primary mt-1.5">
+                    잔액 {balance.toLocaleString()}원
+                  </p>
+                )}
+                {isLoadingAccount && (
+                  <p className="text-right text-xs font-bold text-slate-400 mt-1.5">잔액 확인 중...</p>
+                )}
               </div>
             </div>
 
@@ -201,14 +218,14 @@ export default function TransferModal({
 
         {/* 2. PIN 입력 단계 */}
         {step === 'pin' && (
-          <div className="flex-1 flex flex-col">
-            <div className="bg-slate-50 px-6 py-4 flex flex-col justify-center items-center border-b border-slate-100">
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="bg-slate-50 px-6 py-4 flex flex-col justify-center items-center border-b border-slate-100 shrink-0">
                <p className="text-sm font-bold text-slate-500">이체 금액</p>
                <p className="text-2xl font-black text-slate-800">{Number(amountStr).toLocaleString()}원</p>
             </div>
-            {/* PinPad가 나머지 공간을 모두 차지 */}
-            <div className="flex-1 relative">
-                <PinPad mode="verify" onComplete={handlePinComplete} />
+            {/* overflow-y-auto: 모달 overflow-hidden에 의한 하단 키 잘림 방지 */}
+            <div className="flex-1 overflow-y-auto">
+                <PinPad mode="verify" compact onComplete={handlePinComplete} />
             </div>
           </div>
         )}

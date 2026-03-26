@@ -3,12 +3,14 @@ package com.poco.core.budget.api.controller;
 import com.poco.core.budget.api.request.BudgetRecommendationRequest;
 import com.poco.core.budget.application.service.BudgetService;
 import com.poco.core.budget.domain.model.BudgetRecommendation;
+import com.poco.core.distribution.application.service.BudgetDistributionService;
 import com.poco.core.global.response.BaseResponse;
 import com.poco.core.global.response.PaginationResponse;
 import com.poco.core.global.security.LoginUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,9 +25,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 @Tag(name = "Budget Recommendation", description = "예산 추천 API")
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 public class BudgetRecommendationController {
 
     private final BudgetService budgetService;
+    private final BudgetDistributionService budgetDistributionService;
 
     @Operation(summary = "✨ 예산 추천안 생성", description = "AI 분석 서버와 통계 데이터를 바탕으로 맞춤형 예산 추천안을 생성합니다.")
     @PostMapping("/api/v1/budget-recommendations")
@@ -58,7 +62,15 @@ public class BudgetRecommendationController {
     public BaseResponse<Void> confirmRecommendation(
             @LoginUser Long userId,
             @PathVariable Long id) {
+        // 1. finalizeBudget() 트랜잭션 완료 후 커밋
         budgetService.finalizeBudget(userId, id);
+        // 2. 커밋 완료 후 새 트랜잭션에서 초기 분배 이체 실행
+        //    (finalizeBudget 내부에서 호출하면 mainCategoryId가 커밋 전이라 분배 대상이 없음)
+        try {
+            budgetDistributionService.executeInitialDistribution(userId);
+        } catch (Exception e) {
+            log.warn("온보딩 초기 분배 이체 실패 (무시하고 진행) - userId: {}, reason: {}", userId, e.getMessage());
+        }
         return BaseResponse.ok(null);
     }
 

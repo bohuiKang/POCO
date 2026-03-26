@@ -82,7 +82,7 @@ public class IdentityVerificationService {
         // 신뢰 브라우저인 경우 즉시 토큰 발급 (OTP 스킵 가능하도록)
         if (trustedBrowser) {
             User existingUser = user.get();
-            accessToken = jwtTokenProvider.createLevel2AccessToken(existingUser.getUserId());
+            accessToken = jwtTokenProvider.createLevel1AccessToken(existingUser.getUserId());
             refreshToken = jwtTokenProvider.createRefreshToken(existingUser.getUserId());
             onboardingStatus = existingUser.getOnboardingStatus().name();
         }
@@ -159,7 +159,7 @@ public class IdentityVerificationService {
         // 이미 가입된 유저라면 즉시 토큰 발급 (로그인 처리) 및 상태 조회, 신뢰 브라우저 등록
         if (userExists) {
             User existingUser = user.get();
-            accessToken = jwtTokenProvider.createLevel2AccessToken(existingUser.getUserId());
+            accessToken = jwtTokenProvider.createLevel1AccessToken(existingUser.getUserId());
             refreshToken = jwtTokenProvider.createRefreshToken(existingUser.getUserId());
             onboardingStatus = existingUser.getOnboardingStatus() != null ? existingUser.getOnboardingStatus().name() : null;
             

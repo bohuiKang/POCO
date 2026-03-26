@@ -31,7 +31,9 @@ public class AiAnalysisClient {
     private final HttpClient httpClient;
     private final String aiApiUrl;
     private final ObjectMapper objectMapper = new ObjectMapper()
-            .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+            .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+            .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+            .setVisibility(com.fasterxml.jackson.annotation.PropertyAccessor.FIELD, com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.ANY);
 
     public AiAnalysisClient(@Value("${ai.api.url:http://jukang.duckdns.org:8800}") String aiApiUrl) {
         this.httpClient = HttpClient.newBuilder()

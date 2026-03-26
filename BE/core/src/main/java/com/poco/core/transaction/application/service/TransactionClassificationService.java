@@ -66,8 +66,12 @@ public class TransactionClassificationService {
                 .findFirstBySubCategoryAndPriorityNo(subCategory, 1);
 
         if (mappingOpt.isEmpty()) {
-            log.warn("Priority 1 mapping not found for sub category: {}", subCategory.getCategoryName());
-            return defaultResult(subCategory.getSubCategoryId());
+            log.warn("Priority 1 mapping not found for sub category: {}, falling back to default main category.", subCategory.getCategoryName());
+            return ClassificationResult.builder()
+                    .mainCategoryId(subCategory.getMainCategory().getMainCategoryId())
+                    .subCategoryId(subCategory.getSubCategoryId())
+                    .isReflectedInSpending(true)
+                    .build();
         }
 
         SubCategoryPriorityMapping mapping = mappingOpt.get();
