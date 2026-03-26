@@ -516,12 +516,19 @@ public class BudgetService {
 
     public List<BudgetStatusResponse> getBudgetStatuses(Long userId, String yearMonth) {
         List<Budget> budgets = budgetRepository.findAllByUserIdAndBudgetYearMonth(userId, yearMonth);
+
+        // STEP 2: 카테고리별 지출 합계를 단 1번 GROUP BY 쿼리로 조회 (N+1 제거)
+        java.time.LocalDate startDate = java.time.LocalDate.parse(yearMonth + "01", DateTimeFormatter.ofPattern("yyyyMMdd"));
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+        LocalDateTime endDateTime = startDate.withDayOfMonth(startDate.lengthOfMonth()).atTime(LocalTime.MAX);
+        Map<Long, BigDecimal> spentByCategory = transactionRepository.sumSpentAmountGroupByCategory(userId, startDateTime, endDateTime);
+
         return budgets.stream()
                 .map(b -> {
-                    BigDecimal spent = calculateSpentAmount(userId, yearMonth, b.getMainCategoryId());
+                    BigDecimal spent = spentByCategory.getOrDefault(b.getMainCategoryId(), BigDecimal.ZERO).abs();
                     String statusMessage = spent.compareTo(b.getTargetAmount()) > 0 ? "위험" :
                                          spent.compareTo(b.getTargetAmount().multiply(new BigDecimal("0.8"))) > 0 ? "주의" : "정상";
-                    
+
                     return BudgetStatusResponse.builder()
                             .mainCategoryId(b.getMainCategoryId())
                             .totalBudgetAmount(b.getTargetAmount())
@@ -533,3 +540,4 @@ public class BudgetService {
                 .collect(java.util.stream.Collectors.toList());
     }
 }
+

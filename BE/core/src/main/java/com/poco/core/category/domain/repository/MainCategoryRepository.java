@@ -8,5 +8,6 @@ import java.util.Optional;
 public interface MainCategoryRepository {
     List<MainCategory> findAll();
     Optional<MainCategory> findById(Long id);
+    List<MainCategory> findAllById(Iterable<Long> ids);
     MainCategory save(MainCategory mainCategory);
 }

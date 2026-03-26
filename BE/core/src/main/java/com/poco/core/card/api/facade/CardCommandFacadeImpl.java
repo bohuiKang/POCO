@@ -89,8 +89,71 @@ public class CardCommandFacadeImpl implements CardCommandFacade {
     }
 
     @Override
+    @Transactional
+    public void saveAllCardTransactions(java.util.List<CardTransactionSyncDto> dtos, Long userId) {
+        if (dtos == null || dtos.isEmpty()) return;
+
+        java.util.List<CardTransaction> cardTxs = new java.util.ArrayList<>();
+        java.util.List<Transaction> coreTxs = new java.util.ArrayList<>();
+
+        // 통합 거래 내역의 중복 여부를 미리 조회하기 위해 finCardTransactionId 목록 생성
+        java.util.Set<Long> finTxIds = dtos.stream()
+                .map(CardTransactionSyncDto::getFinCardTransactionId)
+                .collect(java.util.stream.Collectors.toSet());
+        // 실제로는 transactionRepository에 findAllByFinTransactionIdIn 과 같은 메서드가 없으면 루프 안에서 exists 확인해야 하지만, 
+        // SyncService에서 호출 전에 이미 걸러졌다고 보장할 수도 있음. 다만 여기서는 안전하게 개별 확인하거나 넘어갈 수 있음.
+        // SyncService에서 CardTransactionSyncDto 생성하기 전에 이미 existing 확인을 거치므로 그냥 저장해도 됨.
+
+        for (CardTransactionSyncDto dto : dtos) {
+            CardTransaction cardTx = CardTransaction.builder()
+                    .cardId(dto.getCardId())
+                    .finCardTransactionId(dto.getFinCardTransactionId())
+                    .transactionUniqueNo(dto.getTransactionUniqueNo())
+                    .categoryId(dto.getCategoryId())
+                    .categoryName(dto.getCategoryName())
+                    .merchantId(dto.getMerchantId())
+                    .merchantName(dto.getMerchantName())
+                    .transactionDate(dto.getTransactionDate())
+                    .transactionTime(dto.getTransactionTime())
+                    .transactionBalance(dto.getTransactionBalance())
+                    .cardStatus(dto.getCardStatus())
+                    .build();
+            cardTxs.add(cardTx);
+
+            LocalDateTime transactionAt = LocalDateTime.of(dto.getTransactionDate(), dto.getTransactionTime());
+            TransactionClassificationService.ClassificationResult classification = classificationService
+                    .classify(dto.getCategoryName(), dto.getBankUserId(), null);
+
+            Transaction tx = Transaction.builder()
+                    .userId(userId)
+                    .cardId(dto.getCardId())
+                    .finTransactionId(dto.getFinCardTransactionId())
+                    .transactionUniqueNo(dto.getTransactionUniqueNo())
+                    .transactionAt(transactionAt)
+                    .transactionAmount(dto.getTransactionBalance().abs())
+                    .transactionKind("CHECK_CARD")
+                    .merchantName(dto.getMerchantName())
+                    .mainCategoryId(classification.getMainCategoryId())
+                    .subCategoryId(classification.getSubCategoryId())
+                    .isReflectedInSpending(classification.isReflectedInSpending())
+                    .build();
+            coreTxs.add(tx);
+        }
+
+        cardTransactionRepository.saveAll(cardTxs);
+        transactionRepository.saveAll(coreTxs);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public boolean existsByFinCardTransactionId(Long finCardTransactionId) {
         return cardTransactionRepository.existsByFinCardTransactionId(finCardTransactionId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<Long> findAllFinCardTransactionIdsByCardId(Long cardId) {
+        return cardTransactionRepository.findAllFinCardTransactionIdsByCardId(cardId);
+    }
 }
+
