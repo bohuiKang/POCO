@@ -18,11 +18,11 @@ function PinSheet({ onClose, onComplete, error }: {
   error: string | null;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end">
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
       {/* 딤 배경 */}
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       {/* 시트 */}
-      <div className="relative w-full bg-white rounded-t-3xl pt-6 pb-8 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
+      <div className="relative w-full max-w-[430px] bg-white rounded-t-3xl pt-6 pb-8 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
         {/* 핸들 바 */}
         <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-5" />
         <div className="text-center px-6 mb-4">
@@ -172,7 +172,7 @@ export default function InvestPage() {
     // 계좌 데이터가 없을 때(최초 진입)만 마이데이터 동기화
     // 이미 데이터가 있으면 fetchInvestData만 호출 (주문으로 줄어든 잔액을 덮어쓰지 않도록)
     if (accounts.length === 0) {
-      investService.syncInvestmentBalance(userId).catch(() => {}).finally(() => {
+      investService.syncInvestmentBalance(userId).catch(() => { }).finally(() => {
         fetchInvestData();
       });
     } else {
