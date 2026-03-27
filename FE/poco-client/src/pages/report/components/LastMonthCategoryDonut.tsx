@@ -7,7 +7,7 @@ interface LastMonthCategoryDonutProps {
   categories: CategorySpending[];
 }
 
-const COLORS = ["#6366f1", "#f59e0b", "#10b981", "#f43f5e", "#0ea5e9", "#64748b"];
+const COLORS = ["#a5b4fc", "#fcd34d", "#6ee7b7", "#fca5a5", "#7dd3fc", "#c4b5fd", "#f9a8d4", "#86efac"];
 
 export default function LastMonthCategoryDonut({ month, categories }: LastMonthCategoryDonutProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -22,7 +22,7 @@ export default function LastMonthCategoryDonut({ month, categories }: LastMonthC
   const activeCategory = activeIndex !== null ? categories[activeIndex] : null;
   const centralLabel = activeCategory ? activeCategory.categoryName : "총 지출";
   const centralAmount = activeCategory ? activeCategory.amount : totalSpent;
-  const centralColor = activeCategory ? activeCategory.color || COLORS[activeIndex! % COLORS.length] : "inherit";
+  const centralColor = activeIndex !== null ? COLORS[activeIndex % COLORS.length] : "inherit";
 
   return (
     <div className="mx-6 mb-4">
@@ -52,10 +52,10 @@ export default function LastMonthCategoryDonut({ month, categories }: LastMonthC
                   onMouseLeave={onPieLeave}
                   style={{ cursor: 'pointer' }}
                 >
-                  {categories.map((entry, index) => (
+                  {categories.map((_, index) => (
                     <Cell
                       key={`cell-${index}`}
-                      fill={entry.color || COLORS[index % COLORS.length]}
+                      fill={COLORS[index % COLORS.length]}
                       style={{
                         outline: 'none',
                         transition: 'all 0.3s ease',
@@ -85,7 +85,7 @@ export default function LastMonthCategoryDonut({ month, categories }: LastMonthC
               <div key={cat.categoryId} className="flex items-center gap-1.5 outline-none">
                 <div
                   className="w-2.5 h-2.5 rounded-full"
-                  style={{ backgroundColor: cat.color || COLORS[i % COLORS.length] }}
+                  style={{ backgroundColor: COLORS[i % COLORS.length] }}
                 />
                 <span className="text-xs font-semibold text-foreground">{cat.categoryName}</span>
                 <span className="text-xs text-muted-foreground">{cat.percentage}%</span>

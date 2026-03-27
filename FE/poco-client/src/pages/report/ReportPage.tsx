@@ -112,18 +112,8 @@ export default function ReportPage() {
       <div className="mb-8 mx-6 border-t border-b border-slate-200">
         <button
           onClick={() => navigate(PATHS.CARD_RECOMMENDATION)}
-          className="group w-full relative px-6 py-4 flex items-center justify-between active:scale-[0.98] transition-all"
+          className="group w-full relative px-4 py-4 flex items-center justify-between active:scale-[0.98] transition-all hover:bg-primary/5 rounded-xl outline-none focus:outline-none"
         >
-          {/* gradient line — top: left→right on hover */}
-          <span
-            className="pointer-events-none absolute left-6 right-6 top-0 h-[2px] rounded-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-[400ms] ease-out"
-            style={{ background: "linear-gradient(to right, hsl(162 55% 63%), hsl(223 75% 64%))" }}
-          />
-          {/* gradient line — bottom: right→left on hover */}
-          <span
-            className="pointer-events-none absolute left-6 right-6 bottom-0 h-[2px] rounded-full origin-right scale-x-0 group-hover:scale-x-100 transition-transform duration-[400ms] ease-out"
-            style={{ background: "linear-gradient(to right, hsl(223 75% 64%), hsl(162 55% 63%))" }}
-          />
           <div className="flex flex-col items-start gap-1 z-10">
             <div className="flex items-center gap-1.5 mb-1">
               <img src={PocoLogo} alt="Poco Logo" className="w-4 h-4 shrink-0" />
