@@ -38,9 +38,9 @@ public class PriceCacheService {
             // Add to Sorted Set with current timestamp as score
             redisTemplate.opsForZSet().add(key, jsonValue, now);
             
-            // Cleanup: Remove prices older than 24 hours
-            long twentyFourHoursAgo = now - (24 * 60 * 60);
-            redisTemplate.opsForZSet().removeRangeByScore(key, 0, twentyFourHoursAgo);
+            // Cleanup: Remove prices older than 3 days
+            long threeDaysAgo = now - (3 * 24 * 60 * 60);
+            redisTemplate.opsForZSet().removeRangeByScore(key, 0, threeDaysAgo);
             
             log.debug("Accumulated price for {} ({}): {}", ticker, stockName, price);
         } catch (Exception e) {
