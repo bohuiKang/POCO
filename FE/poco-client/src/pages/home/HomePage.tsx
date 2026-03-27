@@ -6,12 +6,12 @@ import InstitutionIcon from '@/components/common/InstitutionIcon';
 import {
   Wallet,
   TrendingDown,
-  TrendingUp,
   ShieldCheck,
   AlertTriangle,
   ChevronRight,
   PieChart,
   Receipt,
+  BarChart3,
 } from 'lucide-react';
 import type {
   DashboardBudgetChip,
@@ -135,9 +135,6 @@ export default function HomePage() {
       if (info?.salaryDay) setSalaryDay(info.salaryDay);
     });
   }, []);
-
-
-
 
 
   /* ── 시트는 dashboard 상태와 무관하게 렌더링 ── */
@@ -328,7 +325,7 @@ export default function HomePage() {
         >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-primary" />
+              <BarChart3 className="w-5 h-5 text-primary" />
             </div>
             <div className="text-left">
               <p className="text-sm font-black text-foreground">이번 달 소비 리포트</p>
