@@ -18,10 +18,9 @@ export default function BottomCTA({
       <button
         onClick={onClick}
         disabled={disabled}
-        className={`w-full h-14 rounded-xl text-base transition-all active:scale-[0.98] shadow-lg disabled:opacity-50 disabled:pointer-events-none font-semibold ${
-          className ||
-          "bg-primary text-white shadow-primary/20 hover:bg-primary/90"
-        }`}
+        className={`w-full h-14 rounded-xl text-base transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none font-semibold ${className ||
+          "bg-primary text-white hover:bg-primary/90"
+          }`}
       >
         {children}
       </button>

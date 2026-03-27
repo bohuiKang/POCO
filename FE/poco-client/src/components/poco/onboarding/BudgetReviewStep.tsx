@@ -230,9 +230,8 @@ export const BudgetReviewStep = () => {
             {/* 초과/완료 상태 표시 */}
             {accountItems.length > 0 && (
               <div
-                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${
-                  isOver ? "text-red-500" : "text-emerald-500"
-                }`}
+                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${isOver ? "text-red-500" : "text-emerald-500"
+                  }`}
               >
                 {isOver ? (
                   <>
@@ -262,7 +261,7 @@ export const BudgetReviewStep = () => {
       </div>
 
       {/* 분배 현황 바 */}
-      <div className="fixed bottom-28 left-6 right-6 max-w-[382px] mx-auto p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 shadow-2xl z-20 animate-in slide-in-from-bottom-10 duration-700">
+      <div className="fixed bottom-28 left-6 right-6 max-w-[382px] mx-auto p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 z-20 animate-in slide-in-from-bottom-10 duration-700">
         <div className="flex justify-between items-center mb-2">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full animate-pulse ${isOver ? "bg-red-500" : "bg-primary"}`} />

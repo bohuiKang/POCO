@@ -177,7 +177,7 @@ export const MyDataConnectionStep = () => {
                   key={item.id}
                   onClick={() => toggleOne(item.id)}
                   className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${selected.includes(item.id)
-                    ? "bg-primary/5 border-primary shadow-sm"
+                    ? "bg-primary/5 border-primary"
                     : "bg-white border-slate-100 active:bg-slate-50"
                     }`}
                 >
@@ -209,7 +209,7 @@ export const MyDataConnectionStep = () => {
                   key={item.id}
                   onClick={() => toggleOne(item.id)}
                   className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${selected.includes(item.id)
-                    ? "bg-primary/5 border-primary shadow-sm"
+                    ? "bg-primary/5 border-primary"
                     : "bg-white border-slate-100 active:bg-slate-50"
                     }`}
                 >
@@ -241,7 +241,7 @@ export const MyDataConnectionStep = () => {
                   key={item.id}
                   onClick={() => toggleOne(item.id)}
                   className={`relative flex flex-col items-center justify-center aspect-square rounded-xl border transition-all ${selected.includes(item.id)
-                    ? "bg-primary/5 border-primary shadow-sm"
+                    ? "bg-primary/5 border-primary"
                     : "bg-white border-slate-100 active:bg-slate-50"
                     }`}
                 >
