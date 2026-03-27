@@ -127,7 +127,7 @@ export const fetchMonthlyReport = async (month: number): Promise<MonthlyReport |
 
     return {
       month,
-      totalSpent: report?.totalExpense || totalSpent,
+      totalSpent,               // budget-items.spentAmount 합산 (도넛 차트와 동일 소스)
       insightText: report?.summaryText || "",
       categorySpending,
       reportId: String(report?.reportId || ""),
