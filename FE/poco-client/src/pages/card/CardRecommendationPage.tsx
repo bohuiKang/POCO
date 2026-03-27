@@ -140,7 +140,7 @@ export default function CardRecommendationPage() {
                      </div>
                      <div className="flex-1">
                         <p className="text-[17px] font-normal text-slate-600 leading-snug">
-                           {reason.split(/(\*\*.*?\*\*|\d+[,0-9]*(?:원|%)?)/).map((part, i) => {
+                           {reason.split(/(\*\*.*?\*\*|\d+[,0-9]*원)/).map((part, i) => {
                              if (part.startsWith('**') && part.endsWith('**')) {
                                return (
                                  <span key={i} className="font-extrabold text-slate-900">
@@ -148,7 +148,7 @@ export default function CardRecommendationPage() {
                                  </span>
                                );
                              }
-                             if (/^(\d+[,0-9]*(?:원|%)?)$/.test(part) && part.length > 0) {
+                             if (/^(\d+[,0-9]*원)$/.test(part)) {
                                return (
                                  <span key={i} className="text-[#3182F6] font-black">
                                    {part}

@@ -59,15 +59,9 @@ export const BudgetAnalysisStep = () => {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-8 min-h-[100dvh] bg-background">
-      <div className="w-full text-center space-y-10">
-        {/* Lottie 애니메이션 */}
-        <div className="flex justify-center w-full px-6">
-          <Lottie animationData={loadingAnimation} loop className="w-full" />
-        </div>
-
-
-        <div className="space-y-3 min-h-[4rem]">
-          <h1 className="text-2xl font-semibold text-foreground tracking-tight">AI가 소비 패턴을 분석하고 있어요</h1>
+      <div className="w-full text-center space-y-8">
+        <div className="space-y-3 min-h-[6rem]">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight">AI가 소비 패턴을<br />분석하고 있어요</h1>
           {error ? (
             <p className="text-orange-400 font-bold text-sm">{error}</p>
           ) : (
@@ -81,7 +75,7 @@ export const BudgetAnalysisStep = () => {
         </div>
 
         {/* Progress dots */}
-        <div className="flex justify-center gap-1.5">
+        <div className="flex justify-center gap-1.5 pb-2">
           {STEPS.map((_, i) => (
             <div
               key={i}
@@ -89,6 +83,13 @@ export const BudgetAnalysisStep = () => {
                 }`}
             />
           ))}
+        </div>
+
+        {/* Lottie 애니메이션 (텍스트 아래로 이동) */}
+        <div className="flex justify-center w-full px-6">
+          <div className="w-64 h-64">
+            <Lottie animationData={loadingAnimation} loop className="w-full h-full" />
+          </div>
         </div>
       </div>
     </div>
