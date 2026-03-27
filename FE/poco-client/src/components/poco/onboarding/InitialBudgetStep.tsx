@@ -70,7 +70,7 @@ export const InitialBudgetStep = () => {
           {MSG.DESC.BUDGET}
         </p>
 
-        <div className="bg-primary/5 p-4 rounded-xl mb-10 border border-primary/10 space-y-3 shadow-sm">
+        <div className="bg-primary/5 p-4 rounded-xl mb-10 border border-primary/10 space-y-3">
           <div className="flex items-center gap-2">
             <Wallet className="w-4 h-4 text-primary" />
             <p className="text-xs text-slate-700">

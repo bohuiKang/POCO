@@ -49,7 +49,7 @@ export const BudgetCompleteStep = () => {
         </p>
 
         {/* 요약 카드 */}
-        <div className="w-full max-w-xs bg-white/40 backdrop-blur-sm border border-slate-100 rounded-3xl p-6 text-left space-y-3.5 mb-2 shadow-sm">
+        <div className="w-full max-w-xs bg-white/40 backdrop-blur-sm border border-slate-100 rounded-3xl p-6 text-left space-y-3.5 mb-2">
           {summaryItems.map((text) => (
             <div key={text} className="flex items-center gap-3 text-[13px] text-slate-600 font-bold">
               <div className="w-5 h-5 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">

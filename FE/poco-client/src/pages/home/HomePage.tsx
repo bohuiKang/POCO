@@ -206,7 +206,7 @@ export default function HomePage() {
     <div className="flex flex-col gap-5 px-5 pt-6 pb-4">
       {/* ─── 주거래 계좌 카드 ─── */}
       {dashboard.mainAccount && (
-        <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white shadow-lg">
+        <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white">
           <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
           <div className="relative z-10 flex items-center gap-4 mb-4">
             <InstitutionIcon
@@ -219,11 +219,11 @@ export default function HomePage() {
               <p className="text-sm font-bold text-white/80">{dashboard.mainAccount.bankName}</p>
             </div>
           </div>
-          <p className="relative z-10 text-3xl font-black tracking-tight mb-6 flex items-baseline">
+          <div className="relative z-10 text-3xl font-black tracking-tight mb-6 flex items-baseline">
             <RollingNumber value={testBalance ?? dashboard.mainAccount.balance} />
             {/* <RollingNumber value={dashboard.mainAccount.balance} /> 원본 */}
             <span className="text-lg font-bold text-white/70 ml-0.5">원</span>
-          </p>
+          </div>
 
           <div className="relative z-10 flex gap-2">
             <button
@@ -238,7 +238,7 @@ export default function HomePage() {
                 accountNo: dashboard.mainAccount!.accountNo || '',
                 bankName: dashboard.mainAccount!.bankName
               })}
-              className="flex-1 py-3 px-4 bg-white text-primary rounded-2xl text-sm font-black shadow-sm transition-all active:scale-95"
+              className="flex-1 py-3 px-4 bg-white text-primary rounded-2xl text-sm font-black transition-all active:scale-95"
             >
               이체하기
             </button>
@@ -249,14 +249,14 @@ export default function HomePage() {
       {/* ── 애니메이션 테스트 버튼 ── */}
       <button
         onClick={handleTestRolling}
-        className="mx-0.5 py-2 px-4 rounded-xl bg-primary/5 text-[11px] font-black text-primary hover:bg-primary/10 transition-colors border border-primary/20 shadow-sm"
+        className="mx-0.5 py-2 px-4 rounded-xl bg-primary/5 text-[11px] font-black text-primary hover:bg-primary/10 transition-colors border border-primary/20"
       >
         롤링 넘버 애니메이션 테스트(나중에 버튼 제거)
         {/* 관련된 로직도 제거 필요 */}
       </button>
 
       {/* ─── 예산 소진율 ─── */}
-      <section className="rounded-2xl bg-white border border-slate-100 p-5 shadow-sm">
+      <section className="rounded-2xl bg-white border border-slate-100 p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${risk.bg}`}>
@@ -393,7 +393,7 @@ function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; 
   // BE: #FF6B6B(DANGER ≥90%), #FCC419(CAUTION ≥70%), #51CF66(NORMAL)
   const waterColor = chipColorToWater(chip.color);
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-sm p-4 flex flex-col justify-between min-h-[130px]">
+    <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-100 p-4 flex flex-col justify-between min-h-[130px]">
 
       {/* ── 물 레이어: SVG 한 장으로 파형 경계면 + 물 내부 통합 ── */}
       <div

@@ -28,7 +28,7 @@ export function DistributionProposalSheet({ onClose }: Props) {
       <div className="absolute inset-0 bg-black/40" onClick={handleCancel} />
 
       {/* 시트 */}
-      <div className="relative w-full bg-white rounded-t-3xl pt-6 shadow-2xl animate-in slide-in-from-bottom-4 duration-300"
+      <div className="relative w-full bg-white rounded-t-3xl pt-6 overflow-hidden animate-in slide-in-from-bottom-4 duration-300"
         style={{ paddingBottom: 'calc(112px + env(safe-area-inset-bottom))' }}
       >
         {/* 핸들 + 닫기 */}

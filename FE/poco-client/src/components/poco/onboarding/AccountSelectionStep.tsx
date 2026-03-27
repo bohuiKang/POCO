@@ -112,17 +112,16 @@ export const AccountSelectionStep = () => {
               <button
                 key={acc.id}
                 onClick={() => setSelectedId(acc.id)}
-                className={`w-full p-5 rounded-2xl border text-left transition-all flex items-center gap-4 active:scale-[0.99] ${
-                  selectedId === acc.id
-                    ? "bg-primary/5 border-primary shadow-sm"
-                    : "bg-card border-border hover:border-primary/40"
-                }`}
+                className={`w-full p-5 rounded-2xl border text-left transition-all flex items-center gap-4 active:scale-[0.99] ${selectedId === acc.id
+                  ? "bg-primary/5 border-primary"
+                  : "bg-card border-border hover:border-primary/40"
+                  }`}
               >
                 {/* 아이콘 */}
-                <InstitutionIcon 
-                  type={acc.bankName.includes("증권") ? "invest" : "bank"} 
-                  name={acc.bankName} 
-                  size="w-12 h-12" 
+                <InstitutionIcon
+                  type={acc.bankName.includes("증권") ? "invest" : "bank"}
+                  name={acc.bankName}
+                  size="w-12 h-12"
                 />
 
 
