@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import type { CategorySpending } from "@/services/reportService";
 
 interface TopCategoryListProps {
@@ -48,15 +47,8 @@ export default function TopCategoryList({ categories, selectedCategoryId, onSele
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center">
               <span className="font-bold text-base">{cat.amount.toLocaleString()}원</span>
-              <ChevronRight
-                className={`w-5 h-5 transition-all ${
-                  selectedCategoryId === cat.categoryId
-                    ? "rotate-90 text-primary"
-                    : "text-muted-foreground/50 group-hover:text-primary"
-                }`}
-              />
             </div>
           </button>
         ))}
