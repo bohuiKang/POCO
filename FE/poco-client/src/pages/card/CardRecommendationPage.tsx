@@ -133,39 +133,39 @@ export default function CardRecommendationPage() {
                   'bg-[#F0F7F7]'
                 ];
 
-                return (
-                  <div key={idx} className="flex items-center gap-5 group">
-                    <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center shrink-0", iconBgColors[idx % iconBgColors.length])}>
-                      {getIcon(idx)}
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-[17px] font-normal text-slate-600 leading-snug">
-                        {reason.split(/(\*\*.*?\*\*|\d+[,0-9]*(?:원|%)?)/).map((part, i) => {
-                          if (part.startsWith('**') && part.endsWith('**')) {
-                            return (
-                              <span key={i} className="font-extrabold text-slate-900">
-                                {part.slice(2, -2)}
-                              </span>
-                            );
-                          }
-                          if (/^(\d+[,0-9]*(?:원|%)?)$/.test(part) && part.length > 0) {
-                            return (
-                              <span key={i} className="text-[#3182F6] font-black">
-                                {part}
-                              </span>
-                            );
-                          }
-                          return (
-                            <span key={i} className="text-slate-700 font-medium">
-                              {part}
-                            </span>
-                          );
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
+                 return (
+                   <div key={idx} className="flex items-center gap-5 group">
+                     <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center shrink-0", iconBgColors[idx % iconBgColors.length])}>
+                        {getIcon(idx)}
+                     </div>
+                     <div className="flex-1">
+                        <p className="text-[17px] font-normal text-slate-600 leading-snug">
+                           {reason.split(/(\*\*.*?\*\*|\d+[,0-9]*원)/).map((part, i) => {
+                             if (part.startsWith('**') && part.endsWith('**')) {
+                               return (
+                                 <span key={i} className="font-extrabold text-slate-900">
+                                   {part.slice(2, -2)}
+                                 </span>
+                               );
+                             }
+                             if (/^(\d+[,0-9]*원)$/.test(part)) {
+                               return (
+                                 <span key={i} className="text-[#3182F6] font-black">
+                                   {part}
+                                 </span>
+                               );
+                             }
+                             return (
+                               <span key={i} className="text-slate-700 font-medium">
+                                 {part}
+                               </span>
+                             );
+                           })}
+                        </p>
+                     </div>
+                   </div>
+                 );
+               })}
             </div>
 
             <div className="p-5 bg-[#F9FAFB] rounded-2xl flex items-start gap-4 border border-slate-100 mt-auto">
