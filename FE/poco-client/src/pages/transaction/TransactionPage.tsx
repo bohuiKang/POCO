@@ -73,7 +73,7 @@ export default function TransactionPage() {
       <div className="flex-1 px-4 py-4">
         {loading ? (
           <div className="space-y-3">
-            {[1,2,3,4,5].map(i => (
+            {[1, 2, 3, 4, 5].map(i => (
               <div key={i} className="animate-pulse bg-slate-100 h-14 rounded-2xl" />
             ))}
           </div>
@@ -89,7 +89,7 @@ export default function TransactionPage() {
                 <p className="text-[11px] font-black text-muted-foreground uppercase tracking-widest mb-2 px-1">
                   {new Date(date + 'T00:00:00').toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}
                 </p>
-                <div className="bg-white border border-slate-100 rounded-3xl overflow-hidden shadow-sm divide-y divide-slate-50">
+                <div className="bg-white border border-slate-100 rounded-3xl overflow-hidden divide-y divide-slate-50">
                   {txs.map((tx) => {
                     const isDeposit = tx.transactionKind === 'ACCOUNT_DEPOSIT';
                     const catIcon = tx.mainCategoryId ? CATEGORY_ICONS[tx.mainCategoryId] : null;
@@ -105,7 +105,7 @@ export default function TransactionPage() {
                             {tx.merchantName ?? txKindLabel(tx.transactionKind)}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            {txKindLabel(tx.transactionKind)} · {tx.transactionAt?.split('T')[1]?.slice(0,5)}
+                            {txKindLabel(tx.transactionKind)} · {tx.transactionAt?.split('T')[1]?.slice(0, 5)}
                           </p>
                         </div>
                         <p className={`text-[13px] font-black shrink-0 ${isDeposit ? 'text-emerald-500' : 'text-foreground'}`}>

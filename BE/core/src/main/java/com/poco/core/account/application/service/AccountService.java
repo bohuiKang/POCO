@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,17 +24,28 @@ public class AccountService {
     private final PocoAccountRepository pocoAccountRepository;
     private final TransactionService transactionService;
 
+    // 증권사 계좌 제외 키워드 (AI budget_repository.py와 동일 기준)
+    private static final Set<String> SECURITIES_KEYWORDS = Set.of("증권", "투자", "자산운용");
+
+    private boolean isSecuritiesAccount(PocoAccount account) {
+        String bankName = account.getBankName();
+        if (bankName == null) return false;
+        return SECURITIES_KEYWORDS.stream().anyMatch(bankName::contains);
+    }
+
     @Transactional(readOnly = true)
     public PaginationResponse<AccountResponse> getAccounts(Long userId, Pageable pageable) {
-        List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId);
-        // Simple in-memory pagination for now as repository doesn't support it yet
+        List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId).stream()
+                .filter(a -> !isSecuritiesAccount(a))  // 증권 계좌 제외
+                .collect(Collectors.toList());
+
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), accounts.size());
-        
+
         List<AccountResponse> items = accounts.subList(Math.max(0, Math.min(start, accounts.size())), end).stream()
                 .map(AccountResponse::from)
                 .collect(Collectors.toList());
-        
+
         return PaginationResponse.of(items, pageable, accounts.size());
     }
 
@@ -59,6 +71,7 @@ public class AccountService {
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(Long userId) {
         return pocoAccountRepository.findAllByUserId(userId).stream()
+                .filter(a -> !isSecuritiesAccount(a))  // 증권 계좌 제외
                 .map(AccountResponse::from)
                 .collect(Collectors.toList());
     }

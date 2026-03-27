@@ -24,12 +24,12 @@ export default function CategoryTrendHistogram({ userName, categoryName, trendDa
 
   return (
     <div className="mx-6 mb-4 animate-in fade-in slide-in-from-top-4">
-      <div className="bg-white rounded-2xl p-5 border border-slate-100">
+      <div className="bg-white rounded-2xl p-5 border border-slate-100 outline-none focus:outline-none">
         <h3 className="text-base font-bold text-foreground mb-2">
           {displayName}님, {categoryName} 지출이 {trendText}
         </h3>
 
-        <div className="h-52 w-full">
+        <div className="h-52 w-full outline-none [&_*]:outline-none [&_svg]:outline-none" style={{ outline: 'none' }}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData} margin={{ top: 24, right: 10, left: -15, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
