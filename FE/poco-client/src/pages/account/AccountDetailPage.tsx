@@ -115,30 +115,30 @@ export default function AccountDetailPage() {
 
       <div className="px-5 pt-2 pb-6">
         {/* 계좌 카드 */}
-        <div className={`p-6 rounded-[32px] shadow-sm mb-4 relative overflow-hidden ${account.isMain ? 'bg-gradient-to-br from-primary to-primary/80 text-white' : 'bg-white border border-slate-100'}`}>
-          {account.isMain && <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 -mr-8 -mt-8 rounded-full blur-2xl" />}
+        <div className={`p-6 rounded-[32px] shadow-sm mb-4 relative overflow-hidden ${account.main ? 'bg-gradient-to-br from-primary to-primary/80 text-white' : 'bg-white border border-slate-100'}`}>
+          {account.main && <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 -mr-8 -mt-8 rounded-full blur-2xl" />}
           
           <div className="flex items-center justify-between mb-8 relative z-10">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">{bankIcon}</span>
               <div>
-                <p className={`text-[10px] font-bold ${account.isMain ? 'text-white/70' : 'text-slate-400'}`}>{account.bankName}</p>
-                <p className={`text-sm font-black ${account.isMain ? 'text-white' : 'text-slate-800'}`}>{account.name}</p>
+                <p className={`text-[10px] font-bold ${account.main ? 'text-white/70' : 'text-slate-400'}`}>{account.bankName}</p>
+                <p className={`text-sm font-black ${account.main ? 'text-white' : 'text-slate-800'}`}>{account.name}</p>
               </div>
             </div>
-            {account.isMain && (
+            {account.main && (
               <span className="text-[9px] font-black text-white/50 bg-white/10 px-2 py-0.5 rounded-full uppercase">주거래</span>
             )}
           </div>
           <div className="relative z-10 text-right">
-            <p className={`text-[10px] font-bold tracking-widest mb-0.5 ${account.isMain ? 'text-white/50' : 'text-slate-400'}`}>
+            <p className={`text-[10px] font-bold tracking-widest mb-0.5 ${account.main ? 'text-white/50' : 'text-slate-400'}`}>
               {account.accountNo}
             </p>
             <div className="flex items-baseline justify-end gap-1">
-              <h2 className={`text-[32px] font-black tracking-tight ${account.isMain ? 'text-white' : 'text-slate-800'}`}>
+              <h2 className={`text-[32px] font-black tracking-tight ${account.main ? 'text-white' : 'text-slate-800'}`}>
                 {account.accountBalance?.toLocaleString()}
               </h2>
-              <span className={`text-lg font-bold tracking-tighter ${account.isMain ? 'text-primary-foreground/80' : 'text-slate-500'}`}>원</span>
+              <span className={`text-lg font-bold tracking-tighter ${account.main ? 'text-primary-foreground/80' : 'text-slate-500'}`}>원</span>
             </div>
           </div>
         </div>

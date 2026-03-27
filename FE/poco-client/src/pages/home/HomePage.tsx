@@ -11,11 +11,9 @@ import {
   AlertTriangle,
   ChevronRight,
   PieChart,
-  Receipt,
 } from 'lucide-react';
 import type {
   DashboardBudgetChip,
-  DashboardTransaction,
 } from '@/services/dashboardService';
 import { fetchUserInfo, syncMyData } from '@/services/myService';
 import { useState } from 'react';
@@ -100,7 +98,7 @@ export default function HomePage() {
     defaultToAccountNo?: string;
     defaultToBankName?: string;
   } | null>(null);
-  const { fetchProposal, proposal } = useDistributionStore();
+  const { fetchProposal } = useDistributionStore();
 
   /** sync 중복 실행 방지 ref */
   const syncRef = useRef(false);
@@ -147,8 +145,10 @@ export default function HomePage() {
 
 
 
-  /* ── 시트는 dashboard 상태와 무관하게 렌더링 ── */
-  const distributionSheet = showDistribution && proposal && (
+  /* ── 시트는 showDistribution 상태만으로 마운트 제어 ──
+     proposal이 null이 돼도 Step 2(결과 화면)까지는 컴포넌트가 살아있어야 하므로
+     proposal 조건은 마운트 레벨에서 체크하지 않는다. */
+  const distributionSheet = showDistribution && (
     <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
   );
 
@@ -445,16 +445,4 @@ function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; 
   );
 }
 
-/* ── 서브 컴포넌트: 최근 거래 행 ── */
-function TransactionRow({ tx }: { tx: DashboardTransaction }) {
-  return (
-    <div className="flex items-center justify-between px-4 py-3.5">
-      <span className="text-sm font-bold text-foreground truncate max-w-[60%]">
-        {tx.merchantName}
-      </span>
-      <span className="text-sm font-black text-foreground">
-        -{tx.transactionAmount.toLocaleString()}원
-      </span>
-    </div>
-  );
-}
+

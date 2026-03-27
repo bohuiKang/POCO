@@ -307,4 +307,54 @@ public class InternalInvestProductController {
         investmentAccountRepository.save(account);
         return mapToAccountResponse(account);
     }
+
+    /**
+     * 스윕 이체 완료 후 core 서버가 호출 — pocoUserId 기반으로 예수금 충전
+     * POST /internal/api/v1/investment-accounts/by-poco-user/{pocoUserId}/add-cash
+     * body: { "amount": 500000 }
+     */
+    @PatchMapping("/investment-accounts/by-poco-user/{pocoUserId}/add-cash")
+    @jakarta.transaction.Transactional
+    @Operation(summary = "예수금 충전 (스윕)", description = "스윕 이체 완료 시 pocoUserId로 해당 유저의 투자계좌 예수금을 충전합니다.")
+    public org.springframework.http.ResponseEntity<Void> addCashByPocoUser(
+            @PathVariable Long pocoUserId,
+            @RequestBody java.util.Map<String, Object> body) {
+        try {
+            BigDecimal amount = new BigDecimal(body.get("amount").toString());
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                return org.springframework.http.ResponseEntity.badRequest().build();
+            }
+            InvestmentUser investUser = investmentUserRepository.findByPocoUserId(pocoUserId)
+                    .orElseGet(() -> {
+                        // 스윕 최초 실행 시 자동 가입 처리
+                        InvestmentUser newUser = InvestmentUser.builder()
+                                .pocoUserId(pocoUserId)
+                                .name("POCO 유저") // 임의의 이름
+                                .status(InvestmentUser.UserStatus.ACTIVE)
+                                .build();
+                        return investmentUserRepository.save(newUser);
+                    });
+
+            List<InvestmentAccount> accounts = investmentAccountRepository.findByInvestmentUserId(investUser.getId());
+            InvestmentAccount account;
+            if (accounts.isEmpty()) {
+                account = InvestmentAccount.builder()
+                        .investmentUser(investUser)
+                        .accountNo("SAND-" + (System.currentTimeMillis() % 1000000))
+                        .accountName("내 POCO 투자계좌")
+                        .cashBalance(BigDecimal.ZERO)
+                        .status("ACTIVE")
+                        .build();
+                account = investmentAccountRepository.save(account);
+            } else {
+                account = accounts.get(0);
+            }
+            account.addBalance(amount);
+            investmentAccountRepository.save(account);
+            return org.springframework.http.ResponseEntity.ok().build();
+        } catch (Exception e) {
+            // 충전 실패는 스윕 이체 전체를 롤백하지 않음
+            return org.springframework.http.ResponseEntity.ok().build();
+        }
+    }
 }

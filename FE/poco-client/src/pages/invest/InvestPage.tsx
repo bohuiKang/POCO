@@ -11,6 +11,37 @@ import type { EtfProduct, InvestmentHolding } from '@/services/investService';
 import { investService } from '@/services/investService';
 import PinPad from '@/components/common/PinPad';
 
+// ─── 슬롯머신 숫자 컴포넌트 ───────────────────────────────────────────────────
+function DigitColumn({ digit }: { digit: number }) {
+  return (
+    <div className="relative h-[1em] overflow-hidden inline-flex flex-col items-center">
+      <div
+        className="transition-transform duration-[800ms] ease-[cubic-bezier(0,0,0.2,1)] flex flex-col"
+        style={{ transform: `translateY(-${digit * 10}%)` }}
+      >
+        {[0,1,2,3,4,5,6,7,8,9].map((n) => (
+          <span key={n} className="leading-[1em]">{n}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RollingNumber({ value }: { value: number }) {
+  const charArray = value.toLocaleString().split('');
+  return (
+    <span className="inline-flex items-baseline h-[1em] leading-none">
+      {charArray.map((char, i) =>
+        char === ',' ? (
+          <span key={i} className="leading-[1em] opacity-70">,</span>
+        ) : (
+          <DigitColumn key={i} digit={parseInt(char)} />
+        )
+      )}
+    </span>
+  );
+}
+
 // ─── PIN 바텀시트 ────────────────────────────────────────────────────────────
 function PinSheet({ onClose, onComplete, error }: {
   onClose: () => void;
@@ -169,23 +200,19 @@ export default function InvestPage() {
 
   useEffect(() => {
     if (!userId) return;
-    // 계좌 데이터가 없을 때(최초 진입)만 마이데이터 동기화
-    // 이미 데이터가 있으면 fetchInvestData만 호출 (주문으로 줄어든 잔액을 덮어쓰지 않도록)
-    if (accounts.length === 0) {
-      investService.syncInvestmentBalance(userId).catch(() => { }).finally(() => {
-        fetchInvestData();
-      });
-    } else {
-      fetchInvestData();
-    }
-  }, [userId]); // fetchInvestData는 stable이지만 의존성에서 제거해 재마운트 시만 실행
+    // 탭 진입 시마다 sync 호출 → 예수금 최신화 + isLinked 재확인
+    // (스윕 이체 직후 연동된 계좌가 보이지 않는 문제, 수동 이체 미반영 문제 해결)
+    investService.syncInvestmentBalance(userId)
+      .catch(() => { /* sync 실패해도 fetch는 시도 */ })
+      .finally(() => { fetchInvestData(); });
+  }, [userId]);
 
 
   // 1. 미연결
   if (!isLoading && !isLinked) return <ConnectScreen />;
 
-  // 2. 로딩
-  if (isLoading) {
+  // 2. 최초 로딩 (데이터가 한 번도 없었던 경우만 스피너)
+  if (isLoading && accounts.length === 0) {
     return (
       <PageContainer className="items-center justify-center py-32 gap-4 text-slate-400">
         <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
@@ -212,7 +239,7 @@ export default function InvestPage() {
                 예수금 (Cash Balance)
               </p>
               <p className="text-3xl font-black">
-                {account.cashBalance.toLocaleString()}
+                <RollingNumber value={account.cashBalance} />
                 <span className="text-lg font-semibold ml-1">원</span>
               </p>
               <p className="text-xs text-slate-500 mt-2">{account.accountNo}</p>

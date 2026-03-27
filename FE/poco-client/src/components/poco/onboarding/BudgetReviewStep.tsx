@@ -35,14 +35,13 @@ interface AccountBudgetItem {
 export const BudgetReviewStep = () => {
   const { setStep, salaryAmount, budgetRecommendationId } = useOnboardingStore();
   const { userId } = useAuthStore();
-  const totalSalary = salaryAmount ?? 0;
+  const [totalSalary, setTotalSalary] = useState<number>(salaryAmount ?? 0);
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
 
-  // 통장 목록 (주거래 포함)
+  // 통장 목록
   const [subAccounts, setSubAccounts] = useState<AccountItem[]>([]);
-  const [primaryAccount, setPrimaryAccount] = useState<AccountItem | null>(null);
 
   // 통장별 배정 현황 (AI 결과)
   const [accountItems, setAccountItems] = useState<AccountBudgetItem[]>([]);
@@ -55,9 +54,7 @@ export const BudgetReviewStep = () => {
         setFetching(true);
 
         const accRes = await accountService.getAccounts(userId);
-        const primary = accRes.find((a) => a.isMain) ?? null;
-        const subs = accRes.filter((a) => !a.isMain);
-        setPrimaryAccount(primary);
+        const subs = accRes.filter((a) => !a.main);
         setSubAccounts(subs);
 
         if (!budgetRecommendationId) return;
@@ -66,16 +63,29 @@ export const BudgetReviewStep = () => {
         const data = res?.data ?? res;
         const recommendationItems: any[] = data?.items ?? [];
 
-        // accountId가 있는 항목만 통장 배정으로 처리
+        // 스토어에서 유실되었을 경우 API 응답의 recommendedTotalBudgetAmount 활용
+        if ((!totalSalary || totalSalary === 0) && data?.recommendedTotalBudgetAmount) {
+          setTotalSalary(data.recommendedTotalBudgetAmount);
+        }
+
+        // 증권/투자 계좌는 일반 지출 카테고리에 매핑되지 않도록 제외
+        const assignableSubs = subs.filter(
+          (a) => !a.bankName?.includes("증권") && !a.bankName?.includes("투자") && !a.bankName?.includes("자산")
+        );
+
+        // accountId가 없으면 빈 서브 계좌에 순차적으로 자동 할당
         const mapped: AccountBudgetItem[] = recommendationItems
-          .filter((item: any) => item.accountId != null)
-          .map((item: any) => ({
-            budgetItemId: item.budgetRecommendationItemId,
-            mainCategoryId: item.mainCategoryId,
-            categoryName: getCategoryName(item.mainCategoryId),
-            amount: item.recommendedAmount ?? 0,
-            accountId: item.accountId,
-          }));
+          .map((item: any, index: number) => {
+            const assignedAccountId = item.accountId ?? (assignableSubs[index]?.id ?? null);
+            return {
+              budgetItemId: item.budgetRecommendationItemId,
+              mainCategoryId: item.mainCategoryId,
+              categoryName: getCategoryName(item.mainCategoryId),
+              amount: item.recommendedAmount ?? 0,
+              accountId: assignedAccountId,
+            };
+          })
+          .filter((item) => item.accountId != null); // 서브 계좌 수 부족으로 매핑되지 못한 항목 제외
 
         setAccountItems(mapped);
       } catch (err) {
@@ -192,7 +202,7 @@ export const BudgetReviewStep = () => {
                     <span className="text-lg font-bold text-slate-600 shrink-0">원</span>
                     <div className="w-13 px-2 bg-primary/5 rounded-lg shrink-0 ml-1 text-right">
                       <span className="text-[12px] font-bold text-primary/80">
-                        {((item.amount / totalSalary) * 100).toFixed(1)}%
+                        {totalSalary > 0 ? ((item.amount / totalSalary) * 100).toFixed(1) : 0}%
                       </span>
                     </div>
                   </div>
@@ -200,32 +210,6 @@ export const BudgetReviewStep = () => {
               );
             })}
 
-            {/* 주거래 계좌 — 남은 금액 보관 */}
-            {primaryAccount && (
-              <div className="p-4 bg-slate-50 border border-slate-100 rounded-3xl">
-                <div className="flex items-center gap-3">
-                  <InstitutionIcon
-                    type={primaryAccount.bankName?.includes("증권") ? "invest" : "bank"}
-                    name={primaryAccount.bankName ?? ""}
-                    size="w-10 h-10"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-black text-slate-700 truncate">
-                      {primaryAccount.bankName} <span className="text-primary text-[10px] font-black ml-1">주거래</span>
-                    </p>
-                    <p className="text-[11px] text-slate-400 font-medium truncate">
-                      {primaryAccount.accountNo}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-[11px] font-bold text-slate-400">남은 금액 보관</p>
-                    <p className="text-base font-black text-slate-600">
-                      {remaining >= 0 ? remaining.toLocaleString() : 0}원
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* 초과/완료 상태 표시 */}
             {accountItems.length > 0 && (
@@ -277,7 +261,7 @@ export const BudgetReviewStep = () => {
         <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
           <div
             className={`h-full transition-all duration-700 ease-out ${isOver ? "bg-red-500" : "bg-primary"}`}
-            style={{ width: `${Math.min((currentTotal / totalSalary) * 100, 100)}%` }}
+            style={{ width: `${totalSalary > 0 ? Math.min((currentTotal / totalSalary) * 100, 100) : 0}%` }}
           />
         </div>
       </div>
