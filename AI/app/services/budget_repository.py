@@ -67,7 +67,11 @@ async def fetch_budget_recommend_features(session: AsyncSession, user_id: int, y
         SELECT a.account_id, a.account_name, a.account_balance, mc.category_name, a.is_primary
         FROM poco_core.accounts a
         LEFT JOIN poco_core.main_categories mc ON a.main_category_id = mc.main_category_id
-        WHERE a.user_id = :user_id AND a.status = 'ACTIVE'
+        WHERE a.user_id = :user_id
+          AND a.status = 'ACTIVE'
+          AND a.bank_name NOT LIKE '%증권%'
+          AND a.bank_name NOT LIKE '%투자%'
+          AND a.bank_name NOT LIKE '%자산운용%'
         ORDER BY a.is_primary ASC, a.account_id ASC
     """)
     accounts_result = await session.execute(accounts_query, {"user_id": user_id})
