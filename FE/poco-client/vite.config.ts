@@ -26,6 +26,10 @@ export default defineConfig(({ mode }) => {
             { src: "pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
           ],
         },
+        devOptions: {
+          enabled: true, // 개발 모드에서도 PWA 기능 활성화 (매니페스트 서빙)
+          type: 'module'
+        }
       }),
     ],
     resolve: {

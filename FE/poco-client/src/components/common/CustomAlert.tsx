@@ -13,7 +13,7 @@ export default function CustomAlert() {
       onClick={confirm}
     >
       <div
-        className="w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="w-full max-w-sm bg-white rounded-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 아이콘 영역 */}

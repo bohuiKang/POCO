@@ -42,7 +42,7 @@ export default function SelectBottomSheet({
 
       {/* Sheet Content */}
       <div
-        className={`relative bg-background rounded-t-3xl w-full max-w-[430px] mx-auto shadow-2xl overflow-hidden pb-10 transition-transform duration-300 transform ${isClosing ? "translate-y-full" : "translate-y-0"}`}
+        className={`relative bg-background rounded-t-3xl w-full max-w-[430px] mx-auto overflow-hidden pb-10 transition-transform duration-300 transform ${isClosing ? "translate-y-full" : "translate-y-0"}`}
       >
         <div className="px-6 py-5 flex items-center justify-between border-b border-border">
           <h2 className="text-xl text-foreground font-bold">{title}</h2>
