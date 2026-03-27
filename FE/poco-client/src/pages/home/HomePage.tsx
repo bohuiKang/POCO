@@ -136,14 +136,7 @@ export default function HomePage() {
     });
   }, []);
 
-  /* ── 애니메이션 테스트 기능 ── */
-  const [testBalance, setTestBalance] = useState<number | null>(null);
-  const handleTestRolling = () => {
-    // 현재 잔액에서 ±500,000원 사이의 무작위 금액 생성
-    const current = testBalance ?? dashboard?.mainAccount?.balance ?? 0;
-    const randomShift = Math.floor(Math.random() * 1000000) - 500000;
-    setTestBalance(Math.max(0, current + randomShift));
-  };
+
 
 
 
@@ -220,8 +213,8 @@ export default function HomePage() {
             </div>
           </div>
           <div className="relative z-10 text-3xl font-black tracking-tight mb-6 flex items-baseline">
-            <RollingNumber value={testBalance ?? dashboard.mainAccount.balance} />
-            {/* <RollingNumber value={dashboard.mainAccount.balance} /> 원본 */}
+            <RollingNumber value={dashboard.mainAccount.balance} />
+
             <span className="text-lg font-bold text-white/70 ml-0.5">원</span>
           </div>
 
@@ -246,14 +239,7 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* ── 애니메이션 테스트 버튼 ── */}
-      <button
-        onClick={handleTestRolling}
-        className="mx-0.5 py-2 px-4 rounded-xl bg-primary/5 text-[11px] font-black text-primary hover:bg-primary/10 transition-colors border border-primary/20"
-      >
-        롤링 넘버 애니메이션 테스트(나중에 버튼 제거)
-        {/* 관련된 로직도 제거 필요 */}
-      </button>
+
 
       {/* ─── 예산 소진율 ─── */}
       <section className="rounded-2xl bg-white border border-slate-100 p-5">
