@@ -7,6 +7,7 @@ from app.db.connection import get_db
 from app.routes import router
 from app.monthly_report_routes import router as monthly_report_router
 from app.budget_recommend_routes import router as budget_recommend_router
+from app.burndown_routes import router as burndown_router
 import logging
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 app.include_router(router)
 app.include_router(monthly_report_router)
 app.include_router(budget_recommend_router)
+app.include_router(burndown_router)
 
 @app.get("/health", tags=["Health"])
 async def health_check():
