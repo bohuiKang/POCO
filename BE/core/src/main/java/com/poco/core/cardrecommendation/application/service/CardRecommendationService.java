@@ -50,15 +50,21 @@ public class CardRecommendationService {
 
         // Phase 1: 사용자 지출 데이터 집계
         List<Transaction> transactions;
+        int year;
+        int month;
+        
         if (yearMonth != null && yearMonth.length() == 6) {
-            int year = Integer.parseInt(yearMonth.substring(0, 4));
-            int month = Integer.parseInt(yearMonth.substring(4, 6));
-            java.time.LocalDateTime start = java.time.LocalDateTime.of(year, month, 1, 0, 0);
-            java.time.LocalDateTime end = start.plusMonths(1).minusSeconds(1);
-            transactions = transactionRepository.findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, start, end);
+            year = Integer.parseInt(yearMonth.substring(0, 4));
+            month = Integer.parseInt(yearMonth.substring(4, 6));
         } else {
-            transactions = transactionRepository.findAllByUserIdOrderByTransactionAtDescTransactionIdDesc(userId);
+            java.time.YearMonth now = java.time.YearMonth.now();
+            year = now.getYear();
+            month = now.getMonthValue();
         }
+        
+        java.time.LocalDateTime start = java.time.LocalDateTime.of(year, month, 1, 0, 0);
+        java.time.LocalDateTime end = start.plusMonths(1).minusSeconds(1);
+        transactions = transactionRepository.findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, start, end);
 
         // categoryId → categoryName 매핑 (AI 서버는 카테고리명을 기대함)
         Map<Long, String> categoryIdToName = mainCategoryRepository.findAll().stream()
