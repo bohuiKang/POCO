@@ -42,9 +42,9 @@ export function OrderSheet({ etf, holding, mode, onClose }: OrderSheetProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end">
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full bg-white rounded-t-3xl px-6 pt-6 pb-10 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
+      <div className="relative w-full max-w-[430px] bg-white rounded-t-3xl px-6 pt-6 pb-10 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
         {/* 헤더 */}
         <div className="flex items-center justify-between mb-6">
           <div>
