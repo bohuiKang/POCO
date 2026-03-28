@@ -534,14 +534,20 @@
             const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
             const timeStr = `${String(randInt(8, 22)).padStart(2, '0')}:${String(randInt(0, 59)).padStart(2, '0')}:00`;
             
-            // 카드 승인 트랜잭션 생성
+            // 1. 시더용 체크카드이므로 연결된 주거래 통장에서 실제 돈을 빼기 위한 이체 수행
+            await api('POST', '/api/v1/transfers', { 
+              fromAccountNo: kbNo, toAccountNo: extAccountNo, amount: parseInt(amount), memo: '체크카드결제',
+              transactionDate: dateStr, transactionTime: timeStr
+            });
+
+            // 2. 카드 승인 트랜잭션 생성
             // 마이데이터 동기화 시 core.transactions에 merchantName/카테고리와 함께 자동 저장됩니다.
             await api('POST', '/api/v1/card-payments', {
               cardId: primaryCardId, merchantId, amount: parseInt(amount),
               transactionDate: dateStr, transactionTime: timeStr
             });
             
-            txCount++;
+            txCount += 2; // 이체 1건, 카드결제 1건
           } catch (e) { }
         };
 

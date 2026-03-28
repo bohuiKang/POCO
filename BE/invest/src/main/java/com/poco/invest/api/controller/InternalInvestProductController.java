@@ -91,13 +91,20 @@ public class InternalInvestProductController {
     @PostMapping("/investment-users")
     public InvestmentUserResponse registerUser(@RequestBody InvestmentUserRegisterRequest request) {
         Long pocoUserId = request.getPocoUserId();
-        InvestmentUser user = investmentUserRepository.findByPocoUserId(pocoUserId)
-                .orElseGet(() -> investmentUserRepository.save(InvestmentUser.builder()
-                        .pocoUserId(pocoUserId)
-                        .name(request.getName())
-                        .phoneNumber(request.getPhoneNumber())
-                        .status(InvestmentUser.UserStatus.ACTIVE)
-                        .build()));
+        InvestmentUser user;
+        try {
+            user = investmentUserRepository.findByPocoUserId(pocoUserId)
+                    .orElseGet(() -> investmentUserRepository.save(InvestmentUser.builder()
+                            .pocoUserId(pocoUserId)
+                            .name(request.getName())
+                            .phoneNumber(request.getPhoneNumber())
+                            .status(InvestmentUser.UserStatus.ACTIVE)
+                            .build()));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // 동시성(Race Condition)으로 인해 이미 다른 스레드에서 생성한 경우, 다시 조회하여 반환
+            user = investmentUserRepository.findByPocoUserId(pocoUserId)
+                    .orElseThrow(() -> new IllegalArgumentException("User not found after duplicate key exception"));
+        }
         
         return new InvestmentUserResponse(user.getId(), user.getPocoUserId(), user.getName(), user.getPhoneNumber(), user.getStatus().name());
     }
