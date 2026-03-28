@@ -265,13 +265,20 @@ export const BudgetReviewStep = () => {
               </div>
             )}
 
-            {/* 초과/완료 상태 표시 */}
+            {/* 초과/중복/완료 상태 표시 */}
             {accountItems.length > 0 && (
               <div
-                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${isOver ? "text-red-500" : "text-emerald-500"
+                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${isDuplicate || isOver ? "text-red-500" : "text-emerald-500"
                   }`}
               >
-                {isOver ? (
+                {isDuplicate ? (
+                  <>
+                    <AlertCircle className="w-6 h-6 mb-2" />
+                    <p className="text-xl font-black tracking-tight uppercase">
+                      카테고리가 중복되었습니다.
+                    </p>
+                  </>
+                ) : isOver ? (
                   <>
                     <AlertCircle className="w-6 h-6 mb-2" />
                     <p className="text-base font-black tracking-tight uppercase">
@@ -314,30 +321,24 @@ export const BudgetReviewStep = () => {
       <div className="fixed bottom-28 left-6 right-6 max-w-[382px] mx-auto p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 z-20 animate-in slide-in-from-bottom-10 duration-700">
         <div className="flex justify-between items-center mb-2">
           <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full animate-pulse ${isOver ? "bg-red-500" : "bg-primary"}`} />
+            <div className={`w-2 h-2 rounded-full animate-pulse ${isDuplicate || isOver ? "bg-red-500" : "bg-primary"}`} />
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
               분배 현황
             </span>
           </div>
-          <span className={`text-base font-black ${isOver ? "text-red-500" : "text-primary"}`}>
+          <span className={`text-base font-black ${isDuplicate || isOver ? "text-red-500" : "text-primary"}`}>
             {currentTotal.toLocaleString()}원
           </span>
         </div>
         <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
           <div
-            className={`h-full transition-all duration-700 ease-out ${isOver ? "bg-red-500" : "bg-primary"}`}
+            className={`h-full transition-all duration-700 ease-out ${isDuplicate || isOver ? "bg-red-500" : "bg-primary"}`}
             style={{ width: `${Math.min((currentTotal / totalSalary) * 100, 100)}%` }}
           />
         </div>
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
-        {isDuplicate && (
-          <div className="flex items-center gap-1.5 text-red-500 font-bold text-sm mb-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <AlertCircle className="w-4 h-4" />
-            <span>카테고리가 중복되었습니다.</span>
-          </div>
-        )}
         <BottomCTA onClick={handleConfirm} disabled={!isValid || loading}>
           {loading ? "저장 중..." : "최종 확정"}
         </BottomCTA>
