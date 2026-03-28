@@ -13,6 +13,7 @@ import java.util.Set;
 public interface TransactionRepository {
     Optional<Transaction> findById(Long transactionId);
     List<Transaction> findAllByUserId(Long userId);
+    List<Transaction> findAllByUserIdOrderByTransactionAtDescTransactionIdDesc(Long userId);
     List<Transaction> findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(Long userId, LocalDateTime start, LocalDateTime end);
     List<Transaction> findAllByAccountId(Long accountId);
     List<Transaction> findAllByCardIdOrderByTransactionAtDesc(Long cardId);
