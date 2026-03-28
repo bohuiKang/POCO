@@ -8,6 +8,7 @@ import PageContainer from '@/components/common/PageContainer';
 import type { CandlePoint } from '@/types/invest';
 import type { EtfProduct } from '@/services/investService';
 import { ArrowLeft, TrendingUp, Activity, BarChart3 } from 'lucide-react';
+import { useInvestStore } from '@/store/useInvestStore';
 
 export default function StockDashboardPage() {
     const { stockCode } = useParams<{ stockCode: string }>();
@@ -24,6 +25,7 @@ export default function StockDashboardPage() {
     const [viewMode, setViewMode] = useState<'LIVE' | 'ALL'>('LIVE');
 
     const { chartData, isConnected, rsi, stockName } = useStockWebSocket(stockCode, initialHistory);
+    const { holdings } = useInvestStore();
 
     useEffect(() => {
         if (!stockCode) return;
@@ -63,6 +65,8 @@ export default function StockDashboardPage() {
             priceChangeRate: changeRate || 0,
         }
         : undefined);
+
+    const currentHolding = holdings.find((h) => h.ticker === stockCode);
 
     return (
         <PageContainer className="bg-background min-h-screen pb-32">
@@ -208,6 +212,7 @@ export default function StockDashboardPage() {
                         currentPrice: currentPrice || effectiveEtf.currentPrice,
                         priceChangeRate: chartData.length > 0 ? changeRate : effectiveEtf.priceChangeRate,
                     }}
+                    holding={currentHolding}
                     mode={orderMode}
                     onClose={() => setOrderMode(null)}
                 />
