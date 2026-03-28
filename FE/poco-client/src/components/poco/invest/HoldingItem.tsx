@@ -15,14 +15,7 @@ export function HoldingItem({ holding, currentPrice, onSell }: HoldingItemProps)
   const isPositive = totalCurrentAmount != null ? totalCurrentAmount >= totalBuyAmount : null;
 
   return (
-    <div className="flex items-center gap-4 px-5 py-4">
-      {/* ETF 심볼 아이콘 */}
-      <div className="w-11 h-11 rounded-2xl bg-indigo-50 flex items-center justify-center shrink-0">
-        <span className="text-xs font-black text-indigo-500">
-          {holding.ticker.slice(0, 3)}
-        </span>
-      </div>
-
+    <div className="flex items-center gap-4 w-full">
       {/* 이름 + 수량 */}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-foreground truncate">{holding.productName}</p>
@@ -56,7 +49,7 @@ export function HoldingItem({ holding, currentPrice, onSell }: HoldingItemProps)
           onSell && (
             <button
               onClick={() => onSell(holding)}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold text-blue-600 bg-blue-50 active:scale-95 transition-all"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold border border-red-200 text-red-500 hover:bg-red-50 active:scale-95 transition-all"
             >
               매도
             </button>

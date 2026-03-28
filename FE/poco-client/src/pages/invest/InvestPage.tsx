@@ -249,19 +249,18 @@ export default function InvestPage() {
 
         {/* AI ETF 추천 */}
         <section>
-          <div className="flex items-center gap-2 mb-4">
-            <h2 className="text-lg font-black text-foreground">AI 추천 ETF</h2>
+          <div className="flex items-center gap-2 mb-2">
+            <h2 className="text-lg font-bold text-foreground">AI 추천 ETF</h2>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-primary/10 text-primary">
               AI
             </span>
           </div>
           {recommendations.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3">
-              {recommendations.map((etf) => (
-                <EtfCard
-                  key={etf.etfProductId}
-                  etf={etf}
-                />
+            <div className="bg-white rounded-2xl border border-slate-100 flex flex-col overflow-hidden">
+              {recommendations.map((etf, idx) => (
+                <div key={etf.etfProductId} className={idx !== 0 ? 'border-t border-slate-100' : ''}>
+                  <EtfCard etf={etf} />
+                </div>
               ))}
             </div>
           ) : (
@@ -271,15 +270,14 @@ export default function InvestPage() {
 
         {/* 보유 ETF 목록 */}
         <section>
-          <h2 className="text-lg font-black text-foreground mb-4">내 보유 ETF</h2>
+          <h2 className="text-lg font-bold text-foreground mb-2">내 보유 ETF</h2>
           {holdings.length > 0 ? (
-            <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100">
+            <div className="bg-white rounded-2xl border border-slate-100 flex flex-col overflow-hidden">
               {holdings.map((h, idx) => (
                 <div
                   key={h.holdingId}
-                  className={idx !== 0 ? 'border-t border-slate-50' : ''}
+                  className={`px-4 py-3.5 hover:bg-slate-50 outline-none focus:outline-none active:scale-[0.98] transition-colors cursor-pointer ${idx !== 0 ? 'border-t border-slate-100' : ''}`}
                   onClick={() => navigate(`/invest/${h.ticker}`, { state: { stockCode: h.ticker, stockName: h.productName, etfProductId: h.etfProductId } })}
-                  style={{ cursor: 'pointer' }}
                 >
                   <HoldingItem
                     holding={h}
