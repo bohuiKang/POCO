@@ -23,7 +23,6 @@ public class InvestmentOrderService {
 
     private final InvestInternalClient investInternalClient;
     private final com.poco.core.auth.domain.repository.UserRepository userRepository;
-    private final com.poco.core.certificate.application.service.VerificationTokenService verificationTokenService;
     private final com.poco.core.account.domain.repository.AccountRepository accountRepository;
 
     /** 지원하는 증권사 bankCode 목록 (우선순위 순) */
@@ -38,8 +37,6 @@ public class InvestmentOrderService {
     );
 
     public void createConnection(Long userId, com.poco.core.invest.api.request.InvestmentAccountConnectionRequest request) {
-        // 0. 단기 인증 토큰 검증 및 즉시 소진
-        verificationTokenService.verifyAndConsumeToken(userId, request.getVerificationToken(), "INVEST_CONNECTION");
 
         var user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.DATA_NOT_FOUND, "사용자를 찾을 수 없습니다."));
@@ -53,7 +50,7 @@ public class InvestmentOrderService {
 
             // 2. 보유 증권 계좌번호 조회 (삼성/미래에셋 등 우선순위 탐색)
             String finAccountNo = null;
-            String usedBrokerCode = "240";
+            String usedBrokerCode = null;
             if (user.getBankUserId() != null) {
                 for (String code : SECURITIES_BANK_CODES) {
                     var found = accountRepository.findFirstByBankUserIdAndBankCode(user.getBankUserId(), code);
@@ -63,6 +60,10 @@ public class InvestmentOrderService {
                         break;
                     }
                 }
+            }
+
+            if (usedBrokerCode == null) {
+                throw new CustomException(ErrorCode.BAD_REQUEST, "증권 계좌가 없습니다. 증권 계좌를 개설해주세요.");
             }
 
             // 3. Create account connection in invest server

@@ -14,7 +14,4 @@ public class InvestmentAccountConnectionRequest {
     
     @NotBlank(message = "계좌 별칭은 필수 입력값입니다.")
     private String accountAlias;
-    
-    @NotBlank(message = "단기 검증 토큰은 필수 입력값입니다.")
-    private String verificationToken;
 }

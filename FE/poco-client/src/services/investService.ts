@@ -45,7 +45,6 @@ export interface InvestmentOrder {
 export interface CreateConnectionRequest {
   brokerCode: string;
   accountAlias: string;
-  verificationToken: string;
 }
 
 export interface PlaceOrderRequest {
@@ -92,7 +91,7 @@ export const investService = {
     return res.data;
   },
 
-  /** 증권 계좌 연동 생성 (verificationToken 필요) */
+  /** 증권 계좌 연동 생성 (자동) */
   createConnection: async (userId: number, body: CreateConnectionRequest): Promise<void> => {
     await apiClient.post(`/v1/users/${userId}/investment-account-connections`, body);
   },

@@ -5,6 +5,9 @@ import com.poco.core.transaction.domain.repository.TransactionRepository;
 import com.poco.core.transaction.application.service.TransactionClassificationService;
 import com.poco.core.auth.domain.model.User;
 import com.poco.core.auth.domain.repository.UserRepository;
+import com.poco.core.account.domain.repository.PocoAccountRepository;
+import com.poco.core.account.domain.model.PocoAccount;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -17,6 +20,7 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
     private final TransactionRepository transactionRepository;
     private final TransactionClassificationService classificationService;
     private final UserRepository userRepository;
+    private final PocoAccountRepository pocoAccountRepository;
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -33,6 +37,12 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
         TransactionClassificationService.ClassificationResult classification = classificationService
                 .classify(dto.getTransactionTypeName(), dto.getBankUserId(), dto.getTransactionAccountNo());
 
+        PocoAccount account = pocoAccountRepository.findById(dto.getAccountId()).orElse(null);
+        boolean isSecuritiesAccount = false;
+        if (account != null && account.getBankName() != null) {
+            isSecuritiesAccount = Set.of("증권", "투자", "자산운용").stream().anyMatch(account.getBankName()::contains);
+        }
+
         Transaction tx = Transaction.builder()
                 .accountId(dto.getAccountId())
                 .finTransactionId(dto.getFinTransactionId())
@@ -46,7 +56,7 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
                 .userId(user.getUserId())
                 .mainCategoryId(classification.getMainCategoryId())
                 .subCategoryId(classification.getSubCategoryId())
-                .isReflectedInSpending(classification.isReflectedInSpending())
+                .isReflectedInSpending(isSecuritiesAccount ? false : classification.isReflectedInSpending())
                 .build();
         transactionRepository.saveAndFlush(tx);
     }
@@ -55,6 +65,14 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void saveAllTransactions(java.util.List<TransactionSyncDto> dtos, Long userId) {
         if (dtos == null || dtos.isEmpty()) return;
+
+        Long accountIdForBatch = dtos.get(0).getAccountId();
+        PocoAccount account = pocoAccountRepository.findById(accountIdForBatch).orElse(null);
+        boolean isSecuritiesAccount = false;
+        if (account != null && account.getBankName() != null) {
+            isSecuritiesAccount = Set.of("증권", "투자", "자산운용").stream().anyMatch(account.getBankName()::contains);
+        }
+        final boolean finalIsSecurities = isSecuritiesAccount;
 
         java.util.List<Transaction> transactions = dtos.stream().map(dto -> {
             java.time.LocalDateTime transactionAt = java.time.LocalDateTime.of(dto.getTransactionDate(),
@@ -88,6 +106,10 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
                 subCategoryId = classification.getSubCategoryId();
                 reflectedInSpending = classification.isReflectedInSpending();
                 merchantName = null;
+                
+                if (finalIsSecurities) {
+                    reflectedInSpending = false;
+                }
             }
 
             return Transaction.builder()
