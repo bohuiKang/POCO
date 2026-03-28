@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PATHS } from '@/router/paths';
 import { useDashboardStore } from '@/store/useDashboardStore';
@@ -16,8 +16,8 @@ import type {
   DashboardBudgetChip,
 } from '@/services/dashboardService';
 import { fetchUserInfo, syncMyData } from '@/services/myService';
-import { useState } from 'react';
 import { useDistributionStore } from '@/store/useDistributionStore';
+import { fetchBurndownPrediction, type BurndownResponse, type CategoryBurndown } from '@/services/burndownService';
 import { DistributionProposalSheet } from '@/components/poco/distribution/DistributionProposalSheet';
 import TransferModal from '@/components/poco/transfer/TransferModal';
 
@@ -99,6 +99,8 @@ export default function HomePage() {
     defaultToBankName?: string;
   } | null>(null);
   const { fetchProposal } = useDistributionStore();
+  const [burndownData, setBurndownData] = useState<BurndownResponse | null>(null);
+
 
   /** sync 중복 실행 방지 ref */
   const syncRef = useRef(false);
@@ -110,15 +112,26 @@ export default function HomePage() {
     // 즉시 렌더링: persist 캐시가 있으면 사용자는 이미 기존 화면을 보고 있음
     // sync + dashboard 최신화 후 store가 업데이트되면 자동으로 화면 교체됨
     (async () => {
-      try {
-        // 1. MyData 싱크 (완료 대기 — 동기 유형 유지)
-        await syncMyData();
-      } catch (e) {
-        console.warn('[Home] syncMyData failed:', e);
+      const today = new Date();
+      const ym = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}`;
+
+      // 1. syncMyData + burndown 병렬 실행 (burndown은 sync 완료를 기다리지 않음)
+      const [, burndownResult] = await Promise.allSettled([
+        // sync 완료 후 dashboard 최신화
+        syncMyData()
+          .catch((e) => console.warn('[Home] syncMyData failed:', e))
+          .then(() => fetchDashboard()),
+        // AI 예산 소진 예측 병렬 호출
+        fetchBurndownPrediction(ym),
+      ]);
+
+      if (burndownResult.status === 'fulfilled') {
+        setBurndownData(burndownResult.value);
+      } else {
+        console.error('[Home] fetchBurndownPrediction error:', burndownResult.reason);
       }
-      // 2. 싱크 완료 후 dashboard 최신화 → store 업데이트 → 화면 "샥" 교체
-      fetchDashboard();
-      // 3. PENDING 분배 제안 있으면 시트 자동 표시
+
+      // 4. PENDING 분배 제안 있으면 시트 자동 표시
       try {
         await fetchProposal();
         const p = useDistributionStore.getState().proposal;
@@ -298,11 +311,14 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            {dashboard.budgetChips.map((chip, i) => (
-              <BudgetChipCard
-                key={i}
-                chip={chip}
-                onTransferClick={() => {
+            {dashboard.budgetChips.map((chip, i) => {
+              const burndown = burndownData?.categories.find(c => c.categoryName === chip.categoryName);
+              return (
+                <BudgetChipCard
+                  key={i}
+                  chip={chip}
+                  burndown={burndown}
+                  onTransferClick={() => {
                   setTransferTarget({
                     accountId: chip.accountId ?? undefined,  // null이면 balance 표시 안 함
                     accountNo: chip.accountNo || dashboard.mainAccount?.accountNo || '',
@@ -312,7 +328,8 @@ export default function HomePage() {
                   });
                 }}
               />
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -367,50 +384,67 @@ function chipColorToWater(hex: string): string {
 }
 
 /* ── 서브 컴포넌트: 카테고리 예산 칩 ── */
-function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; onTransferClick: () => void }) {
+function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBudgetChip; burndown?: CategoryBurndown; onTransferClick: () => void }) {
   const ratio = chip.budgetAmount > 0 ? chip.spentAmount / chip.budgetAmount : 0;
   const remaining = chip.budgetAmount - chip.spentAmount;
   const pct = Math.min(Math.round(ratio * 100), 100);
+  const [showComment, setShowComment] = useState(false);
 
-  // BE resolveChipColor()가 내려주는 chip.color(hex)를 파도 색상으로 변환
-  // BE: #FF6B6B(DANGER ≥90%), #FCC419(CAUTION ≥70%), #51CF66(NORMAL)
+  const hasWarning = !!(burndown?.riskComment && burndown.riskLevel !== 'SAFE');
+
   const waterColor = chipColorToWater(chip.color);
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-100 p-4 flex flex-col justify-between min-h-[130px]">
+    <div className="relative rounded-2xl bg-white border border-slate-100 p-4 flex flex-col justify-between min-h-[130px] overflow-hidden">
 
-      {/* ── 물 레이어: SVG 한 장으로 파형 경계면 + 물 내부 통합 ── */}
+      {/* ── 물 레이어 ── */}
       <div
         className="absolute bottom-0 left-0 w-full overflow-hidden transition-all duration-1000 ease-out"
         style={{ height: `${100 - pct}%` }}
       >
         {pct > 0 && pct < 100 ? (
-          /* 파형이 물 표면 경계면 — SVG가 컨테이너 전체 높이를 채움 */
           <div className="absolute top-0 left-0 w-[200%] h-full animate-wave">
-            <svg
-              viewBox="0 0 200 100"
-              xmlns="http://www.w3.org/2000/svg"
-              preserveAspectRatio="none"
-              style={{ width: '100%', height: '100%', display: 'block' }}
-            >
-              <path
-                d="M0 8 Q10 2 20 8 Q30 14 40 8 Q50 2 60 8 Q70 14 80 8 Q90 2 100 8 Q110 2 120 8 Q130 14 140 8 Q150 2 160 8 Q170 14 180 8 Q190 2 200 8 L200 100 L0 100 Z"
-                fill={waterColor}
-              />
+            <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block' }}>
+              <path d="M0 8 Q10 2 20 8 Q30 14 40 8 Q50 2 60 8 Q70 14 80 8 Q90 2 100 8 Q110 2 120 8 Q130 14 140 8 Q150 2 160 8 Q170 14 180 8 Q190 2 200 8 L200 100 L0 100 Z" fill={waterColor} />
             </svg>
           </div>
         ) : (
-          /* 0% 또는 100% 극단 — 직사각형 물만 표시 */
           <div className="absolute inset-0" style={{ backgroundColor: waterColor }} />
         )}
       </div>
 
-      {/* ── 콘텐츠 (z-10으로 물 위에 표시) ── */}
+      {/* ── 반투명 말풍선 오버레이 (hover 시 표시, 클릭 시 닫힘 / 재진입 시 재표시) ── */}
+      {hasWarning && showComment && (
+        <div
+          className="absolute inset-0 z-20 flex items-center justify-center p-3 rounded-2xl bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-150 cursor-pointer"
+          onClick={() => setShowComment(false)}
+        >
+          <div className="text-center">
+            <span className="text-base mb-1 block">⚠️</span>
+            <p className="text-[11px] leading-snug text-white font-medium break-keep">
+              {burndown!.riskComment}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── 콘텐츠 ── */}
       <div className="relative z-10">
         <div className="flex justify-between items-start">
-          <p className="text-sm font-bold text-slate-700 truncate max-w-[70%]">{chip.categoryName}</p>
+          <div className="max-w-[70%] flex items-center gap-1.5">
+            <p className="text-sm font-bold text-slate-700 truncate">{chip.categoryName}</p>
+            {burndown && burndown.exhaustionDaysLeft !== null && burndown.riskLevel !== 'SAFE' && (
+              <span
+                className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black tracking-tight leading-none cursor-pointer select-none ${burndown.riskLevel === 'DANGER' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}
+                onClick={(e) => { e.stopPropagation(); setShowComment(v => !v); }}
+              >
+                {burndown.exhaustionDaysLeft === 0 ? '초과' : `D-${burndown.exhaustionDaysLeft}`}
+              </span>
+            )}
+          </div>
           <button
-            onClick={onTransferClick}
-            className="shrink-0 text-[10px] px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded-md font-bold text-slate-500 transition-colors"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onTransferClick(); }}
+            className="shrink-0 text-[10px] px-2 py-0.5 bg-slate-100/80 backdrop-blur-sm hover:bg-slate-200 rounded-md font-bold text-slate-500 transition-colors"
           >
             이체
           </button>
@@ -427,5 +461,4 @@ function BudgetChipCard({ chip, onTransferClick }: { chip: DashboardBudgetChip; 
     </div>
   );
 }
-
 

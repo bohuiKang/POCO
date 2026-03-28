@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PieChart, AlertCircle } from "lucide-react";
+import { PieChart, AlertCircle, ChevronDown } from "lucide-react";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
@@ -8,6 +8,18 @@ import type { AccountItem } from "@/services/accountService";
 import BottomCTA from "@/components/common/BottomCTA";
 import { getCategoryImage } from "@/lib/categoryUtils";
 import InstitutionIcon from "@/components/common/InstitutionIcon";
+import SelectBottomSheet from "@/components/common/SelectBottomSheet";
+
+const CATEGORY_LIST = ["식비", "생활비", "교통", "주거/고정비", "의료/건강", "쇼핑/여가", "저축/목표"];
+const CATEGORY_NAME_TO_ID: Record<string, number> = {
+  "식비": 1,
+  "생활비": 2,
+  "교통": 3,
+  "주거/고정비": 4,
+  "의료/건강": 5,
+  "쇼핑/여가": 6,
+  "저축/목표": 7,
+};
 
 const getCategoryName = (categoryId: number): string => {
   switch (categoryId) {
@@ -45,6 +57,9 @@ export const BudgetReviewStep = () => {
 
   // 통장별 배정 현황 (AI 결과)
   const [accountItems, setAccountItems] = useState<AccountBudgetItem[]>([]);
+
+  // 카테고리 편집 모달 상태
+  const [editingAccountId, setEditingAccountId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -105,11 +120,30 @@ export const BudgetReviewStep = () => {
     );
   };
 
+  const updateCategory = (accountId: number, categoryName: string) => {
+    const categoryId = CATEGORY_NAME_TO_ID[categoryName];
+    if (!categoryId) return;
+
+    setAccountItems((prev) =>
+      prev.map((item) =>
+        item.accountId === accountId
+          ? { ...item, mainCategoryId: categoryId, categoryName }
+          : item
+      )
+    );
+    setEditingAccountId(null);
+  };
+
   const currentTotal = accountItems.reduce((s, b) => s + b.amount, 0);
   const remaining = totalSalary - currentTotal;
   const isOver = currentTotal > totalSalary;
+
+  // 카테고리 중복 체크
+  const categoryIds = accountItems.map((item) => item.mainCategoryId);
+  const isDuplicate = new Set(categoryIds).size !== categoryIds.length;
+
   // AI는 통장 수만큼만 배분하고 남은 금액은 주거래 계좌 보관 → 전액 일치 불필요
-  const isValid = accountItems.length > 0 && !isOver && !fetching;
+  const isValid = accountItems.length > 0 && !isOver && !isDuplicate && !fetching;
 
   const handleConfirm = async () => {
     if (!userId || !budgetRecommendationId) return;
@@ -181,13 +215,17 @@ export const BudgetReviewStep = () => {
                         {acc?.accountNo ?? ""}
                       </p>
                     </div>
-                    {/* 카테고리 뱃지 */}
-                    <div className="flex items-center gap-1.5 bg-primary/8 rounded-xl px-2.5 py-1.5 shrink-0">
+                    {/* 카테고리 뱃지 -> 클릭 시 수정 가능 */}
+                    <button
+                      onClick={() => setEditingAccountId(item.accountId)}
+                      className="flex items-center gap-1.5 bg-primary/8 hover:bg-primary/15 transition-colors rounded-xl px-2.5 py-1.5 shrink-0"
+                    >
                       {categoryImg && (
                         <img src={categoryImg} alt={item.categoryName} className="w-4 h-4 object-contain" />
                       )}
                       <span className="text-[11px] font-black text-primary">{item.categoryName}</span>
-                    </div>
+                      <ChevronDown className="w-3 h-3 text-primary/60" />
+                    </button>
                   </div>
 
                   {/* 금액 입력 */}
@@ -211,13 +249,20 @@ export const BudgetReviewStep = () => {
             })}
 
 
-            {/* 초과/완료 상태 표시 */}
+            {/* 초과/중복/완료 상태 표시 */}
             {accountItems.length > 0 && (
               <div
-                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${isOver ? "text-red-500" : "text-emerald-500"
+                className={`p-4 rounded-3xl flex flex-col items-center justify-center py-6 transition-all duration-500 ${isDuplicate || isOver ? "text-red-500" : "text-emerald-500"
                   }`}
               >
-                {isOver ? (
+                {isDuplicate ? (
+                  <>
+                    <AlertCircle className="w-6 h-6 mb-2" />
+                    <p className="text-xl font-black tracking-tight uppercase">
+                      카테고리가 중복되었습니다.
+                    </p>
+                  </>
+                ) : isOver ? (
                   <>
                     <AlertCircle className="w-6 h-6 mb-2" />
                     <p className="text-base font-black tracking-tight uppercase">
@@ -244,22 +289,34 @@ export const BudgetReviewStep = () => {
         )}
       </div>
 
+      {/* 카테고리 선택 바텀시트 */}
+      {editingAccountId !== null && (
+        <SelectBottomSheet
+          title="카테고리 변경"
+          items={CATEGORY_LIST}
+          iconType="category"
+          initialSelected={accountItems.find(i => i.accountId === editingAccountId)?.categoryName}
+          onSelect={(name) => updateCategory(editingAccountId, name)}
+          onClose={() => setEditingAccountId(null)}
+        />
+      )}
+
       {/* 분배 현황 바 */}
       <div className="fixed bottom-28 left-6 right-6 max-w-[382px] mx-auto p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 z-20 animate-in slide-in-from-bottom-10 duration-700">
         <div className="flex justify-between items-center mb-2">
           <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full animate-pulse ${isOver ? "bg-red-500" : "bg-primary"}`} />
+            <div className={`w-2 h-2 rounded-full animate-pulse ${isDuplicate || isOver ? "bg-red-500" : "bg-primary"}`} />
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
               분배 현황
             </span>
           </div>
-          <span className={`text-base font-black ${isOver ? "text-red-500" : "text-primary"}`}>
+          <span className={`text-base font-black ${isDuplicate || isOver ? "text-red-500" : "text-primary"}`}>
             {currentTotal.toLocaleString()}원
           </span>
         </div>
         <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
           <div
-            className={`h-full transition-all duration-700 ease-out ${isOver ? "bg-red-500" : "bg-primary"}`}
+            className={`h-full transition-all duration-700 ease-out ${isDuplicate || isOver ? "bg-red-500" : "bg-primary"}`}
             style={{ width: `${totalSalary > 0 ? Math.min((currentTotal / totalSalary) * 100, 100) : 0}%` }}
           />
         </div>

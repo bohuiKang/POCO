@@ -22,16 +22,16 @@ BUDGET_RECOMMEND_SYSTEM_PROMPT = """너는 사용자의 저번달 카드 소비 
 
 **응답 형식 (JSON 강제)**
 반드시 아래 JSON 스키마를 정확히 준수하여 응답하라. 마크다운(```json) 없이 순수 JSON만 반환하라:
-{{
+{
   "recommended_budgets": [
-    {{
+    {
       "main_category_id": <int>,
       "category_name": "<str>",
       "recommended_amount": <int, 원 단위>,
       "account_id": <int 또는 null>
-    }}
+    }
   ]
-}}
+}
 
 **account_id 배정 규칙**
 - category_accounts 목록의 각 통장을 배정되는 카테고리에 1:1로 매핑한다.
