@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PieChart, AlertCircle } from "lucide-react";
+import { PieChart, AlertCircle, ChevronDown } from "lucide-react";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { onboardingService } from "@/services/onboardingService";
@@ -8,6 +8,18 @@ import type { AccountItem } from "@/services/accountService";
 import BottomCTA from "@/components/common/BottomCTA";
 import { getCategoryImage } from "@/lib/categoryUtils";
 import InstitutionIcon from "@/components/common/InstitutionIcon";
+import SelectBottomSheet from "@/components/common/SelectBottomSheet";
+
+const CATEGORY_LIST = ["식비", "생활비", "교통", "주거/고정비", "의료/건강", "쇼핑/여가", "저축/목표"];
+const CATEGORY_NAME_TO_ID: Record<string, number> = {
+  "식비": 1,
+  "생활비": 2,
+  "교통": 3,
+  "주거/고정비": 4,
+  "의료/건강": 5,
+  "쇼핑/여가": 6,
+  "저축/목표": 7,
+};
 
 const getCategoryName = (categoryId: number): string => {
   switch (categoryId) {
@@ -46,6 +58,9 @@ export const BudgetReviewStep = () => {
 
   // 통장별 배정 현황 (AI 결과)
   const [accountItems, setAccountItems] = useState<AccountBudgetItem[]>([]);
+
+  // 카테고리 편집 모달 상태
+  const [editingAccountId, setEditingAccountId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -93,6 +108,20 @@ export const BudgetReviewStep = () => {
     setAccountItems((prev) =>
       prev.map((item) => (item.accountId === accountId ? { ...item, amount: num } : item))
     );
+  };
+
+  const updateCategory = (accountId: number, categoryName: string) => {
+    const categoryId = CATEGORY_NAME_TO_ID[categoryName];
+    if (!categoryId) return;
+
+    setAccountItems((prev) =>
+      prev.map((item) =>
+        item.accountId === accountId
+          ? { ...item, mainCategoryId: categoryId, categoryName }
+          : item
+      )
+    );
+    setEditingAccountId(null);
   };
 
   const currentTotal = accountItems.reduce((s, b) => s + b.amount, 0);
@@ -171,13 +200,17 @@ export const BudgetReviewStep = () => {
                         {acc?.accountNo ?? ""}
                       </p>
                     </div>
-                    {/* 카테고리 뱃지 */}
-                    <div className="flex items-center gap-1.5 bg-primary/8 rounded-xl px-2.5 py-1.5 shrink-0">
+                    {/* 카테고리 뱃지 -> 클릭 시 수정 가능 */}
+                    <button
+                      onClick={() => setEditingAccountId(item.accountId)}
+                      className="flex items-center gap-1.5 bg-primary/8 hover:bg-primary/15 transition-colors rounded-xl px-2.5 py-1.5 shrink-0"
+                    >
                       {categoryImg && (
                         <img src={categoryImg} alt={item.categoryName} className="w-4 h-4 object-contain" />
                       )}
                       <span className="text-[11px] font-black text-primary">{item.categoryName}</span>
-                    </div>
+                      <ChevronDown className="w-3 h-3 text-primary/60" />
+                    </button>
                   </div>
 
                   {/* 금액 입력 */}
@@ -259,6 +292,18 @@ export const BudgetReviewStep = () => {
           </div>
         )}
       </div>
+
+      {/* 카테고리 선택 바텀시트 */}
+      {editingAccountId !== null && (
+        <SelectBottomSheet
+          title="카테고리 변경"
+          items={CATEGORY_LIST}
+          iconType="category"
+          initialSelected={accountItems.find(i => i.accountId === editingAccountId)?.categoryName}
+          onSelect={(name) => updateCategory(editingAccountId, name)}
+          onClose={() => setEditingAccountId(null)}
+        />
+      )}
 
       {/* 분배 현황 바 */}
       <div className="fixed bottom-28 left-6 right-6 max-w-[382px] mx-auto p-5 bg-white/95 backdrop-blur-xl rounded-[28px] border border-slate-100 z-20 animate-in slide-in-from-bottom-10 duration-700">

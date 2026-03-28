@@ -137,7 +137,7 @@ export const AccountVerificationStep = () => {
               <SelectBottomSheet
                 title="은행 선택"
                 items={BANK_NAMES}
-                institutionType="bank"
+                iconType="bank"
                 onSelect={(selected: string) => {
                   setBankName(selected);
                   setIsBankSheetOpen(false);

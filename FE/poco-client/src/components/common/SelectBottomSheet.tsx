@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X, Check } from "lucide-react";
 import InstitutionIcon from "./InstitutionIcon";
 import type { InstitutionType } from "@/lib/institutionUtils";
+import { getCategoryImage } from "@/lib/categoryUtils";
 
 interface SelectBottomSheetProps {
   title: string;
@@ -9,9 +10,21 @@ interface SelectBottomSheetProps {
   onSelect: (selected: string) => void;
   onClose: () => void;
   initialSelected?: string;
-  /** 기관 아이콘 종류 (은행/증권/카드 등) 설정 시 텍스트 옆에 아이콘 표시 */
-  institutionType?: InstitutionType;
+  /** 아이콘 종류 (기관 또는 카테고리) 설정 시 텍스트 옆에 아이콘 표시 */
+  iconType?: InstitutionType | "category";
 }
+
+// 카테고리 이름 -> ID 매핑 (로고 표시용)
+const CATEGORY_NAME_TO_ID: Record<string, number> = {
+  "식비": 1,
+  "생활비": 2,
+  "교통": 3,
+  "주거/고정비": 4,
+  "의료/건강": 5,
+  "쇼핑/여가": 6,
+  "저축/목표": 7,
+  "주거래": 8,
+};
 
 export default function SelectBottomSheet({
   title,
@@ -19,7 +32,7 @@ export default function SelectBottomSheet({
   onSelect,
   onClose,
   initialSelected,
-  institutionType,
+  iconType,
 }: SelectBottomSheetProps) {
   const [selected, setSelected] = useState(initialSelected || "");
   const [isClosing, setIsClosing] = useState(false);
@@ -60,33 +73,48 @@ export default function SelectBottomSheet({
         </div>
 
         <div className="max-h-[50vh] overflow-y-auto px-4 py-4 space-y-1">
-          {items.map((item) => (
-            <button
-              key={item}
-              onClick={() => handleItemClick(item)}
-              className={`w-full flex items-center justify-between px-2 py-2 rounded-xl transition-all text-left ${selected === item ? "bg-primary/5" : "hover:bg-slate-50 active:scale-[0.98]"}`}
-            >
-              <div className="flex items-center gap-3">
-                {institutionType && (
-                  <InstitutionIcon
-                    type={institutionType}
-                    name={item}
-                    size="w-8 h-8"
-                  />
-                )}
-                <span
-                  className={`text-base font-semibold ${selected === item ? "text-primary font-bold" : "text-slate-600"}`}
-                >
-                  {item}
-                </span>
-              </div>
-              {selected === item && (
-                <div className="bg-primary text-white p-0.5 rounded-full">
-                  <Check className="w-3.5 h-3.5 stroke-[4]" />
+          {items.map((item) => {
+            const categoryId = CATEGORY_NAME_TO_ID[item];
+            const categoryImg = iconType === "category" && categoryId ? getCategoryImage(categoryId) : null;
+
+            return (
+              <button
+                key={item}
+                onClick={() => handleItemClick(item)}
+                className={`w-full flex items-center justify-between px-2 py-2 rounded-xl transition-all text-left ${selected === item ? "bg-primary/5" : "hover:bg-slate-50 active:scale-[0.98]"}`}
+              >
+                <div className="flex items-center gap-3">
+                  {iconType === "category" ? (
+                    <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center p-1.5 shrink-0 border border-slate-100">
+                      {categoryImg ? (
+                        <img src={categoryImg} alt={item} className="w-full h-full object-contain" />
+                      ) : (
+                        <div className="w-full h-full bg-slate-200 rounded" />
+                      )}
+                    </div>
+                  ) : (
+                    iconType && (
+                      <InstitutionIcon
+                        type={iconType}
+                        name={item}
+                        size="w-8 h-8"
+                      />
+                    )
+                  )}
+                  <span
+                    className={`text-base font-semibold ${selected === item ? "text-primary font-bold" : "text-slate-600"}`}
+                  >
+                    {item}
+                  </span>
                 </div>
-              )}
-            </button>
-          ))}
+                {selected === item && (
+                  <div className="bg-primary text-white p-0.5 rounded-full">
+                    <Check className="w-3.5 h-3.5 stroke-[4]" />
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
