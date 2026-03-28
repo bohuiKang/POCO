@@ -41,8 +41,8 @@ public class TransactionClassificationService {
             if (accountRepository.existsByBankUserIdAndAccountNo(bankUserId, targetAccountNo)) {
                 log.info("Internal transfer detected: bankUserId={}, targetAccountNo={}", bankUserId, targetAccountNo);
                 return ClassificationResult.builder()
-                        .mainCategoryId(5L) // 저축/투자 (임시 고정 ID, 필요시 상수로 관리)
-                        .subCategoryId(20L) // 예적금/내계좌이체
+                        .mainCategoryId(7L) // 7: 저축/목표 (기존 5: 여가)
+                        .subCategoryId(32L) // 32: 예적금/내계좌이체
                         .isReflectedInSpending(false) // 지출에서 제외
                         .build();
             }

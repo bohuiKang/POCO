@@ -1,24 +1,38 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { transactionService, type Transaction, type TransactionPage } from '@/services/transactionService';
-import { ChevronLeft, Filter, TrendingUp, TrendingDown, Zap } from 'lucide-react';
+import { getCategoryImage } from '@/lib/categoryUtils';
+import { ChevronLeft, Zap, CreditCard, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const txKindLabel = (kind: string) => {
-  const map: Record<string, string> = {
-    CHECK_CARD: '카드결제', ACCOUNT_TRANSFER: '이체',
-    ACCOUNT_WITHDRAWAL: '출금', ACCOUNT_DEPOSIT: '입금',
-  };
-  return map[kind] ?? kind;
+const KIND_LABEL: Record<string, string> = {
+  CHECK_CARD: '카드결제',
+  WITHDRAWAL_TRANSFER: '출금이체',
+  DEPOSIT_TRANSFER: '입금이체',
+  ACCOUNT_TRANSFER: '이체',
+  ACCOUNT_WITHDRAWAL: '출금',
+  ACCOUNT_DEPOSIT: '입금',
 };
 
-const CATEGORY_ICONS: Record<number, string> = {
-  1: '🍱', 2: '🏠', 3: '🚗', 4: '🏢', 5: '💊', 6: '🎬', 7: '💰', 8: '🏦',
-};
+/** 거래 타이틀: 카드결제면 가맹점명, 이체면 메모, 없으면 종류 한글 */
+const txTitle = (tx: Transaction): string =>
+  tx.merchantName ||
+  (tx.transactionSummary && tx.transactionSummary !== '-' ? tx.transactionSummary : null) ||
+  KIND_LABEL[tx.transactionKind] ||
+  tx.transactionKind;
+
+/** 입금 계열 여부 */
+const isCredit = (kind: string) =>
+  kind === 'ACCOUNT_DEPOSIT' || kind === 'DEPOSIT_TRANSFER';
 
 function groupByDate(txList: Transaction[]) {
+  const sortedTrans = [...txList].sort((a, b) => {
+    const da = a.transactionAt || '';
+    const db = b.transactionAt || '';
+    return db.localeCompare(da);
+  });
   const groups: Record<string, Transaction[]> = {};
-  txList.forEach((tx) => {
+  sortedTrans.forEach((tx) => {
     const date = tx.transactionAt?.split('T')[0] ?? '';
     if (!groups[date]) groups[date] = [];
     groups[date].push(tx);
@@ -32,24 +46,19 @@ export default function TransactionPage() {
   const [data, setData] = useState<TransactionPage | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const today = new Date();
-  const [selectedMonth] = useState(today.getMonth() + 1);
-  const yearMonth = `${today.getFullYear()}${String(selectedMonth).padStart(2, '0')}`;
-
   useEffect(() => {
     if (!userId) return;
     setLoading(true);
-    transactionService.getTransactions(userId, { yearMonth, size: 50 })
-      .then((res) => setData((res as any)?.data ?? res))
+    transactionService.getTransactions(userId)
+      .then((res) => {
+        setData(res);
+      })
       .catch(() => setData(null))
       .finally(() => setLoading(false));
-  }, [userId, yearMonth]);
+  }, [userId]);
 
   const transactions = data?.items ?? [];
   const grouped = groupByDate(transactions);
-  const totalSpent = transactions
-    .filter(t => t.transactionKind !== 'ACCOUNT_DEPOSIT')
-    .reduce((s, t) => s + (t.transactionAmount ?? 0), 0);
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -59,15 +68,6 @@ export default function TransactionPage() {
           <ChevronLeft className="w-6 h-6" />
         </button>
         <span className="flex-1 text-center font-black text-[15px] mr-6">거래 내역</span>
-        <button className="flex items-center gap-1 text-xs font-bold text-muted-foreground bg-slate-50 px-3 py-1.5 rounded-full">
-          <Filter className="w-3 h-3" /> {selectedMonth}월
-        </button>
-      </div>
-
-      {/* 이번달 소비 요약 */}
-      <div className="px-5 py-4 bg-white border-b border-slate-50">
-        <p className="text-[11px] font-bold text-muted-foreground mb-0.5">{selectedMonth}월 총 지출</p>
-        <p className="text-2xl font-black text-foreground">{totalSpent.toLocaleString()}<span className="text-base font-bold text-muted-foreground ml-1">원</span></p>
       </div>
 
       <div className="flex-1 px-4 py-4">
@@ -80,7 +80,7 @@ export default function TransactionPage() {
         ) : transactions.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <Zap className="w-8 h-8 text-slate-200" />
-            <p className="text-sm font-bold text-muted-foreground">{selectedMonth}월 거래 내역이 없습니다</p>
+            <p className="text-sm font-bold text-muted-foreground">최근 거래 내역이 없습니다</p>
           </div>
         ) : (
           <div className="space-y-5">
@@ -91,25 +91,38 @@ export default function TransactionPage() {
                 </p>
                 <div className="bg-white border border-slate-100 rounded-3xl overflow-hidden divide-y divide-slate-50">
                   {txs.map((tx) => {
-                    const isDeposit = tx.transactionKind === 'ACCOUNT_DEPOSIT';
-                    const catIcon = tx.mainCategoryId ? CATEGORY_ICONS[tx.mainCategoryId] : null;
+                    const credit = isCredit(tx.transactionKind);
+                    const imgPath = tx.mainCategoryId ? getCategoryImage(tx.mainCategoryId) : null;
+                    const catIcon = imgPath ? <img src={imgPath} alt="category" className="w-9 h-9 drop-shadow-sm shrink-0" /> : null;
+                    const kindIcon = tx.transactionKind === 'CHECK_CARD'
+                      ? <CreditCard className="w-4 h-4 text-primary" />
+                      : credit
+                        ? <ArrowDownLeft className="w-4 h-4 text-emerald-500" />
+                        : <ArrowUpRight className="w-4 h-4 text-slate-400" />;
                     return (
-                      <div key={tx.transactionId} className="flex items-center gap-3 px-4 py-3">
-                        <div className="w-9 h-9 bg-slate-50 rounded-xl flex items-center justify-center shrink-0 text-sm">
-                          {catIcon ?? (isDeposit
-                            ? <TrendingUp className="w-4 h-4 text-emerald-500" />
-                            : <TrendingDown className="w-4 h-4 text-slate-400" />)}
-                        </div>
+                      <div key={tx.transactionId} className={`flex items-center gap-3 px-4 py-3 ${!tx.reflectedInSpending ? 'opacity-60 grayscale' : ''}`}>
+                        {catIcon ? (
+                          catIcon
+                        ) : (
+                          <div className="w-9 h-9 bg-slate-50 rounded-xl flex items-center justify-center shrink-0 text-sm">
+                            {kindIcon}
+                          </div>
+                        )}
                         <div className="flex-1 min-w-0">
-                          <p className="text-[12px] font-bold text-foreground truncate">
-                            {tx.merchantName ?? txKindLabel(tx.transactionKind)}
-                          </p>
+                          <div className="flex items-center gap-1.5 mb-0.5">
+                            <p className="text-[12px] font-bold text-foreground truncate">
+                              {txTitle(tx)}
+                            </p>
+                            {!tx.reflectedInSpending && (
+                              <span className="px-1.5 py-[2px] bg-slate-100 text-slate-500 text-[9px] font-bold rounded-sm tracking-tight leading-none">지출 제외</span>
+                            )}
+                          </div>
                           <p className="text-[10px] text-muted-foreground">
-                            {txKindLabel(tx.transactionKind)} · {tx.transactionAt?.split('T')[1]?.slice(0, 5)}
+                            {KIND_LABEL[tx.transactionKind] ?? tx.transactionKind} · {tx.transactionAt?.split('T')[1]?.slice(0, 5)}
                           </p>
                         </div>
-                        <p className={`text-[13px] font-black shrink-0 ${isDeposit ? 'text-emerald-500' : 'text-foreground'}`}>
-                          {isDeposit ? '+' : '-'}{tx.transactionAmount?.toLocaleString()}원
+                        <p className={`text-[13px] font-black shrink-0 ${!tx.reflectedInSpending ? 'text-slate-400 line-through decoration-slate-300' : credit ? 'text-emerald-500' : 'text-foreground'}`}>
+                          {credit ? '+' : '-'}{tx.transactionAmount?.toLocaleString()}원
                         </p>
                       </div>
                     );

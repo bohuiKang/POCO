@@ -230,7 +230,7 @@ export default function HomePage() {
 
           <div className="relative z-10 flex gap-2">
             <button
-              onClick={() => navigate(PATHS.ACCOUNT.DETAIL(dashboard.mainAccount!.accountId))}
+              onClick={() => navigate(PATHS.TRANSACTION)}
               className="flex-1 py-3 px-4 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-2xl text-sm font-bold transition-all active:scale-95"
             >
               내역 보기

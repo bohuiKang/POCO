@@ -13,7 +13,7 @@ export interface Transaction {
   transactionAfterBalance: number | null;
   mainCategoryId: number | null;
   subCategoryId: number | null;
-  isReflectedInSpending: boolean;
+  reflectedInSpending: boolean;
   eventStatus: string;
 }
 
@@ -26,14 +26,8 @@ export interface TransactionPage {
 }
 
 export const transactionService = {
-  getTransactions: async (userId: number, params?: {
-    yearMonth?: string;
-    page?: number;
-    size?: number;
-    mainCategoryId?: number;
-    transactionKind?: string;
-  }) => {
-    const res = await apiClient.get<TransactionPage>(`/v1/transactions/users/${userId}`, { params });
+  getTransactions: async (userId: number): Promise<TransactionPage> => {
+    const res = await apiClient.get<TransactionPage>(`/v1/transactions/users/${userId}`);
     return res.data;
   },
 

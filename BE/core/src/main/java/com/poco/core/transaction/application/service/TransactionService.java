@@ -102,6 +102,7 @@ public class TransactionService {
                 .mainCategoryName(mainName)
                 .subCategoryId(tx.getSubCategoryId())
                 .subCategoryName(subName)
+                .isReflectedInSpending(tx.isReflectedInSpending())
                 .build();
     }
 
