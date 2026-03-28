@@ -26,7 +26,7 @@ export default function TransferModal({
 }: TransferModalProps) {
   const { userId } = useAuthStore();
   const [step, setStep] = useState<TransferStep>('input');
-  
+
   const [actualAccountNo, setActualAccountNo] = useState<string>('');
   const [balance, setBalance] = useState<number | null>(null);
   const [isLoadingAccount, setIsLoadingAccount] = useState<boolean>(false);
@@ -81,8 +81,8 @@ export default function TransferModal({
   const handleNext = () => {
     if (isLoadingAccount) { setErrorMsg('출금 계좌 정보를 불러오는 중입니다.'); return; }
     if (!actualAccountNo || actualAccountNo === '계좌번호 미등록' || actualAccountNo === '조회 실패') {
-      setErrorMsg('출금 계좌번호 정보가 없어 이체할 수 없습니다.'); 
-      return; 
+      setErrorMsg('출금 계좌번호 정보가 없어 이체할 수 없습니다.');
+      return;
     }
     if (!toAccountNo) { setErrorMsg('입금할 계좌번호를 입력해주세요.'); return; }
     if (!amountStr || Number(amountStr) <= 0) { setErrorMsg('이체 금액을 입력해주세요.'); return; }
@@ -93,7 +93,7 @@ export default function TransferModal({
   const handlePinComplete = async (pin: string) => {
     if (!userId) return;
     setStep('processing');
-    
+
     try {
       const req: TransferRequest = {
         fromAccountNo: actualAccountNo,
@@ -102,7 +102,7 @@ export default function TransferModal({
         memo,
         pin
       };
-      
+
       await transferService.transfer(userId, req);
       setStep('success');
     } catch (e: any) {
@@ -118,9 +118,9 @@ export default function TransferModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in">
-      <div className="relative w-full max-w-[430px] h-[85vh] sm:h-[80vh] bg-white rounded-t-[32px] sm:rounded-[32px] overflow-hidden flex flex-col shadow-2xl animate-in slide-in-from-bottom-full duration-300">
-        
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm animate-in fade-in">
+      <div className="relative w-full max-w-[430px] max-h-[85vh] bg-white rounded-t-[32px] overflow-hidden flex flex-col shadow-2xl animate-in slide-in-from-bottom-full duration-300">
+
         {/* 헤더 */}
         <div className="flex items-center justify-between p-5 shrink-0 relative z-10">
           <div className="flex-1" />
@@ -169,8 +169,8 @@ export default function TransferModal({
                     <span className="text-[10px] px-2 py-0.5 bg-primary/10 text-primary font-black rounded-full">자동</span>
                   </div>
                 ) : (
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     value={toAccountNo}
                     onChange={e => setToAccountNo(e.target.value)}
                     placeholder="계좌번호 입력 (예: 00112345678)"
@@ -178,12 +178,12 @@ export default function TransferModal({
                   />
                 )}
               </div>
-              
+
               <div>
                 <label className="block text-xs font-bold text-slate-400 mb-2">얼마나 보낼까요?</label>
                 <div className="relative">
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     value={amountStr ? Number(amountStr).toLocaleString() : ''}
                     onChange={handleAmountChange}
                     placeholder="0"
@@ -195,8 +195,8 @@ export default function TransferModal({
 
               <div>
                 <label className="block text-xs font-bold text-slate-400 mb-2">받는 분 통장 표시 (선택)</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={memo}
                   onChange={e => setMemo(e.target.value)}
                   placeholder="미입력 시 내 이름"
@@ -204,7 +204,7 @@ export default function TransferModal({
                   className="w-full text-sm font-bold text-slate-800 placeholder:text-slate-300 border-b-2 border-slate-200 focus:border-primary outline-none py-2 transition-colors"
                 />
               </div>
-              
+
               {errorMsg && <p className="text-sm text-red-500 font-bold animate-in slide-in-from-top-2">{errorMsg}</p>}
             </div>
 
@@ -220,12 +220,12 @@ export default function TransferModal({
         {step === 'pin' && (
           <div className="flex-1 flex flex-col overflow-hidden">
             <div className="bg-slate-50 px-6 py-4 flex flex-col justify-center items-center border-b border-slate-100 shrink-0">
-               <p className="text-sm font-bold text-slate-500">이체 금액</p>
-               <p className="text-2xl font-black text-slate-800">{Number(amountStr).toLocaleString()}원</p>
+              <p className="text-sm font-bold text-slate-500">이체 금액</p>
+              <p className="text-2xl font-black text-slate-800">{Number(amountStr).toLocaleString()}원</p>
             </div>
             {/* overflow-y-auto: 모달 overflow-hidden에 의한 하단 키 잘림 방지 */}
             <div className="flex-1 overflow-y-auto">
-                <PinPad mode="verify" compact onComplete={handlePinComplete} />
+              <PinPad mode="verify" compact onComplete={handlePinComplete} />
             </div>
           </div>
         )}
@@ -233,9 +233,9 @@ export default function TransferModal({
         {/* 3. 로딩 단계 */}
         {step === 'processing' && (
           <div className="flex-1 flex flex-col items-center justify-center pb-20">
-             <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-6" />
-             <h3 className="text-lg font-black text-slate-800 mb-2">안전하게 이체 중입니다...</h3>
-             <p className="text-sm text-slate-400 font-bold">잠시만 기다려주세요</p>
+            <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-6" />
+            <h3 className="text-lg font-black text-slate-800 mb-2">안전하게 이체 중입니다...</h3>
+            <p className="text-sm text-slate-400 font-bold">잠시만 기다려주세요</p>
           </div>
         )}
 
