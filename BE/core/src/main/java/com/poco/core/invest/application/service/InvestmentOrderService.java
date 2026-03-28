@@ -63,7 +63,7 @@ public class InvestmentOrderService {
             }
 
             if (usedBrokerCode == null) {
-                throw new CustomException(ErrorCode.BAD_REQUEST, "증권 계좌가 없습니다. 증권 계좌를 개설해주세요.");
+                throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "증권 계좌가 없습니다. 증권 계좌를 개설해주세요.");
             }
 
             // 3. Create account connection in invest server
