@@ -5,9 +5,6 @@ import { useDashboardStore } from '@/store/useDashboardStore';
 import InstitutionIcon from '@/components/common/InstitutionIcon';
 import {
   Wallet,
-  TrendingDown,
-  ShieldCheck,
-  AlertTriangle,
   ChevronRight,
   PieChart,
   BarChart3,
@@ -21,17 +18,7 @@ import { fetchBurndownPrediction, type BurndownResponse, type CategoryBurndown }
 import { DistributionProposalSheet } from '@/components/poco/distribution/DistributionProposalSheet';
 import TransferModal from '@/components/poco/transfer/TransferModal';
 
-/* ── 위험도 뱃지 매핑 ── */
-function riskBadge(level: 'DANGER' | 'CAUTION' | 'NORMAL' | undefined) {
-  switch (level) {
-    case 'DANGER':
-      return { label: '과소비 위험', icon: AlertTriangle, bg: 'bg-red-50', text: 'text-red-600', bar: 'bg-red-500' };
-    case 'CAUTION':
-      return { label: '주의', icon: TrendingDown, bg: 'bg-amber-50', text: 'text-amber-600', bar: 'bg-amber-500' };
-    default:
-      return { label: '안전', icon: ShieldCheck, bg: 'bg-green-50', text: 'text-green-600', bar: 'bg-green-500' };
-  }
-}
+
 
 /* ── 급여일 D-Day 계산 ── */
 function calculateDDay(salaryDay: number): string {
@@ -196,12 +183,20 @@ export default function HomePage() {
   /* dashboard가 null이면 아직 캐시도 없고 로딩 중 — 이미 위에서 skeleton 처리됨 */
   if (!dashboard) return null;
 
-  const risk = riskBadge(dashboard.overspendingRiskLevel);
-  const RiskIcon = risk.icon;
   const spentRatio =
     dashboard.currentMonthBudgetAmount > 0
       ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
       : 0;
+
+  // 차오르는 애니메이션: 마운트 직후 0 → 실제값으로 전환
+  const [animatedRatio, setAnimatedRatio] = useState(0);
+  useEffect(() => {
+    if (!dashboard) return;
+    const t = requestAnimationFrame(() => {
+      setTimeout(() => setAnimatedRatio(spentRatio), 120);
+    });
+    return () => cancelAnimationFrame(t);
+  }, [dashboard?.currentMonthSpentAmount]);
 
 
 
@@ -254,29 +249,25 @@ export default function HomePage() {
       {/* ─── 예산 소진율 ─── */}
       <section className="rounded-2xl bg-white border border-slate-100 p-5">
         <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${risk.bg}`}>
-              <RiskIcon className={`w-3.5 h-3.5 ${risk.text}`} />
-              <span className={`text-[11px] font-black ${risk.text}`}>
-                {risk.label}
-                {risk.label === '안전' && salaryDay && (
-                  <span className="ml-1.5 opacity-70 font-bold border-l border-current pl-1.5">
-                    급여일 {calculateDDay(salaryDay)}
-                  </span>
-                )}
-              </span>
-            </div>
-          </div>
+          {/* 급여일 D-Day — 항상 표시 */}
+          {salaryDay ? (
+            <span className="text-[11px] font-black text-blue-500 px-2.5 py-1 bg-blue-50 rounded-lg">
+              급여일 {calculateDDay(salaryDay)}
+            </span>
+          ) : <span />}
           <span className="text-xs font-bold text-muted-foreground">
             {Math.round(spentRatio)}% 사용
           </span>
         </div>
 
-        {/* 프로그레스 바 */}
+        {/* 프로그레스 바: 파란색 고정 + 차오르는 애니메이션 */}
         <div className="h-3 rounded-full bg-slate-100 overflow-hidden mb-3">
           <div
-            className={`h-full rounded-full transition-all duration-1000 ease-out ${risk.bar}`}
-            style={{ width: `${spentRatio}%` }}
+            className="h-full rounded-full bg-blue-500"
+            style={{
+              width: `${animatedRatio}%`,
+              transition: 'width 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            }}
           />
         </div>
 
@@ -389,6 +380,14 @@ function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBu
   const remaining = chip.budgetAmount - chip.spentAmount;
   const pct = Math.min(Math.round(ratio * 100), 100);
   const [showComment, setShowComment] = useState(false);
+  // 물 차오르는 애니메이션 (남은 예산 비율: 100 - pct)
+  const [animatedPct, setAnimatedPct] = useState(0);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => {
+      setTimeout(() => setAnimatedPct(100 - pct), 150);
+    });
+    return () => cancelAnimationFrame(t);
+  }, [pct]);
 
   const hasWarning = !!(burndown?.riskComment && burndown.riskLevel !== 'SAFE');
 
@@ -396,12 +395,15 @@ function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBu
   return (
     <div className="relative rounded-2xl bg-white border border-slate-100 p-4 flex flex-col justify-between min-h-[130px] overflow-hidden">
 
-      {/* ── 물 레이어 ── */}
+      {/* ── 물 레이어: 아래에서 위로 차오름 ── */}
       <div
-        className="absolute bottom-0 left-0 w-full overflow-hidden transition-all duration-1000 ease-out"
-        style={{ height: `${100 - pct}%` }}
+        className="absolute bottom-0 left-0 w-full overflow-hidden"
+        style={{
+          height: `${animatedPct}%`,
+          transition: 'height 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
       >
-        {pct > 0 && pct < 100 ? (
+        {animatedPct > 0 && animatedPct < 100 ? (
           <div className="absolute top-0 left-0 w-[200%] h-full animate-wave">
             <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block' }}>
               <path d="M0 8 Q10 2 20 8 Q30 14 40 8 Q50 2 60 8 Q70 14 80 8 Q90 2 100 8 Q110 2 120 8 Q130 14 140 8 Q150 2 160 8 Q170 14 180 8 Q190 2 200 8 L200 100 L0 100 Z" fill={waterColor} />

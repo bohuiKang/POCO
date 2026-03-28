@@ -139,37 +139,34 @@ public class DashboardService {
 
 
     /**
-     * 급여일과 현재 시점을 고려하여 비례적 지출 위험도를 계산합니다.
+     * 달력 기반 비례적 지출 위험도를 계산합니다.
+     * 지출 집계가 '이번 달 1일~말일' 기준이므로 기대 지출액도 동일한 달력 기반으로 계산합니다.
+     *
+     * 계산 방식:
+     *   - 경과 일수  = 오늘 날짜 (1일 기준, 당일 포함)
+     *   - 이번 달 총 일수 = lengthOfMonth()
+     *   - 기대 지출액 = totalBudget × (경과 일수 / 이번 달 총 일수)
      */
     private String calculateRiskLevel(com.poco.core.auth.domain.model.User user, Long totalBudget, Long actualSpent) {
-        if (user == null || user.getSalaryDay() == null || totalBudget <= 0) {
+        if (totalBudget <= 0) {
             return "NORMAL";
         }
 
         java.time.LocalDate now = java.time.LocalDate.now();
-        int salaryDay = user.getSalaryDay();
-        
-        // 주기의 시작일(최근 급여일) 계산
-        java.time.LocalDate cycleStart;
-        if (now.getDayOfMonth() >= salaryDay) {
-            cycleStart = now.withDayOfMonth(salaryDay);
-        } else {
-            cycleStart = now.minusMonths(1).withDayOfMonth(Math.min(salaryDay, now.minusMonths(1).lengthOfMonth()));
-        }
 
-        // 경과 일수 계산 (당일 포함)
-        long daysPassed = java.time.temporal.ChronoUnit.DAYS.between(cycleStart, now) + 1;
-        
-        // 현재 시점의 기대 지출액 (전체 예산 / 30일 기준 비례 배분)
-        double targetSpending = (totalBudget / 30.0) * daysPassed;
+        // 경과 일수: 1일 = 1일차, 오늘 = dayOfMonth 일차
+        long daysPassed = now.getDayOfMonth();
+        long daysInMonth = now.lengthOfMonth();
 
-        // 실제 지출액과 기대 지출액 비교 (가중치 적용)
-        if (actualSpent > targetSpending * 1.2) { // 20% 초과 시 위험
+        // 이번 달 기준 진행 비율에 따른 기대 지출액
+        double expectedSpending = (totalBudget * (double) daysPassed) / daysInMonth;
+
+        if (actualSpent > expectedSpending * 1.2) {   // 기대치 20% 초과 → 위험
             return "DANGER";
-        } else if (actualSpent > targetSpending * 1.0) { // 기대치 초과 시 주의
+        } else if (actualSpent > expectedSpending) {   // 기대치 초과 → 주의
             return "CAUTION";
         }
-        
+
         return "NORMAL";
     }
 
