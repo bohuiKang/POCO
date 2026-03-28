@@ -48,14 +48,6 @@ export const IdentityVerificationStep = () => {
       setIdentityVerificationId(res.identityVerificationId);
       setTempUser(formData.name, formData.phoneNumber.replace(/[^0-9]/g, ""));
 
-      // 이미 가입된 유저 (신뢰 브라우저 포함) → Level1 토큰 저장 후 PIN 입력으로
-      if (res.accessToken) {
-        setToken(res.accessToken);
-        setPendingOnboardingStatus(res.onboardingStatus ?? null);
-        setStep("PIN_LOGIN");
-        return;
-      }
-
       setLocalVerificationId(res.identityVerificationId);
       setTimeLeft(180);
     } catch (e) {
