@@ -29,7 +29,7 @@ interface InvestState {
 
 export const useInvestStore = create<InvestState>((set, get) => ({
   isLinked: false,
-  isLoading: false,
+  isLoading: true,  // 마운트 즉시 ConnectScreen이 뜨는 타이밍 버그 방지 — fetchInvestData 완료 후 false로 설정
   isOrdering: false,
   accounts: [],
   recommendations: [],

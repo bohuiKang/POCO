@@ -35,9 +35,19 @@ public class DistributionController {
 
     /** 제안 확인 → 이체 실행 */
     @PostMapping("/proposal/{proposalId}/confirm")
-    public ResponseEntity<?> confirm(@PathVariable Long userId, @PathVariable Long proposalId) {
-        distributionService.confirm(userId, proposalId);
-        return ResponseEntity.ok(BaseResponse.ok("분배가 완료되었습니다."));
+    public ResponseEntity<?> confirm(
+            @PathVariable Long userId,
+            @PathVariable Long proposalId,
+            @RequestBody(required = false) Map<String, Boolean> payload) {
+
+        boolean skipSweep = payload != null && Boolean.TRUE.equals(payload.get("skipSweep"));
+        Map<String, Integer> result = distributionService.confirm(userId, proposalId, skipSweep);
+        return ResponseEntity.ok(BaseResponse.ok(Map.of(
+                "message", "분배가 완료되었습니다.",
+                "success", result.get("success"),
+                "failed",  result.get("failed"),
+                "skipped", result.get("skipped")
+        )));
     }
 
     /** 제안 취소 */
@@ -48,23 +58,30 @@ public class DistributionController {
     }
 
     private Map<String, Object> toResponse(BudgetDistributionProposal p) {
+        // 스윕 식별자: categoryLabel 한글 문자열 비교는 공식적으로 여기서만 한다.
+        // FE는 isSweepItem 불리언으로만 판단하며, categoryLabel에 의존하지 않는다.
+        final String SWEEP_LABEL = "여유 자금 (스윕)";
         List<Map<String, Object>> items = p.getItems().stream()
-                .map(item -> Map.<String, Object>of(
-                        "accountNo",     item.getAccountNo(),
-                        "accountName",   item.getAccountName(),
-                        "bankName",      item.getBankName(),
-                        "amount",        item.getAmount(),
-                        "categoryLabel", item.getCategoryLabel()
-                ))
+                .map(item -> {
+                    boolean isSweep = SWEEP_LABEL.equals(item.getCategoryLabel());
+                    return Map.<String, Object>of(
+                            "accountNo",    item.getAccountNo(),
+                            "accountName",  item.getAccountName(),
+                            "bankName",     item.getBankName(),
+                            "amount",       item.getAmount(),
+                            "categoryLabel",item.getCategoryLabel(),
+                            "isSweepItem",  isSweep
+                    );
+                })
                 .collect(Collectors.toList());
 
         return Map.of(
-                "proposalId",    p.getProposalId(),
-                "yearMonth",     p.getYearMonth(),
-                "salaryAmount",  p.getSalaryAmount(),
-                "status",        p.getStatus(),
-                "items",         items,
-                "createdAt",     p.getCreatedAt().toString()
+                "proposalId",   p.getProposalId(),
+                "yearMonth",    p.getYearMonth(),
+                "salaryAmount", p.getSalaryAmount(),
+                "status",       p.getStatus(),
+                "items",        items,
+                "createdAt",    p.getCreatedAt().toString()
         );
     }
 }

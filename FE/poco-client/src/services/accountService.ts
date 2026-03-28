@@ -9,7 +9,7 @@ export interface AccountItem {
   accountTypeName: string;
   accountBalance: number;
   currency: string;
-  isMain: boolean;
+  main: boolean;
   status: string;
   recommendedAmount?: number; // AI 추천 예산 금액
 }

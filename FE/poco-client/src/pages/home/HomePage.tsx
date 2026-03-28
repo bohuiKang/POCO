@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import type {
   DashboardBudgetChip,
-  DashboardTransaction,
 } from '@/services/dashboardService';
 import { fetchUserInfo, syncMyData } from '@/services/myService';
 import { useDistributionStore } from '@/store/useDistributionStore';
@@ -99,8 +98,9 @@ export default function HomePage() {
     defaultToAccountNo?: string;
     defaultToBankName?: string;
   } | null>(null);
-  const { fetchProposal, proposal } = useDistributionStore();
+  const { fetchProposal } = useDistributionStore();
   const [burndownData, setBurndownData] = useState<BurndownResponse | null>(null);
+
 
   /** sync 중복 실행 방지 ref */
   const syncRef = useRef(false);
@@ -148,8 +148,10 @@ export default function HomePage() {
   }, []);
 
 
-  /* ── 시트는 dashboard 상태와 무관하게 렌더링 ── */
-  const distributionSheet = showDistribution && proposal && (
+  /* ── 시트는 showDistribution 상태만으로 마운트 제어 ──
+     proposal이 null이 돼도 Step 2(결과 화면)까지는 컴포넌트가 살아있어야 하므로
+     proposal 조건은 마운트 레벨에서 체크하지 않는다. */
+  const distributionSheet = showDistribution && (
     <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
   );
 
@@ -228,7 +230,7 @@ export default function HomePage() {
 
           <div className="relative z-10 flex gap-2">
             <button
-              onClick={() => navigate(PATHS.ACCOUNT.DETAIL(dashboard.mainAccount!.accountId))}
+              onClick={() => navigate(PATHS.TRANSACTION)}
               className="flex-1 py-3 px-4 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-2xl text-sm font-bold transition-all active:scale-95"
             >
               내역 보기
@@ -459,3 +461,4 @@ function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBu
     </div>
   );
 }
+

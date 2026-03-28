@@ -111,14 +111,13 @@ public class MyDataService {
     @Transactional
     public MyDataConnectionResponse patchMyDataConnection(Long userId, Long connectionId, PatchMyDataConnectionRequest request) {
         MyDataConnection connection = getAndVerifyConnection(userId, connectionId);
-        
+
         if (request.getSyncRequested() != null && request.getSyncRequested()) {
-            myDataSyncService.syncAll(connection.getBankUserId());
+            // userId를 함께 전달해야 tryCreateProposal이 실행됨
+            myDataSyncService.syncAll(connection.getBankUserId(), userId);
             connection.updateSyncTime();
         }
-        
-        // 추가적인 상태 갱신 로직이 필요하다면 여기서 처리
-        
+
         return MyDataConnectionResponse.from(connection, userId);
     }
 

@@ -14,12 +14,14 @@ public class TransactionResponse {
     private String mainCategoryName;
     private Long subCategoryId;
     private String subCategoryName;
+    private boolean isReflectedInSpending;
 
     public TransactionResponse() {}
 
     public TransactionResponse(Long transactionId, LocalDateTime transactionAt, BigDecimal transactionAmount, 
                                String transactionKind, String merchantName, String transactionSummary, 
-                               Long mainCategoryId, String mainCategoryName, Long subCategoryId, String subCategoryName) {
+                               Long mainCategoryId, String mainCategoryName, Long subCategoryId, String subCategoryName,
+                               boolean isReflectedInSpending) {
         this.transactionId = transactionId;
         this.transactionAt = transactionAt;
         this.transactionAmount = transactionAmount;
@@ -30,6 +32,7 @@ public class TransactionResponse {
         this.mainCategoryName = mainCategoryName;
         this.subCategoryId = subCategoryId;
         this.subCategoryName = subCategoryName;
+        this.isReflectedInSpending = isReflectedInSpending;
     }
 
     // Manual Getters
@@ -43,6 +46,7 @@ public class TransactionResponse {
     public String getMainCategoryName() { return mainCategoryName; }
     public Long getSubCategoryId() { return subCategoryId; }
     public String getSubCategoryName() { return subCategoryName; }
+    public boolean isReflectedInSpending() { return isReflectedInSpending; }
 
     public static TransactionResponseBuilder builder() {
         return new TransactionResponseBuilder();
@@ -59,6 +63,7 @@ public class TransactionResponse {
         private String mainCategoryName;
         private Long subCategoryId;
         private String subCategoryName;
+        private boolean isReflectedInSpending;
 
         public TransactionResponseBuilder transactionId(Long transactionId) { this.transactionId = transactionId; return this; }
         public TransactionResponseBuilder transactionAt(LocalDateTime transactionAt) { this.transactionAt = transactionAt; return this; }
@@ -70,11 +75,12 @@ public class TransactionResponse {
         public TransactionResponseBuilder mainCategoryName(String mainCategoryName) { this.mainCategoryName = mainCategoryName; return this; }
         public TransactionResponseBuilder subCategoryId(Long subCategoryId) { this.subCategoryId = subCategoryId; return this; }
         public TransactionResponseBuilder subCategoryName(String subCategoryName) { this.subCategoryName = subCategoryName; return this; }
+        public TransactionResponseBuilder isReflectedInSpending(boolean isReflectedInSpending) { this.isReflectedInSpending = isReflectedInSpending; return this; }
 
         public TransactionResponse build() {
             return new TransactionResponse(transactionId, transactionAt, transactionAmount, transactionKind, 
                                            merchantName, transactionSummary, mainCategoryId, mainCategoryName, 
-                                           subCategoryId, subCategoryName);
+                                           subCategoryId, subCategoryName, isReflectedInSpending);
         }
     }
 }

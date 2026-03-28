@@ -16,8 +16,8 @@ const CATEGORY_IMAGE_MAP: Record<number, string> = {
   2: living,     // 생활비 통장
   3: transport,  // 교통비 통장
   4: fixed,      // 주거/고정비 통장
-  5: health,     // 의료/건강 통장
-  6: leisure,    // 쇼핑/여가 통장
+  5: leisure,    // 여가 (디비 상 5번이 여가)
+  6: health,     // 의료/건강 (디비 상 6번)
   7: saving,     // 저축/목표 통장
   8: main,       // 주거래 통장 (기본 폴백)
 };

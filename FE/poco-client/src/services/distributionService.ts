@@ -6,6 +6,7 @@ export interface DistributionItem {
   bankName: string;
   amount: number;
   categoryLabel: string;
+  isSweepItem: boolean;  // BE가 내려주는 플래그. categoryLabel 문자열에 의존하지 않는다.
 }
 
 export interface DistributionProposal {
@@ -15,6 +16,13 @@ export interface DistributionProposal {
   status: string;
   items: DistributionItem[];
   createdAt: string;
+}
+
+export interface ConfirmResult {
+  message: string;
+  success: number;
+  failed: number;
+  skipped: number;
 }
 
 export const distributionService = {
@@ -27,8 +35,9 @@ export const distributionService = {
   },
 
   /** 제안 확인 → 이체 실행 */
-  confirm: async (userId: number, proposalId: number): Promise<void> => {
-    await apiClient.post(`/v1/users/${userId}/distribution/proposal/${proposalId}/confirm`);
+  confirm: async (userId: number, proposalId: number, skipSweep: boolean = false): Promise<ConfirmResult> => {
+    const res = await apiClient.post(`/v1/users/${userId}/distribution/proposal/${proposalId}/confirm`, { skipSweep });
+    return (res as { data: ConfirmResult }).data;
   },
 
   /** 제안 취소 */
