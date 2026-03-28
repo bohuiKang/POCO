@@ -60,9 +60,35 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
             java.time.LocalDateTime transactionAt = java.time.LocalDateTime.of(dto.getTransactionDate(),
                     dto.getTransactionTime());
 
-            // 하드매핑 분류 서비스 호출 (실제 등록 계좌 대조 포함)
-            TransactionClassificationService.ClassificationResult classification = classificationService
-                    .classify(dto.getTransactionTypeName(), dto.getBankUserId(), dto.getTransactionAccountNo());
+            String transactionKind;
+            Long mainCategoryId;
+            Long subCategoryId;
+            boolean reflectedInSpending;
+            String merchantName;
+
+            if (dto.isCheckCardPayment()) {
+                // 카드 결제 내역: merchantName, 카테고리 직접 사용
+                transactionKind = "CHECK_CARD";
+                mainCategoryId = dto.getMainCategoryId();
+                subCategoryId = dto.getSubCategoryId();
+                reflectedInSpending = true;
+                merchantName = dto.getMerchantName();
+
+                // 동일 시각 + 동일 금액의 출금이체 내역 이미 존재 시 삭제 (WITHDRAWAL_TRANSFER)
+                transactionRepository.findByAccountIdAndTransactionAtAndTransactionAmountAndTransactionKind(
+                        dto.getAccountId(), transactionAt, dto.getTransactionBalance().abs(), "WITHDRAWAL_TRANSFER"
+                ).ifPresent(transactionRepository::delete);
+
+            } else {
+                // 일반 계좌 이체 내역: 기존 분류 로직 사용
+                TransactionClassificationService.ClassificationResult classification = classificationService
+                        .classify(dto.getTransactionTypeName(), dto.getBankUserId(), dto.getTransactionAccountNo());
+                transactionKind = dto.getTransactionType();
+                mainCategoryId = classification.getMainCategoryId();
+                subCategoryId = classification.getSubCategoryId();
+                reflectedInSpending = classification.isReflectedInSpending();
+                merchantName = null;
+            }
 
             return Transaction.builder()
                     .accountId(dto.getAccountId())
@@ -70,14 +96,15 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
                     .transactionUniqueNo(dto.getTransactionUniqueNo())
                     .transactionAt(transactionAt)
                     .transactionAmount(dto.getTransactionBalance().abs())
-                    .transactionKind(dto.getTransactionType())
+                    .transactionKind(transactionKind)
                     .transactionSummary(dto.getTransactionSummary())
                     .transactionMemo(dto.getTransactionMemo())
                     .transactionAfterBalance(dto.getTransactionAfterBalance())
+                    .merchantName(merchantName)
                     .userId(userId)
-                    .mainCategoryId(classification.getMainCategoryId())
-                    .subCategoryId(classification.getSubCategoryId())
-                    .isReflectedInSpending(classification.isReflectedInSpending())
+                    .mainCategoryId(mainCategoryId)
+                    .subCategoryId(subCategoryId)
+                    .isReflectedInSpending(reflectedInSpending)
                     .build();
         }).collect(java.util.stream.Collectors.toList());
         
@@ -100,5 +127,11 @@ public class TransactionCommandFacadeImpl implements TransactionCommandFacade {
     @Transactional(readOnly = true)
     public java.util.Set<Long> findAllFinTransactionIdsByAccountId(Long accountId) {
         return transactionRepository.findAllFinTransactionIdsByAccountId(accountId);
+    }
+
+    @Override
+    @Transactional
+    public int deduplicateWithdrawalTransfers() {
+        return transactionRepository.deleteWithdrawalTransfersMatchingCheckCards();
     }
 }

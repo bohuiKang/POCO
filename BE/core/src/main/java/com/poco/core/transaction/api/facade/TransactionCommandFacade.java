@@ -8,5 +8,7 @@ public interface TransactionCommandFacade {
     boolean existsByFinTransactionId(Long finTransactionId);
     boolean existsByTransactionUniqueNo(String transactionUniqueNo);
     Set<Long> findAllFinTransactionIdsByAccountId(Long accountId);
+    /** sync 완료 후 CHECK_CARD와 중복되는 WITHDRAWAL_TRANSFER 일괄 삭제 */
+    int deduplicateWithdrawalTransfers();
 }
 

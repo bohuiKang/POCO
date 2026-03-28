@@ -270,7 +270,7 @@
 <body>
   <div class="container">
     <h1>🌱 POCO Seeder</h1>
-    <p class="subtitle">금융망 더미 데이터 자동 생성 도구</p>
+    <p class="subtitle">금융망 더미 데이터 자동 생성 도구 (시연용 주거래 집중 페르소나)</p>
 
     <!-- 서버 설정 -->
     <div class="card">
@@ -287,7 +287,7 @@
       <div class="form-row">
         <div class="form-group">
           <label>이름</label>
-          <input id="userName" value="홍길동" placeholder="홍길동" />
+          <input id="userName" value="이포코" placeholder="홍길동" />
         </div>
         <div class="form-group">
           <label>전화번호 (하이픈 없이)</label>
@@ -299,10 +299,10 @@
         </div>
       </div>
       <hr class="divider" />
-      <div style="display:flex; gap: 0.5rem; align-items: center; margin-top: 0.25rem;">
-        <span style="font-size:0.8rem; color:#64748b;">생성할 계좌 수: KB국민, 신한, 하나, 삼성증권 (4개)</span>
-        <span style="font-size:0.8rem; color:#64748b;">|</span>
-        <span style="font-size:0.8rem; color:#64748b;">거래내역: 80여건 (전전달 + 전달 + 이번달)</span>
+      <div style="display:flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem;">
+        <span style="font-size:0.8rem; color:#64748b;">✅ 계좌: KB(주거래) 1 + 카테고리/증권 5 = 총 6개 개설 (모두 0원 시작)</span>
+        <span style="font-size:0.8rem; color:#64748b;">✅ 내역: 3개월 기간(2026.01.01 ~ 03.27) 주거래 통장에만 지출 집중</span>
+        <span style="font-size:0.8rem; color:#64748b;">✅ 급여: 1, 2월 28일 입금 / 3월 급여 없음 / 매월 남은 여력을 주거래에 누적 </span>
       </div>
     </div>
 
@@ -395,20 +395,7 @@
       return json.data ?? json;
     }
 
-    function dateStr(daysAgo) {
-      const d = new Date();
-      d.setDate(d.getDate() - daysAgo);
-      return d.toISOString().split('T')[0];
-    }
-
-    function monthStart(monthsAgo) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - monthsAgo, 1);
-      return d.toISOString().split('T')[0];
-    }
-
     function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-    function randAmount(min, max) { return (Math.round(randInt(min, max) / 100) * 100).toFixed(0); }
 
     async function runAll() {
       const btn = document.getElementById('runBtn');
@@ -420,12 +407,11 @@
       const results = {};
 
       try {
-        // ──── STEP 1: 외부 시스템 계좌 (이체 상대방) ────
+        // ──── STEP 1: 외부 시스템 계좌 (급여 입금 및 월세 이체 상대방) ────
         log(' STEP 1: 외부 시스템 계좌 준비 중...', 'log-step');
         let extAccountNo = localStorage.getItem('poco_ext_account_no');
         const extUserId  = localStorage.getItem('poco_ext_user_id');
 
-        // localStorage에 userId가 있으면 기존 계좌 조회
         if (!extAccountNo && extUserId) {
           try {
             const accs = await api('GET', `/api/v1/accounts?userId=${extUserId}`);
@@ -434,10 +420,9 @@
               localStorage.setItem('poco_ext_account_no', extAccountNo);
               log(`  기존 외부 계좌 재사용: ${extAccountNo}`, 'log-success');
             }
-          } catch(e) { /* 조회 실패 시 새로 생성 */ }
+          } catch(e) {}
         }
 
-        // 없으면 새로 생성 (최초 1회), 실패 시 기존 사용자 조회로 fallback
         if (!extAccountNo) {
           let extUserId2 = null;
           try {
@@ -445,239 +430,188 @@
             extUserId2 = extUser.userId;
             log(`  외부 시스템 사용자 생성: ID=${extUserId2}`, 'log-success');
           } catch (e) {
-            // 이미 존재하는 경우 → 목록에서 찾기
-            log('  외부 사용자 이미 존재 — 기존 사용자 조회 중...', 'log-warn');
             try {
               const userList = await api('GET', '/api/v1/users?page=0&size=100');
               const items = userList.content ?? userList.items ?? userList;
               const found = Array.isArray(items) ? items.find(u => u.phoneNumber === '01000000001') : null;
-              if (found) {
-                extUserId2 = found.userId;
-                log(`  기존 외부 사용자 발견: ID=${extUserId2}`, 'log-success');
-              }
-            } catch (e2) {
-              log('  외부 사용자 조회도 실패 — 거래 일부가 생략될 수 있습니다.', 'log-warn');
-            }
+              if (found) extUserId2 = found.userId;
+            } catch (e2) {}
           }
           if (extUserId2) {
             try {
-              // 기존 계좌 조회 시도
               const accs2 = await api('GET', `/api/v1/accounts?userId=${extUserId2}`);
-              if (accs2 && accs2.length > 0) {
-                extAccountNo = accs2[0].accountNo;
-                log(`  기존 외부 계좌 재사용: ${extAccountNo}`, 'log-success');
-              } else {
-                // 계좌가 없으면 새로 생성
+              if (accs2 && accs2.length > 0) extAccountNo = accs2[0].accountNo;
+              else {
                 const extAcc = await api('POST', '/api/v1/accounts', {
-                  userId: extUserId2,
-                  bankCode: '000', bankName: '시스템', accountName: '시스템외부계좌',
-                  accountTypeCode: 'D', accountTypeName: '입출금',
-                  accountCreatedDate: '2015-01-01',
-                  initialBalance: 9999999999,
-                  dailyTransferLimit: 99999999,
-                  oneTimeTransferLimit: 99999999,
-                  currency: 'KRW'
+                  userId: extUserId2, bankCode: '000', bankName: '시스템은행', accountName: '지출수납계좌',
+                  accountTypeCode: 'D', accountTypeName: '입출금', accountCreatedDate: '2020-01-01',
+                  initialBalance: 9999999999, dailyTransferLimit: 99999999, oneTimeTransferLimit: 99999999, currency: 'KRW'
                 });
                 extAccountNo = extAcc.accountNo;
-                log(`  외부 계좌 생성 완료: ${extAccountNo}`, 'log-success');
               }
-              localStorage.setItem('poco_ext_user_id',    extUserId2);
+              localStorage.setItem('poco_ext_user_id', extUserId2);
               localStorage.setItem('poco_ext_account_no', extAccountNo);
-            } catch (e3) {
-              log('  외부 계좌 처리 실패 — 거래내역 생성을 건너뜁니다.', 'log-warn');
-            }
+            } catch (e3) { }
           }
-        } else if (extUserId) {
-          log(`  외부 계좌 재사용: ${extAccountNo}`, 'log-success');
         }
 
         // ──── STEP 2: 메인 사용자 생성 ────
         log(' STEP 2: 사용자 생성 중...', 'log-step');
         const user = await api('POST', '/api/v1/users', { name, phoneNumber: phone });
-        log(`  사용자 생성 완료: ${user.name} (ID: ${user.userId})`, 'log-success');
+        log(`  사용자 생성 완료: ${user.name}`, 'log-success');
         results.userId = user.userId;
 
-        // ──── STEP 3: 계좌 생성 ────
-        log(' STEP 3: 계좌 생성 중 (4개)...', 'log-step');
+        // ──── STEP 3: 6개의 계좌 생성 (모두 0원 시작) ────
+        log(' STEP 3: 통장 6개(주거래+카테고리+증권) 0원 개설 중...', 'log-step');
         const accounts = [];
-
-        // KB 총 지출 예상액 (목표잔액 + 지출 = 초기잔액 → 거래 후 자연스럽게 목표잔액 도달)
-        const KB_TARGET = 3500000;
-        const KB_PLANNED_SPENDING =
-          // 전전달
-          (650000 + 58000 + 45000 + 32000 + 28500 + 15000 + 67000 + 25000) +
-          // 전달
-          (650000 + 61000 + 52000 + 88000 + 15000 + 45000 + 29000 + 22000) +
-          // 이번달
-          (650000 + 58000 + 85000 + 32000 + 15000 + 18000 + 8000);
-        // = 2,748,500
-
+        
+        // 시연용 계좌 상품명
         const accountDefs = [
-          { bankCode: '004', bankName: '국민은행', accountName: 'KB국민 주거래통장', accountTypeCode: 'D', accountTypeName: '입출금', targetBalance: KB_TARGET, autoSync: false },
-          { bankCode: '088', bankName: '신한은행', accountName: '신한 저축예금',     accountTypeCode: 'D', accountTypeName: '입출금', targetBalance: 0, autoSync: true },
-          { bankCode: '081', bankName: '하나은행', accountName: '하나 자유입출금',   accountTypeCode: 'D', accountTypeName: '입출금', targetBalance: 0, autoSync: true },
-          { bankCode: '240', bankName: '삼성증권', accountName: '삼성증권 CMA-RP',   accountTypeCode: 'S', accountTypeName: '증권CMA', targetBalance: 0, autoSync: true },
+          { bankCode: '004', bankName: '국민은행', accountName: 'KB국민 스타뱅킹',  accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '088', bankName: '신한은행', accountName: '신한 저축예금',    accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '081', bankName: '하나은행', accountName: '하나 급여/연금 통장', accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '020', bankName: '우리은행', accountName: '우리 WON 파킹통장',   accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '011', bankName: 'NH농협',   accountName: 'NH 농협 입출금',   accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '240', bankName: '삼성증권', accountName: '삼성증권 CMA-RP',  accountTypeCode: 'S', accountTypeName: '증권CMA' },
         ];
 
+        // 초기 자산: 주거래 통장에서 1월 이전 자금이 남아있던 것으로 가정 (1,000,000원 시작)
         for (const def of accountDefs) {
-          // KB: 목표잔액 + 전체 지출 예상액 = 초기잔액 (거래 후 자연히 목표잔액에 도달)
-          const initBalance = def.bankCode === '004' ? KB_TARGET + KB_PLANNED_SPENDING : 0;
+          const initBal = def.bankCode === '004' ? 1000000 : 0;
           const acc = await api('POST', '/api/v1/accounts', {
             userId: user.userId,
             bankCode: def.bankCode, bankName: def.bankName,
             accountName: def.accountName,
             accountTypeCode: def.accountTypeCode,
             accountTypeName: def.accountTypeName,
-            accountCreatedDate: '2021-06-01',
-            initialBalance: initBalance,
+            accountCreatedDate: '2024-01-01',
+            initialBalance: initBal,
             dailyTransferLimit: 99999999,
             oneTimeTransferLimit: 99999999,
             currency: 'KRW'
           });
           accounts.push({ ...def, accountNo: acc.accountNo, accountId: acc.accountId ?? acc.id });
-          log(`  [${def.bankName}] ${acc.accountNo} 생성 완료${def.bankCode === '004' ? ` (초기: ${(initBalance).toLocaleString()}원)` : ''}`, 'log-success');
+          log(`  [${def.bankName}] ${acc.accountNo} 개설 완료`, 'log-success');
         }
         results.accounts = accounts.map(a => `${a.bankName}: ${a.accountNo}`);
 
-        // ──── STEP 4: 카드 발급 및 거래내역 생성 ────
-        log(' STEP 4: 카드 발급 및 거래내역 생성 중 (전전달 + 전달 + 이번달)...', 'log-step');
-
-        if (!extAccountNo) {
-          log('  외부 계좌 없음 - 계좌 간 이체로 대체 생성합니다.', 'log-warn');
-          extAccountNo = accounts[1].accountNo; // 신한 계좌를 외부처럼 사용
-        }
-
-        const kbAcc = accounts[0];            // 국민 - 주거래 계좌
-        const kbNo = kbAcc.accountNo;
-        const shNo = accounts[1].accountNo;   // 신한
-
-        // 카드 발급: 주거래 국민 계좌 → 노리2 체크카드(Global, id=2)
+        // ──── STEP 4: 카드 발급 및 3개월 트랜잭션 주입 ────
+        log(' STEP 4: 카드 발급 및 시연용 트랜잭션 기록 시작...', 'log-step');
+        const kbNo = accounts[0].accountNo;
         let primaryCardId = null;
+
         try {
           const kbCardRes = await api('POST', '/api/v1/cards', {
             userId: user.userId,
-            linkedAccountId: kbAcc.accountId,
-            cardProductId: 2           // KB국민 노리2 체크카드(Global)
+            linkedAccountId: accounts[0].accountId,
+            cardProductId: 2
           });
           primaryCardId = kbCardRes.cardId ?? kbCardRes.id;
-          log('  KB국민 노리2 체크카드(Global) 발급 완료', 'log-success');
+          log('  KB국민 노리2 체크카드 발급 완료', 'log-success');
         } catch (e) {
-          log('  ⚠️ KB 카드 발급 실패: ' + e.message, 'log-error');
+          log('  ⚠️ KB 카드 발급 실패', 'log-error');
         }
 
         let txCount = 0;
 
-        // 이체 헬퍼 함수
-        const tx = async (from, to, amount, memo, daysAgo) => {
+        // 헬퍼: 정확한 날짜 포맷 (YYYY-MM-DD) 기반 이체
+        const txOn = async (from, to, amount, memo, y, m, d) => {
           try {
-            const dateStr = dateStrFn(daysAgo);
+            const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
             const timeStr = `${String(randInt(8, 22)).padStart(2, '0')}:${String(randInt(0, 59)).padStart(2, '0')}:00`;
             await api('POST', '/api/v1/transfers', { 
-              fromAccountNo: from, 
-              toAccountNo: to, 
-              amount: parseInt(amount), 
-              memo,
-              transactionDate: dateStr,
-              transactionTime: timeStr
+              fromAccountNo: from, toAccountNo: to, amount: parseInt(amount), memo,
+              transactionDate: dateStr, transactionTime: timeStr
             });
             txCount++;
-          } catch (e) {
-            log(`  ⚠️ 이체 실패: ${memo} — ${e.message}`, 'log-warn');
-          }
+          } catch (e) { }
         };
 
-        // 카드 결제 헬퍼 함수
-        const cardTx = async (amount, merchantId, memo, daysAgo) => {
+        // 헬퍼: 카드 결제 (마이데이터 동기화 시 core.transactions에 자동 반영됨)
+        const cardTxOn = async (amount, merchantId, y, m, d) => {
           if (!primaryCardId) return;
           try {
-            const dateStr = dateStrFn(daysAgo);
+            const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
             const timeStr = `${String(randInt(8, 22)).padStart(2, '0')}:${String(randInt(0, 59)).padStart(2, '0')}:00`;
+            
+            // 카드 승인 트랜잭션 생성
+            // 마이데이터 동기화 시 core.transactions에 merchantName/카테고리와 함께 자동 저장됩니다.
             await api('POST', '/api/v1/card-payments', {
-              cardId: primaryCardId,
-              merchantId: merchantId,
-              amount: parseInt(amount),
-              transactionDate: dateStr,
-              transactionTime: timeStr
+              cardId: primaryCardId, merchantId, amount: parseInt(amount),
+              transactionDate: dateStr, transactionTime: timeStr
             });
+            
             txCount++;
-          } catch (e) {
-            log(`  ⚠️ 카드결제 실패: ${memo} — ${e.message}`, 'log-warn');
+          } catch (e) { }
+        };
+
+        // 다수 건으로 분산 결제
+        const batchCardTx = async (totalAmount, merchantId, count, y, m, minD, maxD) => {
+          const base = Math.floor(totalAmount / count);
+          let remain = totalAmount;
+          for(let i=0; i<count; i++) {
+            const isLast = i === count - 1;
+            // 1원 단위 지출 방지를 위해 무조건 100원 단위 절사
+            const amt = isLast ? remain : Math.floor((base + randInt(-5000, 5000)) / 100) * 100;
+            remain -= amt;
+            const day = randInt(minD, maxD);
+            await cardTxOn(amt, merchantId, y, m, day);
           }
         };
 
-        const dateStrFn = dateStr; // Alias
+        // =======================
+        // 1월 (2026.01)
+        // =======================
+        log('  [2026.01] 1월 거래 기록 생성 중...', 'log-info');
+        // 카드 지출 (총 68만 원)
+        await batchCardTx(220000, 2, 8, 2026, 1, 1, 31); // 배민(ID:2) - 식비
+        await batchCardTx( 80000, 1, 5, 2026, 1, 1, 31); // 스벅(ID:1) - 식비/카페
+        await batchCardTx(180000, 3, 5, 2026, 1, 1, 25); // 이마트(ID:3) - 생활비
+        await batchCardTx( 50000, 6, 2, 2026, 1, 5, 20); // 올리브영(ID:6) - 생활비/뷰티
+        await batchCardTx(100000, 4, 8, 2026, 1, 1, 30); // 카카오T(ID:4) - 교통비
+        await batchCardTx( 50000, 5, 2, 2026, 1, 8, 25); // CGV(ID:5) - 여가
+        
+        // 1월 28일: 급여 입금 (100만 원)
+        await txOn(extAccountNo, kbNo, 1000000, '삼성SSAFY', 2026, 1, 28);
+        // 1월 29일: 고정 지출 (월세, 관리비 = 45만 원)
+        await txOn(kbNo, extAccountNo, 400000, '월세(건물주)', 2026, 1, 29);
+        await txOn(kbNo, extAccountNo,  50000, '관리비',      2026, 1, 29);
 
-        // ── 전전달 (2달 전) 거래 ──
-        // (초기 잔액이 충분하므로 월급 입금 이체 불필요 — 외부 계좌 한도 소진 방지)
-        log('  전전달 거래 생성 중...', 'log-info');
+        // =======================
+        // 2월 (2026.02)
+        // =======================
+        log('  [2026.02] 2월 거래 기록 생성 중...', 'log-info');
+        // 카드 지출 (총 68만 5천 원)
+        await batchCardTx(230000, 2, 8, 2026, 2, 1, 27); // 배민(ID:2) - 식비
+        await batchCardTx( 90000, 1, 5, 2026, 2, 1, 27); // 스벅(ID:1) - 식비/카페
+        await batchCardTx(175000, 3, 5, 2026, 2, 1, 20); // 이마트(ID:3) - 생활비
+        await batchCardTx( 40000, 6, 1, 2026, 2, 5, 10); // 올리브영(ID:6) - 생활비/뷰티
+        await batchCardTx(100000, 4, 8, 2026, 2, 1, 25); // 카카오T(ID:4) - 교통비
+        await batchCardTx( 50000, 5, 2, 2026, 2, 10, 22); // CGV(ID:5) - 여가
 
-        // 고정 지출 (이체)
-        await tx(kbNo, extAccountNo, 650000, '월세',   55);
-        await tx(kbNo, extAccountNo, 58000,  '관리비', 55);
+        // 2월 28일: 급여 입금 (100만 원)
+        await txOn(extAccountNo, kbNo, 1000000, '삼성SSAFY', 2026, 2, 28);
+        // 3월 1일: 2월분 고정 지출 (날짜만 3월 1일)
+        await txOn(kbNo, extAccountNo, 400000, '월세(건물주)', 2026, 3, 1);
+        await txOn(kbNo, extAccountNo,  50000, '관리비',      2026, 3, 1);
 
-        // 카드 결제 (생활비) - merchantId: 1=스타벅스, 2=마트, 3=배민, 4=교통, 5=CGV, 6=올리브영
-        await cardTx(45000, 2, '이마트', 52);
-        await cardTx(32000, 3, '배달의민족', 50);
-        await cardTx(28500, 1, '스타벅스', 49);
-        await cardTx(15000, 4, '카카오T', 47);
-        await cardTx(67000, 6, '올리브영', 45);
-        await cardTx(25000, 5, 'CGV', 41);
+        // =======================
+        // 3월 (2026.03) 1일~27일 (급여 미입금 상태!)
+        // =======================
+        log('  [2026.03] 3월 거래 기록 생성 중...', 'log-info');
+        // 카드 지출 (총 48만 5천 원) -> 모두 더하면 최종 잔액 25만 원 🎯
+        await batchCardTx(210000, 2, 7, 2026, 3, 2, 27); // 식비(배민): 🔴위험 도달 유도
+        await batchCardTx( 75000, 1, 4, 2026, 3, 2, 26); // 식비(스벅) 합하여 대략 95% 소진!
+        await batchCardTx(120000, 3, 5, 2026, 3, 3, 20); // 생활비(마트): 🟡주의 수준 (추천 20만 중 15만)
+        await batchCardTx( 30000, 6, 2, 2026, 3, 4, 15); // 생활비(올영) 합하여 대략 75% 소진!
+        await batchCardTx( 30000, 4, 3, 2026, 3, 5, 25); // 교통비(카카오T): 🟢정상 여유로움
+        await batchCardTx( 20000, 5, 1, 2026, 3, 10, 15); // 여가(CGV): 🟢정상 여유로움
 
-        // ── 전달 (1달 전) 거래 ──
-        log('  전달 거래 생성 중...', 'log-info');
-
-        // 고정 지출
-        await tx(kbNo, extAccountNo, 650000, '월세',   25);
-        await tx(kbNo, extAccountNo, 61000,  '관리비', 25);
-
-        // 생활비 (카드)
-        await cardTx(52000, 2, '이마트', 22);
-        await cardTx(88000, 3, '배달의민족', 20);
-        await cardTx(15000, 4, '카카오T', 18);
-        await cardTx(45000, 6, '올리브영', 15);
-        await cardTx(29000, 1, '스타벅스', 14);
-        await cardTx(22000, 5, 'CGV', 13);
-
-        // ── 이번달 (현재 달) 거래 ──
-        log('  이번달 거래 생성 중...', 'log-info');
-
-        // 고정 지출
-        await tx(kbNo, extAccountNo, 650000, '월세',   2);
-        await tx(kbNo, extAccountNo, 58000,  '관리비', 2);
-
-        // 생활비 (카드)
-        await cardTx(85000, 2, '이마트', 14);
-        await cardTx(32000, 3, '배달의민족', 8);
-        await cardTx(15000, 4, '카카오T', 7);
-        await cardTx(18000, 1, '스타벅스', 3);
-        await cardTx(8000, 6, '올리브영', 1);
-
-        log(`  총 ${txCount}건 거래 생성 완료`, 'log-success');
+        log(`  총 ${txCount}건 결제/이체 트랜잭션 정상 삽입 완료`, 'log-success');
         results.txCount = txCount;
 
-        // ──── STEP 5: 최종 잔액 맞춤 (KB 제외 — 거래 후 자연스럽게 목표잔액 도달) ────
-        log(' STEP 5: 목표 잔액 동기화 중...', 'log-step');
-        const finalAccounts = await api('GET', `/api/v1/accounts?userId=${user.userId}`);
-        
-        for (const def of accountDefs) {
-          const acc = finalAccounts.find(a => a.bankCode === def.bankCode);
-          if (!acc) continue;
-          if (!def.autoSync) {
-            // KB: 거래 누적으로 자연히 목표잔액 도달 — 실제 잔액 로그만 출력
-            log(`  [${def.bankName}] 실제 잔액: ${acc.accountBalance.toLocaleString()}원 (목표: ${def.targetBalance.toLocaleString()}원)`, 'log-success');
-            continue;
-          }
-          const diff = def.targetBalance - acc.accountBalance;
-          if (diff > 0) {
-            await tx(extAccountNo, acc.accountNo, diff, '타행입금', 0);
-          } else if (diff < 0) {
-            await tx(acc.accountNo, extAccountNo, -diff, '타행이체', 0);
-          }
-          log(`  [${def.bankName}] 최종 잔액: ${def.targetBalance.toLocaleString()}원 으로 동기화`, 'log-success');
-        }
-
         // ──── 완료 ────
-        log('데이터 생성 완료!', 'log-step');
+        log('데이터 생성 완료! (시연 준비가 끝났습니다)', 'log-step');
         setStatus('done');
         showResult(results, name, phone);
 
@@ -697,7 +631,7 @@
     <div class="result-item"><div class="result-label">사용자</div><div class="result-value">${name}</div></div>
     <div class="result-item"><div class="result-label">전화번호</div><div class="result-value">${phone}</div></div>
     <div class="result-item"><div class="result-label">fin userId</div><div class="result-value">${r.userId ?? '-'}</div></div>
-    <div class="result-item"><div class="result-label">거래 건수</div><div class="result-value">${r.txCount ?? 0}건</div></div>
+    <div class="result-item"><div class="result-label">트랜잭션 건수</div><div class="result-value">${r.txCount ?? 0}건</div></div>
     ${(r.accounts ?? []).map(a => `<div class="result-item" style="grid-column: span 2;"><div class="result-label">계좌</div><div class="result-value" style="font-size:0.8rem;">${a}</div></div>`).join('')}
   `;
     }

@@ -182,5 +182,13 @@ public class CardCommandFacadeImpl implements CardCommandFacade {
     public java.util.Set<Long> findAllFinCardTransactionIdsByCardId(Long cardId) {
         return cardTransactionRepository.findAllFinCardTransactionIdsByCardId(cardId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Long findLinkedAccountId(Long internalCardId) {
+        return cardRepository.findByCardId(internalCardId)
+                .map(Card::getLinkedAccountId)
+                .orElse(null);
+    }
 }
 
