@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { investService } from '@/services/investService';
-import { onboardingService } from '@/services/onboardingService';
 import type {
   EtfProduct,
   InvestmentAccount,
@@ -22,7 +21,6 @@ interface InvestState {
 
   // 액션
   fetchInvestData: () => Promise<void>;
-  connectAccount: (pin: string) => Promise<void>;
   placeOrder: (req: PlaceOrderRequest) => Promise<void>;
   reset: () => void;
 }
@@ -37,7 +35,7 @@ export const useInvestStore = create<InvestState>((set, get) => ({
   activeAccountId: null,
   error: null,
 
-  /** 투자 데이터 전체 로드 (연동 여부 확인 포함) */
+  /** 투자 데이터 전체 로드 (연동 여부 확인 및 자동 연동 포함) */
   fetchInvestData: async () => {
     const userId = useAuthStore.getState().userId;
     if (!userId) return;
@@ -49,8 +47,24 @@ export const useInvestStore = create<InvestState>((set, get) => ({
       const isLinked = (connectionRes.items?.length ?? 0) > 0;
 
       if (!isLinked) {
-        set({ isLinked: false, isLoading: false });
-        return;
+        try {
+          // 증권 계좌가 존재하는지 서버에서 체크 후 백그라운드 자동 연동
+          await investService.createConnection(userId, {
+            brokerCode: 'SANDBOX',
+            accountAlias: '내 POCO 투자계좌',
+          });
+          
+          // 연동 직후 투자 정보 재호출
+          return get().fetchInvestData();
+        } catch (err: any) {
+          console.error('Auto connection failed:', err);
+          let msg = '증권 계좌가 없습니다. 증권 계좌를 개설해주세요.';
+          if (err.response?.data?.message) {
+            msg = err.response.data.message;
+          }
+          set({ isLinked: false, isLoading: false, error: msg });
+          return;
+        }
       }
 
       // 2. 증권 계좌 목록
@@ -79,84 +93,7 @@ export const useInvestStore = create<InvestState>((set, get) => ({
       set({ isLoading: false, error: '투자 정보를 불러오지 못했습니다.' });
     }
   },
-
-  /** 증권 계좌 연동 (PIN 검증 → verificationToken → createConnection) */
-  connectAccount: async (pin: string) => {
-    const userId = useAuthStore.getState().userId;
-    if (!userId) return;
-    set({ isLoading: true, error: null });
-
-    try {
-      // 0. bank_integration 마이데이터 계좌 중 증권계좌가 있는지 확인
-      const myAccountsRes = await onboardingService.getAccounts(userId);
-      const accountsList = myAccountsRes?.items || myAccountsRes?.data?.items || [];
-      const SECURITIES_BANK_CODES = [
-        '209', // 유안타증권
-        '218', // KB증권(구 현대증권)
-        '225', // IBK투자증권
-        '227', // KTB투자증권
-        '238', // 미래에셋증권
-        '240', // 삼성증권
-        '243', // 한국투자증권
-        '247', // NH투자증권
-        '261', // 교보증권
-        '262', // 하이투자증권
-        '263', // 현대차증권
-        '264', // 키움증권
-        '265', // 이베스트투자증권
-        '266', // SK증권
-        '267', // 대신증권
-        '269', // 한화투자증권
-        '270', // 하나증권
-        '271', // 토스증권
-        '278', // 신한투자증권
-        '279', // DB금융투자
-        '280', // 유진투자증권
-        '287', // 메리츠증권
-        '290', // KB증권
-        '291', // 코리아에셋투자증권
-        '292', // 카카오페이증권
-        'SANDBOX',
-      ];
-      const hasSecuritiesAccount = accountsList.some(
-        (acc: any) =>
-          SECURITIES_BANK_CODES.includes(acc.bankCode) ||
-          acc.accountTypeName?.includes('증권') ||
-          acc.accountTypeCode === 'S'
-      );
-
-      if (!hasSecuritiesAccount) {
-        set({
-          isLoading: false,
-          error: '증권 계좌가 없습니다. 증권 계좌를 개설해주세요.',
-        });
-        return;
-      }
-
-      // 1. PIN 검증 → verificationToken 발급
-      const pinRes = await investService.verifyPin(userId, pin, 'INVEST_CONNECTION');
-      if (!pinRes.verificationToken) throw new Error('verificationToken 발급 실패');
-
-      // 2. 계좌 연동 생성
-      await investService.createConnection(userId, {
-        brokerCode: 'SANDBOX',
-        accountAlias: '내 POCO 투자계좌',
-        verificationToken: pinRes.verificationToken,
-      });
-
-      // 3. 연동 후 데이터 새로고침
-      await get().fetchInvestData();
-    } catch (err: any) {
-      console.error('connectAccount failed:', err);
-      const isPinError = err?.response?.data?.code === 'E1001' || err?.response?.status === 401;
-      set({ 
-        isLoading: false, 
-        error: isPinError ? '잘못된 PIN 번호입니다.' : '증권 서버 연동에 실패했습니다. (500)' 
-      });
-      throw err;
-    }
-  },
-
+  // connectAccount removed
   /** ETF 매수 / 매도 주문 */
   placeOrder: async (req: PlaceOrderRequest) => {
     set({ isOrdering: true, error: null });

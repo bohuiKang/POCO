@@ -9,4 +9,6 @@ public interface CardCommandFacade {
     boolean existsByFinCardTransactionId(Long finCardTransactionId);
     /** N+1 제거: 카드별 기존 finCardTransactionId 배치 조회 */
     Set<Long> findAllFinCardTransactionIdsByCardId(Long cardId);
+    /** 카드에 연결된 계좌 내부 ID 조회 (없으면 null) */
+    Long findLinkedAccountId(Long internalCardId);
 }

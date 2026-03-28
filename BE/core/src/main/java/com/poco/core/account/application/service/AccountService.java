@@ -35,9 +35,7 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public PaginationResponse<AccountResponse> getAccounts(Long userId, Pageable pageable) {
-        List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId).stream()
-                .filter(a -> !isSecuritiesAccount(a))  // 증권 계좌 제외
-                .collect(Collectors.toList());
+        List<PocoAccount> accounts = pocoAccountRepository.findAllByUserId(userId);
 
         int start = (int) pageable.getOffset();
         int end = Math.min((start + pageable.getPageSize()), accounts.size());
@@ -71,7 +69,6 @@ public class AccountService {
     @Transactional(readOnly = true)
     public List<AccountResponse> getAccounts(Long userId) {
         return pocoAccountRepository.findAllByUserId(userId).stream()
-                .filter(a -> !isSecuritiesAccount(a))  // 증권 계좌 제외
                 .map(AccountResponse::from)
                 .collect(Collectors.toList());
     }

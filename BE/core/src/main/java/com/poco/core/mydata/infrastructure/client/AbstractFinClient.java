@@ -41,14 +41,9 @@ public abstract class AbstractFinClient {
 
     protected String buildUrlWithParams(String baseUrl, String from, String to) {
         StringBuilder url = new StringBuilder(baseUrl);
-        if (from != null || to != null) {
-            url.append("?");
-            if (from != null) url.append("from=").append(from);
-            if (to != null) {
-                if (from != null) url.append("&");
-                url.append("to=").append(to);
-            }
-        }
+        url.append("?size=1000"); // 6개월치 내역을 모두 가져오기 위해 사이즈 넉넉하게 지정
+        if (from != null) url.append("&from=").append(from);
+        if (to != null) url.append("&to=").append(to);
         return url.toString();
     }
 }

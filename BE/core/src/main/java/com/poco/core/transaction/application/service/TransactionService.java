@@ -32,7 +32,7 @@ public class TransactionService {
     private final SubCategoryRepository subCategoryRepository;
 
     public List<TransactionResponse> getTransactions(Long userId) {
-        return transactionRepository.findAllByUserId(userId).stream()
+        return transactionRepository.findAllByUserIdOrderByTransactionAtDescTransactionIdDesc(userId).stream()
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());
     }
@@ -50,8 +50,7 @@ public class TransactionService {
     }
 
     public List<TransactionResponse> getRecentTransactions(Long userId, int limit) {
-        return transactionRepository.findAllByUserId(userId).stream()
-                .sorted(Comparator.comparing(Transaction::getTransactionAt).reversed())
+        return transactionRepository.findAllByUserIdOrderByTransactionAtDescTransactionIdDesc(userId).stream()
                 .limit(limit)
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());

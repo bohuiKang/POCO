@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 
 @Repository
 public interface JpaTransactionRepository extends JpaRepository<Transaction, Long>, TransactionRepository {
-    List<Transaction> findAllByUserIdOrderByTransactionAtDesc(Long userId);
+    List<Transaction> findAllByUserIdOrderByTransactionAtDescTransactionIdDesc(Long userId);
     List<Transaction> findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(Long userId, LocalDateTime start, LocalDateTime end);
     List<Transaction> findAllByAccountIdOrderByTransactionAtDesc(Long accountId);
     List<Transaction> findAllByCardIdOrderByTransactionAtDesc(Long cardId);

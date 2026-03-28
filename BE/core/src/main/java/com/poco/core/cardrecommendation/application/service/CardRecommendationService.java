@@ -57,7 +57,7 @@ public class CardRecommendationService {
             java.time.LocalDateTime end = start.plusMonths(1).minusSeconds(1);
             transactions = transactionRepository.findAllByUserIdAndTransactionAtBetweenOrderByTransactionAtDesc(userId, start, end);
         } else {
-            transactions = transactionRepository.findAllByUserIdOrderByTransactionAtDesc(userId);
+            transactions = transactionRepository.findAllByUserIdOrderByTransactionAtDescTransactionIdDesc(userId);
         }
 
         // categoryId → categoryName 매핑 (AI 서버는 카테고리명을 기대함)

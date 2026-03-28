@@ -26,8 +26,8 @@ export interface TransactionPage {
 }
 
 export const transactionService = {
-  getTransactions: async (userId: number): Promise<TransactionPage> => {
-    const res = await apiClient.get<TransactionPage>(`/v1/transactions/users/${userId}`);
+  getTransactions: async (userId: number, page: number = 0): Promise<TransactionPage> => {
+    const res = await apiClient.get<TransactionPage>(`/v1/transactions/users/${userId}?page=${page}&size=20`);
     return res.data;
   },
 

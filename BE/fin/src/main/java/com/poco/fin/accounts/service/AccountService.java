@@ -68,7 +68,7 @@ public class AccountService {
         if (from != null && to != null && from.isAfter(to)) {
             throw new FinException(ErrorCode.INVALID_DATE_RANGE);
         }
-        LocalDate resolvedFrom = from != null ? from : LocalDate.now().minusMonths(1);
+        LocalDate resolvedFrom = from != null ? from : LocalDate.now().minusMonths(6);
         LocalDate resolvedTo = to != null ? to : LocalDate.now();
 
         return PageResponse.from(

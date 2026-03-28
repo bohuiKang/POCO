@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { transactionService, type Transaction, type TransactionPage } from '@/services/transactionService';
 import { getCategoryImage } from '@/lib/categoryUtils';
@@ -43,22 +43,66 @@ function groupByDate(txList: Transaction[]) {
 export default function TransactionPage() {
   const navigate = useNavigate();
   const { userId } = useAuthStore();
-  const [data, setData] = useState<TransactionPage | null>(null);
-  const [loading, setLoading] = useState(true);
+  
+  const [items, setItems] = useState<Transaction[]>([]);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const observerTarget = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const fetchTransactions = useCallback(async (pageNum: number) => {
     if (!userId) return;
-    setLoading(true);
-    transactionService.getTransactions(userId)
-      .then((res) => {
-        setData(res);
-      })
-      .catch(() => setData(null))
-      .finally(() => setLoading(false));
+    try {
+      if (pageNum === 0) setInitialLoading(true);
+      else setLoadingMore(true);
+
+      const res = await transactionService.getTransactions(userId, pageNum);
+      setItems(prev => {
+        if (pageNum === 0) return res.items;
+        const newItems = [...prev, ...res.items];
+        // 중복 제거 방어 코드
+        return Array.from(new Map(newItems.map(item => [item.transactionId, item])).values());
+      });
+      setHasMore(res.page < res.totalPages - 1);
+    } catch (err) {
+      console.error(err);
+      if (pageNum === 0) setItems([]);
+      setHasMore(false);
+    } finally {
+      if (pageNum === 0) setInitialLoading(false);
+      else setLoadingMore(false);
+    }
   }, [userId]);
 
-  const transactions = data?.items ?? [];
-  const grouped = groupByDate(transactions);
+  useEffect(() => {
+    setPage(0);
+    setHasMore(true);
+    fetchTransactions(0);
+  }, [fetchTransactions]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore && !initialLoading) {
+          setPage(prev => {
+            const next = prev + 1;
+            fetchTransactions(next);
+            return next;
+          });
+        }
+      },
+      { threshold: 0.1 }
+    );
+    
+    if (observerTarget.current) {
+      observer.observe(observerTarget.current);
+    }
+    
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, initialLoading, fetchTransactions]);
+
+  const grouped = groupByDate(items);
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -71,13 +115,13 @@ export default function TransactionPage() {
       </div>
 
       <div className="flex-1 px-4 py-4">
-        {loading ? (
+        {initialLoading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4, 5].map(i => (
               <div key={i} className="animate-pulse bg-slate-100 h-14 rounded-2xl" />
             ))}
           </div>
-        ) : transactions.length === 0 ? (
+        ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <Zap className="w-8 h-8 text-slate-200" />
             <p className="text-sm font-bold text-muted-foreground">최근 거래 내역이 없습니다</p>
@@ -130,6 +174,12 @@ export default function TransactionPage() {
                 </div>
               </div>
             ))}
+            
+            {hasMore && (
+              <div ref={observerTarget} className="h-10 flex items-center justify-center">
+                {loadingMore && <span className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>}
+              </div>
+            )}
           </div>
         )}
       </div>

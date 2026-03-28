@@ -175,15 +175,15 @@ public class DashboardService {
 
     /**
      * 카테고리 소진율에 따라 경고 색상을 반환합니다.
-     * < 70%  → NORMAL  (#51CF66 초록)
-     * 70~90% → CAUTION (#FCC419 주황)
+     * < 50%  → NORMAL  (#51CF66 초록)
+     * 50~90% → CAUTION (#FCC419 주황)
      * ≥ 90%  → DANGER  (#FF6B6B 빨강)
      */
     private String resolveChipColor(java.math.BigDecimal spent, java.math.BigDecimal budget) {
         if (budget == null || budget.compareTo(java.math.BigDecimal.ZERO) == 0) return "#51CF66";
         double ratio = spent.divide(budget, 4, java.math.RoundingMode.HALF_UP).doubleValue();
         if (ratio >= 0.9) return "#FF6B6B";  // DANGER
-        if (ratio >= 0.7) return "#FCC419";  // CAUTION
+        if (ratio >= 0.5) return "#FCC419";   // CAUTION (50% 이상)
         return "#51CF66";                     // NORMAL
     }
 }

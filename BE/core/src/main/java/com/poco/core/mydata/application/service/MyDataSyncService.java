@@ -6,7 +6,6 @@ import com.poco.core.account.api.facade.AccountSyncDto;
 import com.poco.core.mydata.infrastructure.client.FinAccountClient;
 import com.poco.core.card.api.facade.CardCommandFacade;
 import com.poco.core.card.api.facade.CardSyncDto;
-import com.poco.core.card.api.facade.CardTransactionSyncDto;
 import com.poco.core.mydata.infrastructure.client.FinCardClient;
 import com.poco.core.transaction.api.facade.TransactionCommandFacade;
 import com.poco.core.transaction.api.facade.TransactionSyncDto;
@@ -62,7 +61,10 @@ public class MyDataSyncService {
             java.util.concurrent.CompletableFuture<Void> accountsFuture = java.util.concurrent.CompletableFuture.runAsync(() -> syncAccounts(bankUserId, userId), myDataSyncExecutor);
             java.util.concurrent.CompletableFuture<Void> cardsFuture = java.util.concurrent.CompletableFuture.runAsync(() -> syncCards(bankUserId, userId), myDataSyncExecutor);
             java.util.concurrent.CompletableFuture.allOf(accountsFuture, cardsFuture).join();
-            log.info("Full sync completed for bankUserId: {}", bankUserId);
+            // sync 완료 후: CHECK_CARD와 동시각/동금액 중복 WITHDRAWAL_TRANSFER 일괄 삭제
+            int removed = transactionCommandFacade.deduplicateWithdrawalTransfers();
+            log.info("Full sync completed for bankUserId: {}. Removed {} duplicate withdrawal transfers.", bankUserId, removed);
+
 
             if (userId != null) {
                 try {
@@ -251,18 +253,21 @@ public class MyDataSyncService {
         List<Map<String, Object>> finTxList = finCardClient.getTransactionsByCardId(finCardId, null, null);
         if (finTxList == null) return;
 
-        // N+1 제거: 카드별 기존 finCardTransactionId를 한 번에 조회
-        Set<Long> existingFinIds = cardCommandFacade.findAllFinCardTransactionIdsByCardId(internalCardId);
-        java.util.List<CardTransactionSyncDto> dtoList = new java.util.ArrayList<>();
+        // 카드 내역을 별도 카드 테이블이 아닌 transactions 테이블에 직접 저장합니다.
+        // 이미 해당 카드 내역이 transactions 테이블에 저장됐는지를 transactionUniqueNo로 판단합니다.
+        java.util.List<TransactionSyncDto> dtoList = new java.util.ArrayList<>();
+
+        // 연결 계좌 내부 ID 조회 (중복 출금이체 제거 시 accountId 필요)
+        Long linkedAccountId = cardCommandFacade.findLinkedAccountId(internalCardId);
 
         for (Map<String, Object> finTx : finTxList) {
             try {
                 Object txIdObj = finTx.get("cardTransactionId");
                 if (txIdObj == null) continue;
-                Long finTxId = ((Number) txIdObj).longValue();
 
-                // Set 조회 (O(1)) — DB 왕복 없음
-                if (existingFinIds.contains(finTxId)) {
+                String txUniqueNo = (String) finTx.get("transactionUniqueNo");
+                // 이미 transactions 테이블에 해당 카드 내역이 존재하면 스킵
+                if (txUniqueNo != null && transactionCommandFacade.existsByTransactionUniqueNo(txUniqueNo)) {
                     continue;
                 }
 
@@ -272,19 +277,26 @@ public class MyDataSyncService {
                 String txDateStr = (String) finTx.get("transactionDate");
                 String txTimeStr = (String) finTx.get("transactionTime");
 
-                CardTransactionSyncDto txDto = CardTransactionSyncDto.builder()
-                        .cardId(internalCardId)
-                        .finCardTransactionId(finTxId)
-                        .transactionUniqueNo((String) finTx.get("transactionUniqueNo"))
-                        .categoryId(finTx.get("categoryId") != null ? ((Number) finTx.get("categoryId")).longValue() : null)
-                        .categoryName((String) finTx.get("categoryName"))
-                        .merchantId(finTx.get("merchantId") != null ? ((Number) finTx.get("merchantId")).longValue() : null)
-                        .merchantName((String) finTx.get("merchantName"))
-                        .bankUserId(bankUserId)
+                // 카드사에서 내려오는 categoryId를 POCO내부 카테고리와 매핑
+                Long finCategoryId = finTx.get("categoryId") != null ? ((Number) finTx.get("categoryId")).longValue() : null;
+                Long mainCategoryId = mapFinCategoryToMain(finCategoryId);
+
+                TransactionSyncDto txDto = TransactionSyncDto.builder()
+                        .accountId(linkedAccountId)
+                        .finTransactionId(null) // 카드 내역은 finTransactionId 없음
+                        .transactionUniqueNo(txUniqueNo)
                         .transactionDate(txDateStr != null ? LocalDate.parse(txDateStr) : LocalDate.now())
                         .transactionTime(txTimeStr != null ? LocalTime.parse(txTimeStr) : LocalTime.now())
+                        .transactionType("CHECK_CARD")
+                        .transactionTypeName("카드결제")
                         .transactionBalance(balance)
-                        .cardStatus((String) finTx.get("cardStatus"))
+                        .transactionAfterBalance(BigDecimal.ZERO)
+                        .transactionSummary((String) finTx.get("merchantName"))
+                        .merchantName((String) finTx.get("merchantName"))
+                        .mainCategoryId(mainCategoryId)
+                        .subCategoryId(null)
+                        .bankUserId(bankUserId)
+                        .isCheckCardPayment(true)
                         .build();
                 dtoList.add(txDto);
             } catch (Exception e) {
@@ -292,8 +304,28 @@ public class MyDataSyncService {
             }
         }
         if (!dtoList.isEmpty()) {
-            cardCommandFacade.saveAllCardTransactions(dtoList, userId);
+            transactionCommandFacade.saveAllTransactions(dtoList, userId);
         }
+    }
+
+    /**
+     * fin 서버 카드 categoryId → POCO 코어 mainCategoryId 매핑
+     *
+     * fin DB merchants 테이블 실제 값 (merchant_id = category_id):
+     *   1=스타벅스(카페), 2=배달의민족(배달), 3=이마트(마트),
+     *   4=카카오T(교통), 5=CGV(문화), 6=올리브영(뷰티)
+     *
+     * POCO 내부 카테고리: 1=식비, 2=생활비, 3=교통비, 4=주거/고정비, 5=여가, 6=의료, 7=저축
+     */
+    private Long mapFinCategoryToMain(Long finCategoryId) {
+        if (finCategoryId == null) return null;
+        return switch (finCategoryId.intValue()) {
+            case 1, 2 -> 1L; // 스타벅스(카페)/배달의민족(배달) → 식비
+            case 3, 6 -> 2L; // 이마트(마트)/올리브영(뷰티) → 생활비
+            case 4 -> 3L;    // 카카오T(교통) → 교통비
+            case 5 -> 5L;    // CGV(문화) → 여가
+            default -> null;
+        };
     }
 }
 

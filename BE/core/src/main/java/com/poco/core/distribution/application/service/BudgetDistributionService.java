@@ -321,37 +321,50 @@ public class BudgetDistributionService {
         }
         PocoAccount main = mainOpt.get();
 
-        // 각 항목별 이체 실행 (graceful: 실패해도 나머지 계속)
-        // 스윕 아이템은 위 removeIf로 이미 제거되어 이 루프에 포함되지 않음
-        int successCount = 0;
-        for (BudgetDistributionProposalItem item : proposal.getItems()) {
-            try {
-                BigDecimal amount = item.getAmount();
-                if (amount.compareTo(BigDecimal.ZERO) > 0) {
-                    finTransferClient.transfer(
-                            main.getAccountNo(),
-                            item.getAccountNo(),
-                            amount,
-                            "POCO 초기분배 - " + item.getCategoryLabel()
-                    );
-                } else if (amount.compareTo(BigDecimal.ZERO) < 0) {
-                    finTransferClient.transfer(
-                            item.getAccountNo(),
-                            main.getAccountNo(),
-                            amount.abs(),
-                            "POCO 초기회수 - " + item.getCategoryLabel()
-                    );
+        // 목표 이체 금액 총합 및 잔액 비교
+        BigDecimal available = main.getAccountBalance() != null ? main.getAccountBalance() : BigDecimal.ZERO;
+        BigDecimal totalNeeded = proposal.getItems().stream()
+                .filter(i -> i.getAmount().compareTo(BigDecimal.ZERO) > 0)
+                .map(BudgetDistributionProposalItem::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // 잔액이 총액보다 부족하면 실제 이체 루프를 건너뜀 (제안은 CONFIRMED 로 저장)
+        if (available.compareTo(totalNeeded) < 0) {
+            log.warn("Initial distribution transfer skipped — insufficient balance. Required: {}, Available: {}", totalNeeded, available);
+        } else {
+            // 각 항목별 이체 실행 (graceful: 실패해도 나머지 계속)
+            // 스윕 아이템은 위 removeIf로 이미 제거되어 이 루프에 포함되지 않음
+            int successCount = 0;
+            for (BudgetDistributionProposalItem item : proposal.getItems()) {
+                try {
+                    BigDecimal amount = item.getAmount();
+                    if (amount.compareTo(BigDecimal.ZERO) > 0) {
+                        finTransferClient.transfer(
+                                main.getAccountNo(),
+                                item.getAccountNo(),
+                                amount,
+                                "POCO 초기분배 - " + item.getCategoryLabel()
+                        );
+                    } else if (amount.compareTo(BigDecimal.ZERO) < 0) {
+                        finTransferClient.transfer(
+                                item.getAccountNo(),
+                                main.getAccountNo(),
+                                amount.abs(),
+                                "POCO 초기회수 - " + item.getCategoryLabel()
+                        );
+                    }
+                    successCount++;
+                } catch (Exception e) {
+                    log.warn("Initial distribution transfer failed for accountNo: {}, amount: {}, reason: {}",
+                            item.getAccountNo(), item.getAmount(), e.getMessage());
                 }
-                successCount++;
-            } catch (Exception e) {
-                log.warn("Initial distribution transfer failed for accountNo: {}, amount: {}, reason: {}",
-                        item.getAccountNo(), item.getAmount(), e.getMessage());
             }
+            log.info("Initial distribution transfer completed for userId: {} — {}/{} transfers succeeded",
+                    userId, successCount, proposal.getItems().size());
         }
 
         proposal.confirm();
-        log.info("Initial distribution completed for userId: {} — {}/{} transfers succeeded",
-                userId, successCount, proposal.getItems().size());
+        log.info("Initial distribution confirmation completed for userId: {}", userId);
     }
 
     /**
