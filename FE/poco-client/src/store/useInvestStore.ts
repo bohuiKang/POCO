@@ -54,6 +54,9 @@ export const useInvestStore = create<InvestState>((set, get) => ({
             accountAlias: '내 POCO 투자계좌',
           });
           
+          // 연동 직후 잔액 최신화 (초기 연동 시 잔액 0원 나오는 문제 해결)
+          try { await investService.syncInvestmentBalance(userId); } catch (e) {}
+
           // 연동 직후 투자 정보 재호출
           return get().fetchInvestData();
         } catch (err: any) {
