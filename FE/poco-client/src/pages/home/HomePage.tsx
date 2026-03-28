@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   ChevronRight,
   PieChart,
-  Receipt,
   BarChart3,
 } from 'lucide-react';
 import type {
@@ -457,20 +456,6 @@ function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBu
           {chip.spentAmount.toLocaleString()} / {chip.budgetAmount.toLocaleString()}원 · {pct}%
         </p>
       </div>
-    </div>
-  );
-}
-
-/* ── 서브 컴포넌트: 최근 거래 행 ── */
-function TransactionRow({ tx }: { tx: DashboardTransaction }) {
-  return (
-    <div className="flex items-center justify-between px-4 py-3.5">
-      <span className="text-sm font-bold text-foreground truncate max-w-[60%]">
-        {tx.merchantName}
-      </span>
-      <span className="text-sm font-black text-foreground">
-        -{tx.transactionAmount.toLocaleString()}원
-      </span>
     </div>
   );
 }
