@@ -51,7 +51,7 @@ const BANK_IMAGE_MAP: Record<string, string> = {
   국민: kb, 국민은행: kb, 'KB국민': kb, 'KB국민은행': kb,
   우리: woori, 우리은행: woori,
   하나: hana, 하나은행: hana,
-  농협: nh, 'NH농협': nh, 'NH농협은행': nh,
+  농협: nh, 'NH농협': nh, 'NH농협은행': nh, '농협은행': nh,
   카카오: kakaoBank, 카카오뱅크: kakaoBank,
   토스: toss, 토스뱅크: toss,
   IBK: ibk, 기업: ibk, IBK기업은행: ibk,
@@ -128,7 +128,7 @@ const CARD_IMAGE_MAP: Record<string, string> = {
   현대카드: hyundaiCard,
   롯데카드: lotteCard,
   'BC카드': bcCard,
-  
+
   // MyDataConnectionStep용 영문/한글 혼합 ID
   'samsung-card': samsungCard,
   삼성: samsungCard,
@@ -158,7 +158,7 @@ const CARD_COLOR_MAP: Record<string, string> = {
   현대카드: 'bg-black text-white',
   롯데카드: 'bg-red-500 text-white',
   'BC카드': 'bg-red-700 text-white',
-  
+
   // MyDataConnectionStep용 영문/한글 혼합 ID
   'samsung-card': 'bg-blue-700 text-white',
   삼성: 'bg-blue-700 text-white',

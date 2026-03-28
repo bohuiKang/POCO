@@ -4,6 +4,7 @@ import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { ONBOARDING_MESSAGES as MSG } from "@/constants/messages/onboarding";
 import BottomCTA from "@/components/common/BottomCTA";
 import SelectBottomSheet from "@/components/common/SelectBottomSheet";
+import InstitutionIcon from "@/components/common/InstitutionIcon";
 
 // 은행 정보 데이터
 const BANKS_DATA = [
@@ -33,7 +34,7 @@ export const AccountVerificationStep = () => {
       alert("본인인증 정보가 없습니다. 다시 시도해주세요.");
       return;
     }
-    
+
     setLoading(true);
     try {
       console.log("계좌 인증 요청 시도:", { identityVerificationId, bankName, accountNumber });
@@ -49,7 +50,7 @@ export const AccountVerificationStep = () => {
         accountNo: accountNumber,
         accountHolderName: tempUser?.name?.trim() || "본인",
       });
-      
+
       console.log("계좌 인증 요청 성공:", res);
       setLocalId(res.bankAccountVerificationId);
       setBankAccountVerificationId(res.bankAccountVerificationId);
@@ -91,7 +92,7 @@ export const AccountVerificationStep = () => {
               <h1 className="text-2xl text-slate-900 font-semibold tracking-tight whitespace-pre-line">
                 {MSG.TITLE.ACCOUNT}
               </h1>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="whitespace-pre-line mt-2 text-sm text-slate-400">
                 {MSG.DESC.ACCOUNT_REQ}
               </p>
             </header>
@@ -103,12 +104,19 @@ export const AccountVerificationStep = () => {
                 </label>
                 <button
                   onClick={() => setIsBankSheetOpen(true)}
-                  className={`${inputBaseClasses} text-left font-medium ${!bankName && "text-slate-400"}`}
+                  className={`${inputBaseClasses} flex items-center gap-3 text-left font-medium ${!bankName && "text-slate-400"}`}
                 >
-                  {bankName || MSG.PLACEHOLDER.BANK_CODE}
+                  {bankName ? (
+                    <>
+                      <InstitutionIcon type="bank" name={bankName} size="w-8 h-8" />
+                      <span>{bankName}</span>
+                    </>
+                  ) : (
+                    MSG.PLACEHOLDER.BANK_CODE
+                  )}
                 </button>
               </div>
-              
+
               <div className="space-y-2">
                 <label className="text-[11px] text-slate-400 uppercase tracking-widest ml-1">
                   계좌 번호
@@ -129,6 +137,7 @@ export const AccountVerificationStep = () => {
               <SelectBottomSheet
                 title="은행 선택"
                 items={BANK_NAMES}
+                institutionType="bank"
                 onSelect={(selected: string) => {
                   setBankName(selected);
                   setIsBankSheetOpen(false);
