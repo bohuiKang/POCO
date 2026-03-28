@@ -127,8 +127,13 @@ export const BudgetReviewStep = () => {
   const currentTotal = accountItems.reduce((s, b) => s + b.amount, 0);
   const remaining = totalSalary - currentTotal;
   const isOver = currentTotal > totalSalary;
+
+  // 카테고리 중복 체크
+  const categoryIds = accountItems.map((item) => item.mainCategoryId);
+  const isDuplicate = new Set(categoryIds).size !== categoryIds.length;
+
   // AI는 통장 수만큼만 배분하고 남은 금액은 주거래 계좌 보관 → 전액 일치 불필요
-  const isValid = accountItems.length > 0 && !isOver && !fetching;
+  const isValid = accountItems.length > 0 && !isOver && !isDuplicate && !fetching;
 
   const handleConfirm = async () => {
     if (!userId || !budgetRecommendationId) return;
@@ -327,6 +332,12 @@ export const BudgetReviewStep = () => {
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-6 bg-gradient-to-t from-background via-background to-transparent z-20 flex flex-col items-center">
+        {isDuplicate && (
+          <div className="flex items-center gap-1.5 text-red-500 font-bold text-sm mb-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <AlertCircle className="w-4 h-4" />
+            <span>카테고리가 중복되었습니다.</span>
+          </div>
+        )}
         <BottomCTA onClick={handleConfirm} disabled={!isValid || loading}>
           {loading ? "저장 중..." : "최종 확정"}
         </BottomCTA>
