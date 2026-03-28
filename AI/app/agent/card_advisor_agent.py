@@ -14,6 +14,7 @@ from app.models.card_candidate import CardCandidate
 from app.services.card_ranker import rank_cards
 from app.services.caution_generator import generate_cautions
 from app.services.card_retriever import get_retriever
+from app.services.card_db_validator import validate_card_exists, validate_card_name
 
 def analyze_node(state: AgentState) -> dict:
     """비즈니스 로직을 통해 카드들을 평가하고 순위를 매깁니다."""
@@ -86,11 +87,65 @@ def advise_node(state: AgentState) -> dict:
     return {"raw_response": raw_text}
 
 def validate_node(state: AgentState) -> dict:
-    """출력이 올바른 JSON 구조인지 검사합니다."""
+    """출력이 올바른 JSON 구조이고, 비즈니스 규칙 및 실제 카드 DB와 일치하는지 검증합니다."""
     try:
         parsed = json.loads(state["raw_response"])
-        # 여기서 추가적으로 Pydantic 모델 파싱 테스트도 가능 (SimulationResponse)
-        # (생략: pydantic 파싱은 API 라우터 층에서 혹은 여기서 수행 가능)
+
+        # 1. 최상위 필수 필드 존재 여부 확인
+        required_keys = {"summary", "recommended_card", "reasons", "comparison", "cautions", "next_actions"}
+        missing = required_keys - set(parsed.keys())
+        if missing:
+            raise ValueError(f"필수 필드 누락: {missing}")
+
+        # 2. recommended_card 내부 필드 검증
+        card = parsed.get("recommended_card", {})
+        for field in ["card_id", "card_name", "expected_benefit", "monthly_limit"]:
+            if field not in card:
+                raise ValueError(f"recommended_card.{field} 필드 누락")
+
+        # 3. 숫자 타입 검증
+        if not isinstance(card.get("expected_benefit"), (int, float)):
+            raise ValueError(f"recommended_card.expected_benefit이 숫자가 아님: {card.get('expected_benefit')}")
+        if not isinstance(card.get("monthly_limit"), (int, float)):
+            raise ValueError(f"recommended_card.monthly_limit이 숫자가 아님: {card.get('monthly_limit')}")
+
+        # 4. 리스트 필드가 비어있지 않은지 확인
+        if not parsed.get("reasons"):
+            raise ValueError("reasons가 비어 있음 — 추천 이유가 최소 1개는 있어야 함")
+
+        # 5. 후보 카드 목록 교차 검증 (analyze_node에서 계산한 ranked_cards 기준)
+        valid_card_ids = {str(c["card_id"]) for c in state.get("ranked_cards", [])}
+        recommended_id = str(card.get("card_id"))
+        if valid_card_ids and recommended_id not in valid_card_ids:
+            raise ValueError(
+                f"추천 카드 ID({recommended_id})가 후보 카드 목록에 없음 — LLM 환각 의심. "
+                f"유효한 ID 목록: {valid_card_ids}"
+            )
+
+        # 6. [DB 검증] recommended_card — 실제 카드 DB에 존재·ACTIVE 상태·이름 일치 여부 확인
+        db_exist_err = validate_card_exists(recommended_id)
+        if db_exist_err:
+            raise ValueError(f"[DB 검증] recommended_card: {db_exist_err}")
+        
+        db_name_err = validate_card_name(recommended_id, card.get("card_name", ""))
+        if db_name_err:
+            raise ValueError(f"[DB 검증] recommended_card: {db_name_err}")
+
+        # 7. comparison 배열의 카드 ID도 교차 검증 + DB 검증
+        for comp in parsed.get("comparison", []):
+            comp_id = str(comp.get("card_id"))
+            if valid_card_ids and comp_id not in valid_card_ids:
+                raise ValueError(
+                    f"comparison 카드 ID({comp_id})가 후보 카드 목록에 없음 — LLM 환각 의심"
+                )
+            comp_db_err = validate_card_exists(comp_id)
+            if comp_db_err:
+                raise ValueError(f"[DB 검증] comparison 카드: {comp_db_err}")
+            
+            comp_name_err = validate_card_name(comp_id, comp.get("card_name", ""))
+            if comp_name_err:
+                raise ValueError(f"[DB 검증] comparison 카드: {comp_name_err}")
+
         return {"parsed_json": parsed, "error": ""}
     except Exception as e:
         return {"error": str(e), "retry_count": state.get("retry_count", 0) + 1}
