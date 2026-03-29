@@ -34,6 +34,13 @@ public class BudgetDistributionProposal {
     @Builder.Default
     private String status = "PENDING"; // PENDING / CONFIRMED / CANCELLED
 
+    @Column(length = 20)
+    @Builder.Default
+    private String type = "REGULAR"; // REGULAR / INITIAL
+
+    @Column(name = "confirmed_at")
+    private LocalDateTime confirmedAt;
+
     @OneToMany(mappedBy = "proposal", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<BudgetDistributionProposalItem> items = new ArrayList<>();
@@ -46,6 +53,11 @@ public class BudgetDistributionProposal {
         createdAt = LocalDateTime.now();
     }
 
-    public void confirm() { this.status = "CONFIRMED"; }
+    public void confirm() { 
+        this.status = "CONFIRMED"; 
+        this.confirmedAt = LocalDateTime.now();
+    }
     public void cancel()  { this.status = "CANCELLED"; }
+    
+    public void setType(String type) { this.type = type; }
 }

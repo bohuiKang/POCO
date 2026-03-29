@@ -300,7 +300,7 @@
       </div>
       <hr class="divider" />
       <div style="display:flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem;">
-        <span style="font-size:0.8rem; color:#64748b;">✅ 계좌: KB(주거래) 1 + 카테고리/증권 5 = 총 6개 개설 (모두 0원 시작)</span>
+        <span style="font-size:0.8rem; color:#64748b;">✅ 계좌: KB(주거래) 1 + 카테고리/증권 5 = 총 6개 개설 (카테고리 각 5만원 시작)</span>
         <span style="font-size:0.8rem; color:#64748b;">✅ 내역: 3개월 기간(2026.01.01 ~ 03.27) 주거래 통장에만 지출 집중</span>
         <span style="font-size:0.8rem; color:#64748b;">✅ 급여: 1, 2월 28일 입금 / 3월 급여 없음 / 매월 남은 여력을 주거래에 누적 </span>
       </div>
@@ -410,7 +410,7 @@
         // ──── STEP 1: 외부 시스템 계좌 (급여 입금 및 월세 이체 상대방) ────
         log(' STEP 1: 외부 시스템 계좌 준비 중...', 'log-step');
         let extAccountNo = localStorage.getItem('poco_ext_account_no');
-        const extUserId  = localStorage.getItem('poco_ext_user_id');
+        const extUserId = localStorage.getItem('poco_ext_user_id');
 
         if (!extAccountNo && extUserId) {
           try {
@@ -420,7 +420,7 @@
               localStorage.setItem('poco_ext_account_no', extAccountNo);
               log(`  기존 외부 계좌 재사용: ${extAccountNo}`, 'log-success');
             }
-          } catch(e) {}
+          } catch (e) { }
         }
 
         if (!extAccountNo) {
@@ -431,11 +431,14 @@
             log(`  외부 시스템 사용자 생성: ID=${extUserId2}`, 'log-success');
           } catch (e) {
             try {
-              const userList = await api('GET', '/api/v1/users?page=0&size=100');
-              const items = userList.content ?? userList.items ?? userList;
-              const found = Array.isArray(items) ? items.find(u => u.phoneNumber === '01000000001') : null;
-              if (found) extUserId2 = found.userId;
-            } catch (e2) {}
+              for (let p = 0; p < 100; p++) {
+                const userList = await api('GET', `/api/v1/users?page=${p}&size=1000`);
+                const items = userList.content ?? userList.items ?? userList;
+                if (!items || items.length === 0) break;
+                const found = Array.isArray(items) ? items.find(u => u.phoneNumber === '01000000001') : null;
+                if (found) { extUserId2 = found.userId; break; }
+              }
+            } catch (e2) { }
           }
           if (extUserId2) {
             try {
@@ -464,20 +467,20 @@
         // ──── STEP 3: 6개의 계좌 생성 (모두 0원 시작) ────
         log(' STEP 3: 통장 6개(주거래+카테고리+증권) 0원 개설 중...', 'log-step');
         const accounts = [];
-        
+
         // 시연용 계좌 상품명
         const accountDefs = [
-          { bankCode: '004', bankName: '국민은행', accountName: 'KB국민 스타뱅킹',  accountTypeCode: 'D', accountTypeName: '입출금' },
-          { bankCode: '088', bankName: '신한은행', accountName: '신한 저축예금',    accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '004', bankName: '국민은행', accountName: 'KB국민 스타뱅킹', accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '088', bankName: '신한은행', accountName: '신한 저축예금', accountTypeCode: 'D', accountTypeName: '입출금' },
           { bankCode: '081', bankName: '하나은행', accountName: '하나 급여/연금 통장', accountTypeCode: 'D', accountTypeName: '입출금' },
-          { bankCode: '020', bankName: '우리은행', accountName: '우리 WON 파킹통장',   accountTypeCode: 'D', accountTypeName: '입출금' },
-          { bankCode: '011', bankName: 'NH농협',   accountName: 'NH 농협 입출금',   accountTypeCode: 'D', accountTypeName: '입출금' },
-          { bankCode: '240', bankName: '삼성증권', accountName: '삼성증권 CMA-RP',  accountTypeCode: 'S', accountTypeName: '증권CMA' },
+          { bankCode: '020', bankName: '우리은행', accountName: '우리 WON 파킹통장', accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '011', bankName: 'NH농협', accountName: 'NH 농협 입출금', accountTypeCode: 'D', accountTypeName: '입출금' },
+          { bankCode: '240', bankName: '삼성증권', accountName: '삼성증권 CMA-RP', accountTypeCode: 'S', accountTypeName: '증권CMA' },
         ];
 
-        // 초기 자산: 주거래 통장에서 1월 이전 자금이 남아있던 것으로 가정 (1,000,000원 시작)
+        // 초기 자산: 주거래 통장에서 1월 이전 자금이 남아있던 것으로 가정 (1,000,000원 시작), 나머지 카테고리 통장은 5만원씩
         for (const def of accountDefs) {
-          const initBal = def.bankCode === '004' ? 1000000 : 0;
+          const initBal = def.bankCode === '004' ? 1000000 : 50000;
           const acc = await api('POST', '/api/v1/accounts', {
             userId: user.userId,
             bankCode: def.bankCode, bankName: def.bankName,
@@ -517,9 +520,9 @@
         // 헬퍼: 정확한 날짜 포맷 (YYYY-MM-DD) 기반 이체
         const txOn = async (from, to, amount, memo, y, m, d) => {
           try {
-            const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             const timeStr = `${String(randInt(8, 22)).padStart(2, '0')}:${String(randInt(0, 59)).padStart(2, '0')}:00`;
-            await api('POST', '/api/v1/transfers', { 
+            await api('POST', '/api/v1/transfers', {
               fromAccountNo: from, toAccountNo: to, amount: parseInt(amount), memo,
               transactionDate: dateStr, transactionTime: timeStr
             });
@@ -531,11 +534,11 @@
         const cardTxOn = async (amount, merchantId, y, m, d) => {
           if (!primaryCardId) return;
           try {
-            const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             const timeStr = `${String(randInt(8, 22)).padStart(2, '0')}:${String(randInt(0, 59)).padStart(2, '0')}:00`;
-            
+
             // 1. 시더용 체크카드이므로 연결된 주거래 통장에서 실제 돈을 빼기 위한 이체 수행
-            await api('POST', '/api/v1/transfers', { 
+            await api('POST', '/api/v1/transfers', {
               fromAccountNo: kbNo, toAccountNo: extAccountNo, amount: parseInt(amount), memo: '체크카드결제',
               transactionDate: dateStr, transactionTime: timeStr
             });
@@ -546,7 +549,7 @@
               cardId: primaryCardId, merchantId, amount: parseInt(amount),
               transactionDate: dateStr, transactionTime: timeStr
             });
-            
+
             txCount += 2; // 이체 1건, 카드결제 1건
           } catch (e) { }
         };
@@ -555,7 +558,7 @@
         const batchCardTx = async (totalAmount, merchantId, count, y, m, minD, maxD) => {
           const base = Math.floor(totalAmount / count);
           let remain = totalAmount;
-          for(let i=0; i<count; i++) {
+          for (let i = 0; i < count; i++) {
             const isLast = i === count - 1;
             // 1원 단위 지출 방지를 위해 무조건 100원 단위 절사
             const amt = isLast ? remain : Math.floor((base + randInt(-5000, 5000)) / 100) * 100;
@@ -571,17 +574,17 @@
         log('  [2026.01] 1월 거래 기록 생성 중...', 'log-info');
         // 카드 지출 (총 68만 원)
         await batchCardTx(220000, 2, 8, 2026, 1, 1, 31); // 배민(ID:2) - 식비
-        await batchCardTx( 80000, 1, 5, 2026, 1, 1, 31); // 스벅(ID:1) - 식비/카페
+        await batchCardTx(80000, 1, 5, 2026, 1, 1, 31); // 스벅(ID:1) - 식비/카페
         await batchCardTx(180000, 3, 5, 2026, 1, 1, 25); // 이마트(ID:3) - 생활비
-        await batchCardTx( 50000, 6, 2, 2026, 1, 5, 20); // 올리브영(ID:6) - 생활비/뷰티
+        await batchCardTx(50000, 6, 2, 2026, 1, 5, 20); // 올리브영(ID:6) - 생활비/뷰티
         await batchCardTx(100000, 4, 8, 2026, 1, 1, 30); // 카카오T(ID:4) - 교통비
-        await batchCardTx( 50000, 5, 2, 2026, 1, 8, 25); // CGV(ID:5) - 여가
-        
+        await batchCardTx(50000, 5, 2, 2026, 1, 8, 25); // CGV(ID:5) - 여가
+
         // 1월 28일: 급여 입금 (100만 원)
         await txOn(extAccountNo, kbNo, 1000000, '삼성SSAFY', 2026, 1, 28);
         // 1월 29일: 고정 지출 (월세, 관리비 = 45만 원)
         await txOn(kbNo, extAccountNo, 400000, '월세(건물주)', 2026, 1, 29);
-        await txOn(kbNo, extAccountNo,  50000, '관리비',      2026, 1, 29);
+        await txOn(kbNo, extAccountNo, 50000, '관리비', 2026, 1, 29);
 
         // =======================
         // 2월 (2026.02)
@@ -589,17 +592,17 @@
         log('  [2026.02] 2월 거래 기록 생성 중...', 'log-info');
         // 카드 지출 (총 68만 5천 원)
         await batchCardTx(230000, 2, 8, 2026, 2, 1, 27); // 배민(ID:2) - 식비
-        await batchCardTx( 90000, 1, 5, 2026, 2, 1, 27); // 스벅(ID:1) - 식비/카페
+        await batchCardTx(90000, 1, 5, 2026, 2, 1, 27); // 스벅(ID:1) - 식비/카페
         await batchCardTx(175000, 3, 5, 2026, 2, 1, 20); // 이마트(ID:3) - 생활비
-        await batchCardTx( 40000, 6, 1, 2026, 2, 5, 10); // 올리브영(ID:6) - 생활비/뷰티
+        await batchCardTx(40000, 6, 1, 2026, 2, 5, 10); // 올리브영(ID:6) - 생활비/뷰티
         await batchCardTx(100000, 4, 8, 2026, 2, 1, 25); // 카카오T(ID:4) - 교통비
-        await batchCardTx( 50000, 5, 2, 2026, 2, 10, 22); // CGV(ID:5) - 여가
+        await batchCardTx(50000, 5, 2, 2026, 2, 10, 22); // CGV(ID:5) - 여가
 
         // 2월 28일: 급여 입금 (100만 원)
         await txOn(extAccountNo, kbNo, 1000000, '삼성SSAFY', 2026, 2, 28);
         // 3월 1일: 2월분 고정 지출 (날짜만 3월 1일)
         await txOn(kbNo, extAccountNo, 400000, '월세(건물주)', 2026, 3, 1);
-        await txOn(kbNo, extAccountNo,  50000, '관리비',      2026, 3, 1);
+        await txOn(kbNo, extAccountNo, 50000, '관리비', 2026, 3, 1);
 
         // =======================
         // 3월 (2026.03) 1일~27일 (급여 미입금 상태!)
@@ -607,11 +610,11 @@
         log('  [2026.03] 3월 거래 기록 생성 중...', 'log-info');
         // 카드 지출 (총 48만 5천 원) -> 모두 더하면 최종 잔액 25만 원 🎯
         await batchCardTx(210000, 2, 7, 2026, 3, 2, 27); // 식비(배민): 🔴위험 도달 유도
-        await batchCardTx( 75000, 1, 4, 2026, 3, 2, 26); // 식비(스벅) 합하여 대략 95% 소진!
+        await batchCardTx(75000, 1, 4, 2026, 3, 2, 26); // 식비(스벅) 합하여 대략 95% 소진!
         await batchCardTx(120000, 3, 5, 2026, 3, 3, 20); // 생활비(마트): 🟡주의 수준 (추천 20만 중 15만)
-        await batchCardTx( 30000, 6, 2, 2026, 3, 4, 15); // 생활비(올영) 합하여 대략 75% 소진!
-        await batchCardTx( 30000, 4, 3, 2026, 3, 5, 25); // 교통비(카카오T): 🟢정상 여유로움
-        await batchCardTx( 20000, 5, 1, 2026, 3, 10, 15); // 여가(CGV): 🟢정상 여유로움
+        await batchCardTx(30000, 6, 2, 2026, 3, 4, 15); // 생활비(올영) 합하여 대략 75% 소진!
+        await batchCardTx(30000, 4, 3, 2026, 3, 5, 25); // 교통비(카카오T): 🟢정상 여유로움
+        await batchCardTx(20000, 5, 1, 2026, 3, 10, 15); // 여가(CGV): 🟢정상 여유로움
 
         log(`  총 ${txCount}건 결제/이체 트랜잭션 정상 삽입 완료`, 'log-success');
         results.txCount = txCount;

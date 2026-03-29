@@ -11,4 +11,11 @@ public interface BudgetDistributionProposalRepository extends JpaRepository<Budg
             Long userId, String yearMonth, String status);
 
     boolean existsByUserIdAndYearMonthAndStatus(Long userId, String yearMonth, String status);
+
+    Optional<BudgetDistributionProposal> findTopByUserIdAndStatusAndTypeOrderByCreatedAtDesc(Long userId, String status, String type);
+
+    Optional<BudgetDistributionProposal> findTopByUserIdAndYearMonthAndStatusAndType(Long userId, String yearMonth, String status, String type);
+
+    Optional<BudgetDistributionProposal> findTopByUserIdAndStatusAndTypeAndConfirmedAtGreaterThanOrderByConfirmedAtAsc(
+            Long userId, String status, String type, java.time.LocalDateTime confirmedAt);
 }

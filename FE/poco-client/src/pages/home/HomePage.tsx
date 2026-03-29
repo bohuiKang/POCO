@@ -135,9 +135,21 @@ export default function HomePage() {
   }, []);
 
 
-  /* ── 시트는 showDistribution 상태만으로 마운트 제어 ──
-     proposal이 null이 돼도 Step 2(결과 화면)까지는 컴포넌트가 살아있어야 하므로
-     proposal 조건은 마운트 레벨에서 체크하지 않는다. */
+  const [animatedRatio, setAnimatedRatio] = useState(0);
+
+  const spentRatio = dashboard && dashboard.currentMonthBudgetAmount > 0
+    ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
+    : 0;
+
+  useEffect(() => {
+    if (!dashboard) return;
+    const t = requestAnimationFrame(() => {
+      setTimeout(() => setAnimatedRatio(spentRatio), 120);
+    });
+    return () => cancelAnimationFrame(t);
+  }, [dashboard?.currentMonthSpentAmount, spentRatio]);
+
+  /* ── 시트는 showDistribution 상태만으로 마운트 제어 ── */
   const distributionSheet = showDistribution && (
     <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
   );
@@ -182,23 +194,6 @@ export default function HomePage() {
 
   /* dashboard가 null이면 아직 캐시도 없고 로딩 중 — 이미 위에서 skeleton 처리됨 */
   if (!dashboard) return null;
-
-  const spentRatio =
-    dashboard.currentMonthBudgetAmount > 0
-      ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
-      : 0;
-
-  // 차오르는 애니메이션: 마운트 직후 0 → 실제값으로 전환
-  const [animatedRatio, setAnimatedRatio] = useState(0);
-  useEffect(() => {
-    if (!dashboard) return;
-    const t = requestAnimationFrame(() => {
-      setTimeout(() => setAnimatedRatio(spentRatio), 120);
-    });
-    return () => cancelAnimationFrame(t);
-  }, [dashboard?.currentMonthSpentAmount]);
-
-
 
   return (
     <div className="flex flex-col gap-5 px-5 pt-6 pb-4">

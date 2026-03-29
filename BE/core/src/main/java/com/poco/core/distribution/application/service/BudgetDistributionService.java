@@ -295,6 +295,7 @@ public class BudgetDistributionService {
         BudgetDistributionProposal proposal;
         try {
             proposal = createProposal(userId, user, yearMonth);
+            proposal.setType("INITIAL");
         } catch (Exception e) {
             log.warn("Initial distribution: createProposal failed for userId: {}. reason: {}", userId, e.getMessage());
             return;
