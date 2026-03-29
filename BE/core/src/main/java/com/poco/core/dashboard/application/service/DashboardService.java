@@ -31,27 +31,69 @@ public class DashboardService {
     private final com.poco.core.transaction.application.service.TransactionService transactionService;
     private final UserRepository userRepository;
     private final MainCategoryRepository mainCategoryRepository;
+    private final com.poco.core.distribution.domain.repository.BudgetDistributionProposalRepository proposalRepository;
 
     public DashboardResponse getDashboardSummary(Long userId, String yearMonth) {
-        // 0. 연월 설정 + 사용자 1회 로드 (중복 제거)
         String targetMonth = (yearMonth != null) ? yearMonth : LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
         com.poco.core.auth.domain.model.User user = userRepository.findById(userId).orElse(null);
 
-        // 1. 예산 및 지출 정보 조회
-        List<BudgetStatusResponse> budgetStatuses = budgetService.getBudgetStatuses(userId, targetMonth);
+        LocalDateTime startDate;
+        LocalDateTime cycleEndDate;
+
+        if (yearMonth == null) {
+            java.util.Optional<com.poco.core.distribution.domain.model.BudgetDistributionProposal> latestRegularProposal =
+                proposalRepository.findTopByUserIdAndStatusAndTypeOrderByCreatedAtDesc(userId, "CONFIRMED", "REGULAR");
+
+            if (latestRegularProposal.isPresent()) {
+                com.poco.core.distribution.domain.model.BudgetDistributionProposal p = latestRegularProposal.get();
+                targetMonth = p.getYearMonth();
+                startDate = p.getConfirmedAt() != null ? p.getConfirmedAt() : p.getCreatedAt();
+            } else {
+                java.util.Optional<com.poco.core.distribution.domain.model.BudgetDistributionProposal> initialProposal =
+                    proposalRepository.findTopByUserIdAndStatusAndTypeOrderByCreatedAtDesc(userId, "CONFIRMED", "INITIAL");
+                
+                LocalDateTime refDate = initialProposal.isPresent() ? initialProposal.get().getCreatedAt() : LocalDateTime.now();
+                int salaryDay = user != null && user.getSalaryDay() != null ? user.getSalaryDay() : 1;
+                
+                if (refDate.getDayOfMonth() < salaryDay) {
+                    startDate = refDate.minusMonths(1).withDayOfMonth(Math.min(salaryDay, refDate.minusMonths(1).toLocalDate().lengthOfMonth())).with(java.time.LocalTime.MIN);
+                } else {
+                    startDate = refDate.withDayOfMonth(Math.min(salaryDay, refDate.toLocalDate().lengthOfMonth())).with(java.time.LocalTime.MIN);
+                }
+            }
+            cycleEndDate = startDate.plusMonths(1);
+        } else {
+            java.util.Optional<com.poco.core.distribution.domain.model.BudgetDistributionProposal> monthProposal =
+                proposalRepository.findTopByUserIdAndYearMonthAndStatusAndType(userId, targetMonth, "CONFIRMED", "REGULAR");
+            
+            if (monthProposal.isPresent()) {
+                com.poco.core.distribution.domain.model.BudgetDistributionProposal p = monthProposal.get();
+                startDate = p.getConfirmedAt() != null ? p.getConfirmedAt() : p.getCreatedAt();
+                
+                java.util.Optional<com.poco.core.distribution.domain.model.BudgetDistributionProposal> nextProposal =
+                    proposalRepository.findTopByUserIdAndStatusAndTypeAndConfirmedAtGreaterThanOrderByConfirmedAtAsc(
+                            userId, "CONFIRMED", "REGULAR", startDate);
+                if (nextProposal.isPresent()) {
+                    cycleEndDate = nextProposal.get().getConfirmedAt() != null ? nextProposal.get().getConfirmedAt() : nextProposal.get().getCreatedAt();
+                } else {
+                    cycleEndDate = startDate.plusMonths(1);
+                }
+            } else {
+                java.time.LocalDate sd = java.time.LocalDate.parse(targetMonth + "01", DateTimeFormatter.ofPattern("yyyyMMdd"));
+                startDate = sd.atStartOfDay();
+                cycleEndDate = sd.withDayOfMonth(sd.lengthOfMonth()).atTime(java.time.LocalTime.MAX);
+            }
+        }
+
+        LocalDateTime queryEndDate = (yearMonth == null) ? LocalDateTime.now() : cycleEndDate;
+
+        List<BudgetStatusResponse> budgetStatuses = budgetService.getBudgetStatuses(userId, targetMonth, startDate, queryEndDate);
         
-        Long spentAmount = budgetStatuses.stream()
-                .mapToLong(s -> s.getCurrentSpentAmount().longValue())
-                .sum();
-        
-        Long budgetAmount = budgetStatuses.stream()
-                .mapToLong(s -> s.getTotalBudgetAmount().longValue())
-                .sum();
-        
+        Long spentAmount = budgetStatuses.stream().mapToLong(s -> s.getCurrentSpentAmount().longValue()).sum();
+        Long budgetAmount = budgetStatuses.stream().mapToLong(s -> s.getTotalBudgetAmount().longValue()).sum();
         Long remainingAmount = budgetAmount - spentAmount;
 
-        // 2. 현재 위험도 산출
-        String overspendingRiskLevel = calculateRiskLevel(user, budgetAmount, spentAmount);
+        String overspendingRiskLevel = calculateRiskLevel(budgetAmount, spentAmount, startDate, cycleEndDate);
         
         if (!"DANGER".equals(overspendingRiskLevel) && budgetStatuses.stream().anyMatch(s -> "위험".equals(s.getStatusMessage()))) {
             overspendingRiskLevel = "DANGER";
@@ -138,32 +180,25 @@ public class DashboardService {
     }
 
 
-    /**
-     * 달력 기반 비례적 지출 위험도를 계산합니다.
-     * 지출 집계가 '이번 달 1일~말일' 기준이므로 기대 지출액도 동일한 달력 기반으로 계산합니다.
-     *
-     * 계산 방식:
-     *   - 경과 일수  = 오늘 날짜 (1일 기준, 당일 포함)
-     *   - 이번 달 총 일수 = lengthOfMonth()
-     *   - 기대 지출액 = totalBudget × (경과 일수 / 이번 달 총 일수)
-     */
-    private String calculateRiskLevel(com.poco.core.auth.domain.model.User user, Long totalBudget, Long actualSpent) {
+    private String calculateRiskLevel(Long totalBudget, Long actualSpent, LocalDateTime startDate, LocalDateTime cycleEndDate) {
         if (totalBudget <= 0) {
             return "NORMAL";
         }
 
-        java.time.LocalDate now = java.time.LocalDate.now();
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        if (now.isAfter(cycleEndDate)) now = cycleEndDate;
 
-        // 경과 일수: 1일 = 1일차, 오늘 = dayOfMonth 일차
-        long daysPassed = now.getDayOfMonth();
-        long daysInMonth = now.lengthOfMonth();
+        long totalSeconds = java.time.Duration.between(startDate, cycleEndDate).getSeconds();
+        if (totalSeconds <= 0) totalSeconds = 1;
 
-        // 이번 달 기준 진행 비율에 따른 기대 지출액
-        double expectedSpending = (totalBudget * (double) daysPassed) / daysInMonth;
+        long passedSeconds = java.time.Duration.between(startDate, now).getSeconds();
+        if (passedSeconds < 0) passedSeconds = 0;
 
-        if (actualSpent > expectedSpending * 1.2) {   // 기대치 20% 초과 → 위험
+        double expectedSpending = (totalBudget * (double) passedSeconds) / totalSeconds;
+
+        if (actualSpent > expectedSpending * 1.2) {
             return "DANGER";
-        } else if (actualSpent > expectedSpending) {   // 기대치 초과 → 주의
+        } else if (actualSpent > expectedSpending) {
             return "CAUTION";
         }
 

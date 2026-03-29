@@ -12,7 +12,7 @@ import {
 import type {
   DashboardBudgetChip,
 } from '@/services/dashboardService';
-import { fetchUserInfo, syncMyData } from '@/services/myService';
+import { syncMyData } from '@/services/myService';
 import { useDistributionStore } from '@/store/useDistributionStore';
 import { fetchBurndownPrediction, type BurndownResponse, type CategoryBurndown } from '@/services/burndownService';
 import { DistributionProposalSheet } from '@/components/poco/distribution/DistributionProposalSheet';
@@ -20,22 +20,7 @@ import TransferModal from '@/components/poco/transfer/TransferModal';
 
 
 
-/* ── 급여일 D-Day 계산 ── */
-function calculateDDay(salaryDay: number): string {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let targetDate = new Date(now.getFullYear(), now.getMonth(), salaryDay);
 
-  if (now.getDate() >= salaryDay) {
-    targetDate = new Date(now.getFullYear(), now.getMonth() + 1, salaryDay);
-  }
-
-  const diffTime = targetDate.getTime() - today.getTime();
-  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
-
-  if (diffDays === 0) return 'D-Day';
-  return `D-${diffDays}`;
-}
 
 /* ── 롤링 넘버 자릿수 컬럼 ── */
 function DigitColumn({ digit }: { digit: number }) {
@@ -76,7 +61,6 @@ export default function HomePage() {
   const navigate = useNavigate();
   /** persist로 캐시된 dashboard 데이터 — 마운트 즉시 사용 가능 */
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
-  const [salaryDay, setSalaryDay] = useState<number | null>(null);
   const [showDistribution, setShowDistribution] = useState(false);
   const [transferTarget, setTransferTarget] = useState<{
     accountId?: number;
@@ -128,16 +112,25 @@ export default function HomePage() {
       }
     })();
 
-    // 급여일 정보
-    fetchUserInfo().then((info) => {
-      if (info?.salaryDay) setSalaryDay(info.salaryDay);
-    });
+
   }, []);
 
 
-  /* ── 시트는 showDistribution 상태만으로 마운트 제어 ──
-     proposal이 null이 돼도 Step 2(결과 화면)까지는 컴포넌트가 살아있어야 하므로
-     proposal 조건은 마운트 레벨에서 체크하지 않는다. */
+  const [animatedRatio, setAnimatedRatio] = useState(0);
+
+  const spentRatio = dashboard && dashboard.currentMonthBudgetAmount > 0
+    ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
+    : 0;
+
+  useEffect(() => {
+    if (!dashboard) return;
+    const t = requestAnimationFrame(() => {
+      setTimeout(() => setAnimatedRatio(spentRatio), 120);
+    });
+    return () => cancelAnimationFrame(t);
+  }, [dashboard?.currentMonthSpentAmount, spentRatio]);
+
+  /* ── 시트는 showDistribution 상태만으로 마운트 제어 ── */
   const distributionSheet = showDistribution && (
     <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
   );
@@ -182,23 +175,6 @@ export default function HomePage() {
 
   /* dashboard가 null이면 아직 캐시도 없고 로딩 중 — 이미 위에서 skeleton 처리됨 */
   if (!dashboard) return null;
-
-  const spentRatio =
-    dashboard.currentMonthBudgetAmount > 0
-      ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
-      : 0;
-
-  // 차오르는 애니메이션: 마운트 직후 0 → 실제값으로 전환
-  const [animatedRatio, setAnimatedRatio] = useState(0);
-  useEffect(() => {
-    if (!dashboard) return;
-    const t = requestAnimationFrame(() => {
-      setTimeout(() => setAnimatedRatio(spentRatio), 120);
-    });
-    return () => cancelAnimationFrame(t);
-  }, [dashboard?.currentMonthSpentAmount]);
-
-
 
   return (
     <div className="flex flex-col gap-5 px-5 pt-6 pb-4">
@@ -249,12 +225,7 @@ export default function HomePage() {
       {/* ─── 예산 소진율 ─── */}
       <section className="rounded-2xl bg-white border border-slate-100 p-5">
         <div className="flex items-center justify-between mb-3">
-          {/* 급여일 D-Day — 항상 표시 */}
-          {salaryDay ? (
-            <span className="text-[11px] font-black text-blue-500 px-2.5 py-1 bg-blue-50 rounded-lg">
-              급여일 {calculateDDay(salaryDay)}
-            </span>
-          ) : <span />}
+          <span />
           <span className="text-xs font-bold text-muted-foreground">
             {Math.round(spentRatio)}% 사용
           </span>
@@ -389,7 +360,7 @@ function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBu
     return () => cancelAnimationFrame(t);
   }, [pct]);
 
-  const hasWarning = !!(burndown?.riskComment && burndown.riskLevel !== 'SAFE');
+  const hasWarning = !!(burndown?.riskComment && burndown.riskLevel !== 'SAFE') && chip.spentAmount > 0;
 
   const waterColor = chipColorToWater(chip.color);
   return (
@@ -434,7 +405,7 @@ function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBu
         <div className="flex justify-between items-start">
           <div className="max-w-[70%] flex items-center gap-1.5">
             <p className="text-sm font-bold text-slate-700 truncate">{chip.categoryName}</p>
-            {burndown && burndown.exhaustionDaysLeft !== null && burndown.riskLevel !== 'SAFE' && (
+            {burndown && burndown.exhaustionDaysLeft !== null && burndown.riskLevel !== 'SAFE' && chip.spentAmount > 0 && (
               <span
                 className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black tracking-tight leading-none cursor-pointer select-none ${burndown.riskLevel === 'DANGER' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}
                 onClick={(e) => { e.stopPropagation(); setShowComment(v => !v); }}
