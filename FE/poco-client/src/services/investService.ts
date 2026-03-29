@@ -17,6 +17,7 @@ export interface EtfProduct {
 export interface InvestmentAccount {
   investmentAccountId: number;
   accountNo: string;
+  accountName?: string;
   status: string;
   cashBalance: number;
 }

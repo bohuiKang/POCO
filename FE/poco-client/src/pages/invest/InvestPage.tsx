@@ -108,17 +108,22 @@ export default function InvestPage() {
           <section>
             <div className="flex items-center gap-2 mb-3 text-primary bg-primary/5 w-fit px-3 py-1.5 rounded-full">
               <ShieldCheck className="w-4 h-4" />
-              <span className="text-[11px] font-black uppercase tracking-wider">Securities Linked</span>
+              <span className="text-[11px] font-black">증권 연결됨</span>
             </div>
             <div className="bg-slate-900 rounded-3xl p-6 text-white">
-              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-1">
-                예수금 (Cash Balance)
+              <p className="text-xs text-slate-400 font-bold mb-1">
+                예수금
               </p>
               <p className="text-3xl font-black">
                 <RollingNumber value={account.cashBalance} />
                 <span className="text-lg font-semibold ml-1">원</span>
               </p>
-              <p className="text-xs text-slate-500 mt-2">{account.accountNo}</p>
+              <div className="flex items-center justify-between mt-2">
+                {account.accountName && (
+                  <span className="text-xs text-slate-400 font-bold">{account.accountName}</span>
+                )}
+                <span className="text-xs text-slate-500 ml-auto">{account.accountNo}</span>
+              </div>
             </div>
           </section>
         )}
@@ -126,10 +131,7 @@ export default function InvestPage() {
         {/* AI ETF 추천 */}
         <section>
           <div className="flex items-center gap-2 mb-2">
-            <h2 className="text-lg font-bold text-foreground">AI 추천 ETF</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-primary/10 text-primary">
-              AI
-            </span>
+            <h2 className="text-lg font-bold text-foreground">추천 ETF</h2>
           </div>
           {recommendations.length > 0 ? (
             <div className="bg-white rounded-2xl border border-slate-100 flex flex-col overflow-hidden">
