@@ -16,6 +16,24 @@ from app.services.caution_generator import generate_cautions
 from app.services.card_retriever import get_retriever
 from app.services.card_db_validator import validate_card_exists, validate_card_name
 
+def filter_node(state: AgentState) -> dict:
+    """RAG를 활용하여 수많은 카드 후보 중 사용자의 소비 패턴과 가장 연관성 높은 카드를 선별합니다."""
+    spending = state["spending_profile"]
+    candidates = state["card_candidates"]
+    
+    candidate_ids = [int(str(c.get("card_id"))) for c in candidates if str(c.get("card_id")).isdigit()]
+    
+    # RAG 검색으로 상위 15개 카드 ID 선별
+    top_ids = get_retriever().retrieve_top_card_ids(spending, candidate_ids, top_n=15)
+    top_ids_str = {str(cid) for cid in top_ids}
+    
+    filtered_candidates = [c for c in candidates if str(c.get("card_id")) in top_ids_str]
+    
+    if not filtered_candidates:
+        filtered_candidates = candidates
+        
+    return {"card_candidates": filtered_candidates}
+
 def analyze_node(state: AgentState) -> dict:
     """비즈니스 로직을 통해 카드들을 평가하고 순위를 매깁니다."""
     spending = SpendingProfile(**state["spending_profile"])
@@ -146,6 +164,23 @@ def validate_node(state: AgentState) -> dict:
             if comp_name_err:
                 raise ValueError(f"[DB 검증] comparison 카드: {comp_name_err}")
 
+        # 8. [수치 검증] expected_benefit이 입력값과 10% 이상 차이나면 환각으로 간주
+        input_benefits = {
+            str(c["card_id"]): c.get("expected_benefit")
+            for c in state.get("ranked_cards", [])
+            if c.get("expected_benefit") is not None
+        }
+        returned_benefit = card.get("expected_benefit")
+        input_benefit = input_benefits.get(recommended_id)
+        if input_benefit is not None and input_benefit > 0:
+            diff_rate = abs(returned_benefit - input_benefit) / input_benefit
+            if diff_rate > 0.1:
+                raise ValueError(
+                    f"[수치 검증] recommended_card.expected_benefit 불일치 — "
+                    f"입력값: {input_benefit:,}원, LLM 반환값: {returned_benefit:,}원 "
+                    f"(차이: {diff_rate * 100:.1f}%) — LLM이 수치를 임의 변경한 것으로 의심"
+                )
+
         return {"parsed_json": parsed, "error": ""}
     except Exception as e:
         return {"error": str(e), "retry_count": state.get("retry_count", 0) + 1}
@@ -159,11 +194,13 @@ def should_retry(state: AgentState) -> str:
 # LangGraph 워크플로우 빌드
 workflow = StateGraph(AgentState)
 
+workflow.add_node("filter", filter_node)
 workflow.add_node("analyze", analyze_node)
 workflow.add_node("advise", advise_node)
 workflow.add_node("validate", validate_node)
 
-workflow.set_entry_point("analyze")
+workflow.set_entry_point("filter")
+workflow.add_edge("filter", "analyze")
 workflow.add_edge("analyze", "advise")
 workflow.add_edge("advise", "validate")
 workflow.add_conditional_edges(
