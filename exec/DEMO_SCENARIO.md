@@ -18,15 +18,15 @@
 <table style="width: 100%; border-collapse: collapse;">
   <tr>
     <td style="text-align: center; border: none;">
-      <img src="../gif/onboarding_1.gif" width="340px"><br>
+      <img src="gif/onboarding_1.gif" width="340px"><br>
       <sub>인증서 발급</sub>
     </td>
     <td style="text-align: center; border: none;">
-      <img src="../gif/onboarding_2.gif" width="340px"><br>
+      <img src="gif/onboarding_2.gif" width="340px"><br>
       <sub>마이데이터/오픈뱅킹 연동 및 급여 입력</sub>
     </td>
     <td style="text-align: center; border: none;">
-      <img src="../gif/onboarding_3.gif" width="340px"><br>
+      <img src="gif/onboarding_3.gif" width="340px"><br>
       <sub>AI 예산 추천</sub>
     </td>
   </tr>
@@ -56,11 +56,11 @@
 <table style="width: 100%; border-collapse: collapse;">
   <tr>
     <td style="text-align: center; border: none;">
-      <img src="../gif/home.png" width="340px"><br>
+      <img src="gif/home.png" width="340px"><br>
       <sub>홈화면</sub>
     </td>
     <td style="text-align: center; border: none;">
-      <img src="../gif/transfer.gif" width="340px"><br>
+      <img src="gif/transfer.gif" width="340px"><br>
       <sub>이체</sub>
     </td>
   </tr>
@@ -86,11 +86,11 @@ POCO는 월급 입금을 감지하는 즉시 홈 화면에 자동 분배 제안�
 <table style="width: 100%; border-collapse: collapse;">
   <tr>
     <td style="text-align: center; border: none;">
-      <img src="../gif/salary.png" width="340px"><br>
+      <img src="gif/salary.png" width="340px"><br>
       <sub>급여 입금</sub>
     </td>
     <td style="text-align: center; border: none;">
-      <img src="../gif/home2.png" width="340px"><br>
+      <img src="gif/home2.png" width="340px"><br>
       <sub>급여 입금 후</sub>
     </td>
   </tr>
@@ -115,11 +115,11 @@ POCO는 월급 입금을 감지하는 즉시 홈 화면에 자동 분배 제안�
 <table style="width: 100%; border-collapse: collapse;">
   <tr>
     <td style="text-align: center; border: none;">
-      <img src="../gif/report.gif" width="340px"><br>
+      <img src="gif/report.gif" width="340px"><br>
       <sub>리포트</sub>
     </td>
     <td style="text-align: center; border: none;">
-      <img src="../gif/card.gif" width="340px"><br>
+      <img src="gif/card.gif" width="340px"><br>
       <sub>카드 추천</sub>
     </td>
   </tr>
@@ -143,7 +143,7 @@ POCO는 월급 입금을 감지하는 즉시 홈 화면에 자동 분배 제안�
 <table style="width: 100%; border-collapse: collapse;">
   <tr>
     <td style="text-align: center; border: none;">
-      <img src="../gif/invest.gif" width="340px"><br>
+      <img src="gif/invest.gif" width="340px"><br>
       <sub>증권</sub>
     </td>
   </tr>
