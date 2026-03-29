@@ -90,6 +90,37 @@ class CardRetriever:
             print(f"[RAG] 검색 중 에러 발생: {e}")
             return "상세 혜택 정보를 불러오지 못했습니다. 기존 요약 정보를 기반으로 평가하세요."
 
+    def retrieve_top_card_ids(self, spending_profile: Dict[str, Any], candidate_card_ids: List[int], top_n: int = 15) -> List[int]:
+        """소비 카테고리와 가장 연관성 높은 혜택을 가진 카드의 ID 목록을 반환합니다."""
+        categories = spending_profile.get("categories", {})
+        if not categories:
+            temp_query = "일상 혜택, 결제 할인"
+        else:
+            sorted_cats = sorted(categories.items(), key=lambda x: x[1], reverse=True)[:3]
+            top_cat_names = [cat for cat, _ in sorted_cats]
+            temp_query = f"{', '.join(top_cat_names)} 관련 혜택 및 할인"
+
+        filter_dict = {"card_id": {"$in": candidate_card_ids}} if candidate_card_ids else None
+
+        try:
+            # 여러 개의 혜택 조항이 검색될 수 있으므로 (동일 카드의 여러 조항), top_n보다 넉넉하게 검색
+            docs = self.vectorstore.similarity_search(query=temp_query, k=top_n * 3, filter=filter_dict)
+            selected_ids = []
+            seen = set()
+            for doc in docs:
+                cid = doc.metadata.get("card_id")
+                if cid is not None and cid not in seen:
+                    selected_ids.append(cid)
+                    seen.add(cid)
+                    if len(selected_ids) >= top_n:
+                        break
+            
+            print(f"[RAG Filter] 입력 후보: {len(candidate_card_ids)}개 → RAG 필터 후: {len(selected_ids)}개")
+            return selected_ids
+        except Exception as e:
+            print(f"[RAG Filter] 오류 발생: {e}, 필터링 없이 전체 반환")
+            return candidate_card_ids
+
 
 # 전역 싱글톤 인스턴스
 retriever_instance = None
