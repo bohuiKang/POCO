@@ -3,8 +3,8 @@ pipeline {
 
     environment {
         EC2_USER = 'ubuntu'
-        EC2_HOST = 'j14b103.p.ssafy.io'                       // EC2 퍼블릭 IP
-        PROJECT_DIR = '/home/ubuntu/S14P21B103'           // EC2 내 프로젝트 경로
+        EC2_HOST = 'your-ec2-domain.com'                       // EC2 퍼블릭 IP
+        PROJECT_DIR = '/home/ubuntu/poco'                 // EC2 내 프로젝트 경로
     }
 
     stages {
@@ -14,7 +14,7 @@ pipeline {
             steps {
                 git branch: 'dev',
                     credentialsId: 'gitlab_token_username_with_password',
-                    url: 'https://lab.ssafy.com/s14-fintech-finance-sub1/S14P21B103.git'
+                    url: 'https://github.com/your-id/poco.git'
             }
         }
 
