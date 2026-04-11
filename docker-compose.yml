@@ -1,0 +1,205 @@
+version: '3.8'
+
+services:
+  # 로컬 Redis (Upstash 대체)
+  poco-redis:
+    image: redis:7-alpine
+    container_name: poco-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: always
+
+  # Kafka 실행을 위한 코디네이터
+  poco-zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.12
+    container_name: poco-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-log:/var/lib/zookeeper/log
+
+  # 메인 Kafka 브로커
+  poco-kafka:
+    image: confluentinc/cp-kafka:7.5.12
+    container_name: poco-kafka
+    depends_on:
+      - poco-zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: poco-zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://poco-kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  # 토픽 자동 생성 (Kafka 완전히 뜬 후 실행)
+  poco-kafka-init:
+    image: confluentinc/cp-kafka:7.5.12
+    container_name: poco-kafka-init
+    depends_on:
+      poco-kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo 'Creating topics...'
+        kafka-topics --bootstrap-server poco-kafka:29092 --create --if-not-exists --topic stock-price-stream --partitions 3 --replication-factor 1
+        kafka-topics --bootstrap-server poco-kafka:29092 --create --if-not-exists --topic order-events --partitions 1 --replication-factor 1
+        kafka-topics --bootstrap-server poco-kafka:29092 --create --if-not-exists --topic dead-letter-topic --partitions 1 --replication-factor 1
+        echo 'Topics created!'
+        kafka-topics --bootstrap-server poco-kafka:29092 --list
+    tmpfs:
+      - /tmp
+
+  # Kafka 모니터링 UI (http://localhost:9080)
+  poco-kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: poco-kafka-ui
+    depends_on:
+      poco-kafka:
+        condition: service_healthy
+    ports:
+      - "9080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: poco-kafka:29092
+
+  # Core 메인 서버 (8080:8080)
+  poco-core:
+    build: ./BE/core
+    container_name: poco-core
+    depends_on:
+      poco-kafka:
+        condition: service_healthy
+      poco-redis:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    env_file: .env
+    environment:
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=poco-kafka:29092
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}?currentSchema=poco_core
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - SPRING_FLYWAY_BASELINE_ON_MIGRATE=true
+      - SPRING_FLYWAY_BASELINE_VERSION=0
+      - REDIS_HOST=poco-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - SOLAPI_API_KEY=${SOLAPI_API_KEY}
+      - SOLAPI_SECRET_KEY=${SOLAPI_SECRET_KEY}
+      - SOLAPI_SENDER_PHONE=${SOLAPI_SENDER_PHONE}
+      - FIN_API_URL=http://poco-fin:8080
+      - INVEST_API_URL=http://poco-invest-java:8080
+      - AI_API_URL=http://jukang.duckdns.org:8800
+    restart: always
+
+  # Fin 샌드박스 서버 (8081:8080)
+  poco-fin:
+    build: ./BE/fin
+    container_name: poco-fin
+    ports:
+      - "8081:8080"
+    env_file: .env
+    environment:
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}?currentSchema=bank_ledger
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - SPRING_FLYWAY_ENABLED=false
+      - SPRING_FLYWAY_BASELINE_ON_MIGRATE=true
+      - SPRING_FLYWAY_BASELINE_VERSION=0
+    restart: always
+
+  # Invest Java 서버 (8082:8080)
+  poco-invest-java:
+    build: ./BE/invest
+    container_name: poco-invest-java
+    depends_on:
+      poco-kafka:
+        condition: service_healthy
+      poco-redis:
+        condition: service_started
+    ports:
+      - "8082:8080"
+    env_file: .env
+    environment:
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=poco-kafka:29092
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}?currentSchema=invest
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
+      - SPRING_FLYWAY_ENABLED=false
+      - SPRING_FLYWAY_BASELINE_ON_MIGRATE=true
+      - SPRING_FLYWAY_BASELINE_VERSION=0
+      - REDIS_HOST=poco-redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - KIS_APP_KEY=${KIS_APP_KEY}
+      - KIS_APP_SECRET=${KIS_APP_SECRET}
+      - KIS_BASE_URL=${KIS_BASE_URL}
+      - KIS_WEBSOCKET_URL=${KIS_WEBSOCKET_URL}
+    restart: always
+
+  # Invest Python 서버 (8000:8000)
+  poco-invest-python:
+    build: ./DE/invest
+    container_name: poco-invest-python
+    depends_on:
+      poco-kafka:
+        condition: service_healthy
+      poco-redis:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: poco-kafka:29092
+      REDIS_HOST: poco-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD:
+    restart: unless-stopped
+
+  poco-frontend:
+    build: ./FE
+    container_name: poco-frontend
+    expose:
+      - "4173"
+    ports:
+    - "4173:4173"  # 추가
+    restart: always
+
+  poco-nginx:
+    build: ./nginx
+    container_name: poco-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - poco-frontend
+      - poco-core
+      - poco-fin
+      - poco-invest-java
+      - poco-invest-python
+    restart: always
+
+volumes:
+  zookeeper-data:
+  zookeeper-log:
+  kafka-data:
+  redis-data:

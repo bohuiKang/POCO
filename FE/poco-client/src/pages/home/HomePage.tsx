@@ -1,0 +1,437 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { PATHS } from '@/router/paths';
+import { useDashboardStore } from '@/store/useDashboardStore';
+import InstitutionIcon from '@/components/common/InstitutionIcon';
+import {
+  Wallet,
+  ChevronRight,
+  PieChart,
+  BarChart3,
+} from 'lucide-react';
+import type {
+  DashboardBudgetChip,
+} from '@/services/dashboardService';
+import { syncMyData } from '@/services/myService';
+import { useDistributionStore } from '@/store/useDistributionStore';
+import { fetchBurndownPrediction, type BurndownResponse, type CategoryBurndown } from '@/services/burndownService';
+import { DistributionProposalSheet } from '@/components/poco/distribution/DistributionProposalSheet';
+import TransferModal from '@/components/poco/transfer/TransferModal';
+
+
+
+
+
+/* ── 롤링 넘버 자릿수 컬럼 ── */
+function DigitColumn({ digit }: { digit: number }) {
+  const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  return (
+    <div className="relative h-[1em] overflow-hidden inline-flex flex-col items-center">
+      <div
+        className="transition-transform duration-[800ms] ease-[cubic-bezier(0,0,0.2,1)] flex flex-col"
+        style={{ transform: `translateY(-${digit * 10}%)` }}
+      >
+        {digits.map((n) => (
+          <span key={n} className="leading-[1em]">{n}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── 메인 롤링 넘버 컴포넌트 ── */
+function RollingNumber({ value }: { value: number }) {
+  const charArray = value.toLocaleString().split('');
+
+  return (
+    <span className="inline-flex items-baseline h-[1em] leading-none">
+      {charArray.map((char, i) => {
+        if (char === ',') {
+          return <span key={i} className="leading-[1em] opacity-70">,</span>;
+        }
+        const digit = parseInt(char);
+        if (isNaN(digit)) return <span key={i}>{char}</span>;
+        return <DigitColumn key={i} digit={digit} />;
+      })}
+    </span>
+  );
+}
+
+export default function HomePage() {
+  const navigate = useNavigate();
+  /** persist로 캐시된 dashboard 데이터 — 마운트 즉시 사용 가능 */
+  const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
+  const [showDistribution, setShowDistribution] = useState(false);
+  const [transferTarget, setTransferTarget] = useState<{
+    accountId?: number;
+    accountNo?: string;
+    bankName: string;
+    defaultToAccountNo?: string;
+    defaultToBankName?: string;
+  } | null>(null);
+  const { fetchProposal } = useDistributionStore();
+  const [burndownData, setBurndownData] = useState<BurndownResponse | null>(null);
+
+
+  /** sync 중복 실행 방지 ref */
+  const syncRef = useRef(false);
+
+  useEffect(() => {
+    if (syncRef.current) return; // StrictMode 이중 실행 방지
+    syncRef.current = true;
+
+    // 즉시 렌더링: persist 캐시가 있으면 사용자는 이미 기존 화면을 보고 있음
+    // sync + dashboard 최신화 후 store가 업데이트되면 자동으로 화면 교체됨
+    (async () => {
+      const today = new Date();
+      const ym = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}`;
+
+      // 1. syncMyData + burndown 병렬 실행 (burndown은 sync 완료를 기다리지 않음)
+      const [, burndownResult] = await Promise.allSettled([
+        // sync 완료 후 dashboard 최신화
+        syncMyData()
+          .catch((e) => console.warn('[Home] syncMyData failed:', e))
+          .then(() => fetchDashboard()),
+        // AI 예산 소진 예측 병렬 호출
+        fetchBurndownPrediction(ym),
+      ]);
+
+      if (burndownResult.status === 'fulfilled') {
+        setBurndownData(burndownResult.value);
+      } else {
+        console.error('[Home] fetchBurndownPrediction error:', burndownResult.reason);
+      }
+
+      // 4. PENDING 분배 제안 있으면 시트 자동 표시
+      try {
+        await fetchProposal();
+        const p = useDistributionStore.getState().proposal;
+        if (p) setShowDistribution(true);
+      } catch (e) {
+        console.error('[Home] fetchProposal error:', e);
+      }
+    })();
+
+
+  }, []);
+
+
+  const [animatedRatio, setAnimatedRatio] = useState(0);
+
+  const spentRatio = dashboard && dashboard.currentMonthBudgetAmount > 0
+    ? Math.min((dashboard.currentMonthSpentAmount / dashboard.currentMonthBudgetAmount) * 100, 100)
+    : 0;
+
+  useEffect(() => {
+    if (!dashboard) return;
+    const t = requestAnimationFrame(() => {
+      setTimeout(() => setAnimatedRatio(spentRatio), 120);
+    });
+    return () => cancelAnimationFrame(t);
+  }, [dashboard?.currentMonthSpentAmount, spentRatio]);
+
+  /* ── 시트는 showDistribution 상태만으로 마운트 제어 ── */
+  const distributionSheet = showDistribution && (
+    <DistributionProposalSheet onClose={() => setShowDistribution(false)} />
+  );
+
+  /* ── 로딩 ── */
+  if (isLoading && !dashboard) {
+    return (
+      <>
+        {distributionSheet}
+        <div className="flex flex-col gap-4 p-5 animate-pulse">
+          <div className="h-40 rounded-3xl bg-muted" />
+          <div className="h-20 rounded-2xl bg-muted" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-28 rounded-2xl bg-muted" />
+            <div className="h-28 rounded-2xl bg-muted" />
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  /* ── 에러 / 데이터 없음: 캐시도 없고 로딩도 끝난 경우만 표시 ── */
+  if (!dashboard && !isLoading) {
+    return (
+      <>
+        {distributionSheet}
+        <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
+          <Wallet className="w-12 h-12 text-muted-foreground/40 mb-4" />
+          <p className="text-sm font-bold text-muted-foreground">
+            {error || '대시보드 데이터가 없습니다.'}
+          </p>
+          <button
+            onClick={() => fetchDashboard()}
+            className="mt-4 px-5 py-2.5 text-sm font-bold text-primary bg-primary/10 rounded-xl active:scale-95 transition-transform"
+          >
+            다시 시도
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  /* dashboard가 null이면 아직 캐시도 없고 로딩 중 — 이미 위에서 skeleton 처리됨 */
+  if (!dashboard) return null;
+
+  return (
+    <div className="flex flex-col gap-5 px-5 pt-6 pb-4">
+      {/* ─── 주거래 계좌 카드 ─── */}
+      {dashboard.mainAccount && (
+        <section className="relative overflow-hidden rounded-3xl bg-primary p-6 text-white">
+          <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative z-10 flex items-center gap-4 mb-4">
+            <InstitutionIcon
+              type={dashboard.mainAccount.bankName.includes("증권") ? "invest" : "bank"}
+              name={dashboard.mainAccount.bankName}
+              size="w-11 h-11"
+            />
+            <div>
+              <p className="text-xs font-bold text-white/60">주거래 계좌</p>
+              <p className="text-sm font-bold text-white/80">{dashboard.mainAccount.bankName}</p>
+            </div>
+          </div>
+          <div className="relative z-10 text-3xl font-black tracking-tight mb-6 flex items-baseline">
+            <RollingNumber value={dashboard.mainAccount.balance} />
+
+            <span className="text-lg font-bold text-white/70 ml-0.5">원</span>
+          </div>
+
+          <div className="relative z-10 flex gap-2">
+            <button
+              onClick={() => navigate(PATHS.TRANSACTION)}
+              className="flex-1 py-3 px-4 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-2xl text-sm font-bold transition-all active:scale-95"
+            >
+              내역 보기
+            </button>
+            <button
+              onClick={() => setTransferTarget({
+                accountId: dashboard.mainAccount!.accountId,
+                accountNo: dashboard.mainAccount!.accountNo || '',
+                bankName: dashboard.mainAccount!.bankName
+              })}
+              className="flex-1 py-3 px-4 bg-white text-primary rounded-2xl text-sm font-black transition-all active:scale-95"
+            >
+              이체하기
+            </button>
+          </div>
+        </section>
+      )}
+
+
+
+      {/* ─── 예산 소진율 ─── */}
+      <section className="rounded-2xl bg-white border border-slate-100 p-5">
+        <div className="flex items-center justify-between mb-3">
+          <span />
+          <span className="text-xs font-bold text-muted-foreground">
+            {Math.round(spentRatio)}% 사용
+          </span>
+        </div>
+
+        {/* 프로그레스 바: 파란색 고정 + 차오르는 애니메이션 */}
+        <div className="h-3 rounded-full bg-slate-100 overflow-hidden mb-3">
+          <div
+            className="h-full rounded-full bg-blue-500"
+            style={{
+              width: `${animatedRatio}%`,
+              transition: 'width 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-bold text-foreground">
+            {dashboard.currentMonthSpentAmount.toLocaleString()}원
+            <span className="text-muted-foreground font-medium"> 사용</span>
+          </span>
+          <span className="font-bold text-muted-foreground">
+            / {dashboard.currentMonthBudgetAmount.toLocaleString()}원
+          </span>
+        </div>
+
+        {dashboard.remainingAmount != null && (
+          <p className="mt-2 text-xs font-bold text-muted-foreground">
+            남은 예산{' '}
+            <span className={dashboard.remainingAmount >= 0 ? 'text-emerald-600' : 'text-red-500'}>
+              {dashboard.remainingAmount.toLocaleString()}원
+            </span>
+          </p>
+        )}
+      </section>
+
+      {/* ─── 카테고리 예산 칩 ─── */}
+      {dashboard.budgetChips && dashboard.budgetChips.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between mb-3 px-0.5">
+            <h2 className="text-[15px] font-black text-foreground flex items-center gap-1.5">
+              <PieChart className="w-4 h-4 text-primary" />
+              카테고리 예산 및 통장
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {dashboard.budgetChips.map((chip, i) => {
+              const burndown = burndownData?.categories.find(c => c.categoryName === chip.categoryName);
+              return (
+                <BudgetChipCard
+                  key={i}
+                  chip={chip}
+                  burndown={burndown}
+                  onTransferClick={() => {
+                  setTransferTarget({
+                    accountId: chip.accountId ?? undefined,  // null이면 balance 표시 안 함
+                    accountNo: chip.accountNo || dashboard.mainAccount?.accountNo || '',
+                    bankName: chip.bankName || chip.categoryName + ' 통장',
+                    defaultToAccountNo: dashboard.mainAccount?.accountNo || undefined,
+                    defaultToBankName: dashboard.mainAccount?.bankName,
+                  });
+                }}
+              />
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ─── 리포트 바로가기 ─── */}
+      <section className="mt-1">
+        <button
+          onClick={() => navigate(PATHS.REPORT)}
+          className="w-full flex items-center justify-between p-5 rounded-2xl bg-primary/5 border border-primary/10 active:scale-[0.98] transition-transform group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <BarChart3 className="w-5 h-5 text-primary" />
+            </div>
+            <div className="text-left">
+              <p className="text-sm font-black text-foreground">이번 달 소비 리포트</p>
+              <p className="text-[11px] font-bold text-muted-foreground">AI가 분석한 소비 패턴 확인하기</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+        </button>
+      </section>
+
+      {/* 분배 제안 시트 — 급여 감지 시 자동 팝업 */}
+      {distributionSheet}
+
+      {/* 실시간 계좌 이체 모달 */}
+      <TransferModal
+        isOpen={!!transferTarget}
+        onClose={() => setTransferTarget(null)}
+        fromAccountId={transferTarget?.accountId}
+        fromAccountNo={transferTarget?.accountNo || ''}
+        fromBankName={transferTarget?.bankName || ''}
+        defaultToAccountNo={transferTarget?.defaultToAccountNo}
+        defaultToBankName={transferTarget?.defaultToBankName}
+        onSuccess={async () => {
+          try { await syncMyData(); } catch (e) { /* 실패해도 진행 */ }
+          fetchDashboard();
+        }}
+      />
+    </div>
+  );
+}
+
+/* ── BE chip.color → 파도 색상 매핑 ── */
+function chipColorToWater(hex: string): string {
+  switch (hex) {
+    case '#FF6B6B': return 'rgba(248, 113, 113, 0.35)';  // DANGER — 연빨강
+    case '#FCC419': return 'rgba(251, 191, 36, 0.32)';   // CAUTION — 연주황
+    default: return 'rgba(96, 165, 250, 0.28)';    // NORMAL — 연파랑 (원본)
+  }
+}
+
+/* ── 서브 컴포넌트: 카테고리 예산 칩 ── */
+function BudgetChipCard({ chip, burndown, onTransferClick }: { chip: DashboardBudgetChip; burndown?: CategoryBurndown; onTransferClick: () => void }) {
+  const ratio = chip.budgetAmount > 0 ? chip.spentAmount / chip.budgetAmount : 0;
+  const remaining = chip.budgetAmount - chip.spentAmount;
+  const pct = Math.min(Math.round(ratio * 100), 100);
+  const [showComment, setShowComment] = useState(false);
+  // 물 차오르는 애니메이션 (남은 예산 비율: 100 - pct)
+  const [animatedPct, setAnimatedPct] = useState(0);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => {
+      setTimeout(() => setAnimatedPct(100 - pct), 150);
+    });
+    return () => cancelAnimationFrame(t);
+  }, [pct]);
+
+  const hasWarning = !!(burndown?.riskComment && burndown.riskLevel !== 'SAFE') && chip.spentAmount > 0;
+
+  const waterColor = chipColorToWater(chip.color);
+  return (
+    <div className="relative rounded-2xl bg-white border border-slate-100 p-4 flex flex-col justify-between min-h-[130px] overflow-hidden">
+
+      {/* ── 물 레이어: 아래에서 위로 차오름 ── */}
+      <div
+        className="absolute bottom-0 left-0 w-full overflow-hidden"
+        style={{
+          height: `${animatedPct}%`,
+          transition: 'height 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
+      >
+        {animatedPct > 0 && animatedPct < 100 ? (
+          <div className="absolute top-0 left-0 w-[200%] h-full animate-wave">
+            <svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block' }}>
+              <path d="M0 8 Q10 2 20 8 Q30 14 40 8 Q50 2 60 8 Q70 14 80 8 Q90 2 100 8 Q110 2 120 8 Q130 14 140 8 Q150 2 160 8 Q170 14 180 8 Q190 2 200 8 L200 100 L0 100 Z" fill={waterColor} />
+            </svg>
+          </div>
+        ) : (
+          <div className="absolute inset-0" style={{ backgroundColor: waterColor }} />
+        )}
+      </div>
+
+      {/* ── 반투명 말풍선 오버레이 (hover 시 표시, 클릭 시 닫힘 / 재진입 시 재표시) ── */}
+      {hasWarning && showComment && (
+        <div
+          className="absolute inset-0 z-20 flex items-center justify-center p-3 rounded-2xl bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-150 cursor-pointer"
+          onClick={() => setShowComment(false)}
+        >
+          <div className="text-center">
+            <span className="text-base mb-1 block">⚠️</span>
+            <p className="text-[11px] leading-snug text-white font-medium break-keep">
+              {burndown!.riskComment}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── 콘텐츠 ── */}
+      <div className="relative z-10">
+        <div className="flex justify-between items-start">
+          <div className="max-w-[70%] flex items-center gap-1.5">
+            <p className="text-sm font-bold text-slate-700 truncate">{chip.categoryName}</p>
+            {burndown && burndown.exhaustionDaysLeft !== null && burndown.riskLevel !== 'SAFE' && chip.spentAmount > 0 && (
+              <span
+                className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-black tracking-tight leading-none cursor-pointer select-none ${burndown.riskLevel === 'DANGER' ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600'}`}
+                onClick={(e) => { e.stopPropagation(); setShowComment(v => !v); }}
+              >
+                {burndown.exhaustionDaysLeft === 0 ? '초과' : `D-${burndown.exhaustionDaysLeft}`}
+              </span>
+            )}
+          </div>
+          <button
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onTransferClick(); }}
+            className="shrink-0 text-[10px] px-2 py-0.5 bg-slate-100/80 backdrop-blur-sm hover:bg-slate-200 rounded-md font-bold text-slate-500 transition-colors"
+          >
+            이체
+          </button>
+        </div>
+      </div>
+
+      <div className="relative z-10 mt-2">
+        <p className="text-[10px] text-slate-400 mb-0.5">남은 예산</p>
+        <p className="text-lg font-black text-slate-800">{remaining.toLocaleString()}원</p>
+        <p className="text-[10px] text-slate-400 mt-1">
+          {chip.spentAmount.toLocaleString()} / {chip.budgetAmount.toLocaleString()}원 · {pct}%
+        </p>
+      </div>
+    </div>
+  );
+}
+
