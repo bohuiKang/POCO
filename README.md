@@ -50,7 +50,7 @@
 |------|------|
 | Framework | FastAPI + Uvicorn |
 | AI Orchestration | LangGraph + LangChain |
-| LLM | SSAFY GMS API (OpenAI 호환) |
+| LLM | GMS API (OpenAI 호환) |
 | Embedding | GMS Embedding API |
 | Vector Store | ChromaDB |
 | DB 접근 | SQLAlchemy + asyncpg |
@@ -77,7 +77,7 @@
 ## 📁 프로젝트 구조
 
 ```
-S14P21B103/
+poco/
 ├── FE/                          # 프론트엔드 (React + TypeScript)
 │   └── poco-client/             # Vite 기반 PWA 클라이언트
 │       └── src/

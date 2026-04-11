@@ -58,7 +58,7 @@ export default function CardRecommendationPage() {
                  <span className="text-xs font-black text-primary uppercase tracking-widest">Analysis Result</span>
               </div>
               <h1 className="text-2xl font-black text-foreground mb-3 leading-tight">
-                SSAFY님께 딱 맞는<br />카드를 찾았어요!
+                고객님께 딱 맞는<br />카드를 찾았어요!
               </h1>
               <p className="text-sm font-bold text-muted-foreground mb-10 leading-relaxed">
                 가장 많이 소비하시는 카테고리에서<br />최대의 혜택을 누릴 수 있는 카드입니다.
